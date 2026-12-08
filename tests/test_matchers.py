@@ -11,6 +11,12 @@ from resp_compat.matchers import (
 
 def test_split_cmd_and_binary():
     assert split_cmd_as_list('echo "hello world"', False) == ["echo", "hello world"]
+    assert split_cmd_as_list(r'vsetattr vs e1 "{\"cat\":\"tech\",\"n\":1}"', False) == [
+        "vsetattr",
+        "vs",
+        "e1",
+        '{"cat":"tech","n":1}',
+    ]
     b = trans_cmd_to_binary(r'set k \x00\x01\n')
     parts = split_cmd_as_list(b, True)
     assert parts[0] == "set"

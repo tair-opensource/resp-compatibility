@@ -30437,5 +30437,5509 @@
     "since": "7.4.0",
     "valkey_since": "9.0.0",
     "resp3": true
+  },
+  {
+    "name": "vadd basic VALUES and vcard vdim",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vadd vs VALUES 3 0 1 0 e2",
+      "vadd vs VALUES 3 0 0 1 e3",
+      "vcard vs",
+      "vdim vs",
+      "type vs"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      3,
+      3,
+      "vectorset"
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vadd update existing element returns 0 and preserves vcard",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vadd vs VALUES 3 0 1 0 e1",
+      "vcard vs"
+    ],
+    "result": [
+      1,
+      0,
+      1
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vadd dimension mismatch returns error",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vadd vs VALUES 4 1 0 0 0 e2",
+      "vcard vs"
+    ],
+    "result": [
+      1,
+      {
+        "$error": "dimension"
+      },
+      1
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vadd NOQUANT quantization stores exact float vectors",
+    "command": [
+      "vadd vs VALUES 3 1.5 -2.25 0.5 e1 NOQUANT",
+      "vemb vs e1",
+      "vinfo vs"
+    ],
+    "result": [
+      1,
+      [
+        {
+          "$float": 1.5,
+          "tol": 0.0001
+        },
+        {
+          "$float": -2.25,
+          "tol": 0.0001
+        },
+        {
+          "$float": 0.5,
+          "tol": 0.0001
+        }
+      ],
+      {
+        "$kv": {
+          "quant-type": "f32",
+          "vector-dim": 3,
+          "size": 1
+        }
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vadd Q8 quantization reports int8 in vinfo",
+    "command": [
+      "vadd vs VALUES 4 0.1 0.2 0.3 0.4 e1 Q8",
+      "vinfo vs"
+    ],
+    "result": [
+      1,
+      {
+        "$kv": {
+          "quant-type": "int8",
+          "vector-dim": 4,
+          "size": 1
+        }
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vadd BIN binary quantization reports bin in vinfo",
+    "command": [
+      "vadd vs VALUES 4 1 -1 1 -1 e1 BIN",
+      "vinfo vs"
+    ],
+    "result": [
+      1,
+      {
+        "$kv": {
+          "quant-type": "bin",
+          "vector-dim": 4,
+          "size": 1
+        }
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vadd with CAS EF and M parameters",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 CAS EF 100 M 32",
+      "vadd vs VALUES 3 0 1 0 e2 CAS EF 100 M 32",
+      "vinfo vs"
+    ],
+    "result": [
+      1,
+      1,
+      {
+        "$kv": {
+          "hnsw-m": 32,
+          "size": 2,
+          "vector-dim": 3
+        }
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vadd with REDUCE random projection reduces vector-dim",
+    "command": [
+      "vadd vs REDUCE 2 VALUES 4 1 2 3 4 e1",
+      "vdim vs",
+      "vinfo vs"
+    ],
+    "result": [
+      1,
+      2,
+      {
+        "$kv": {
+          "vector-dim": 2,
+          "projection-input-dim": 4,
+          "size": 1
+        }
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vadd with SETATTR attaches JSON attributes on creation",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 SETATTR \"{\\\"cat\\\":\\\"news\\\",\\\"rank\\\":1}\"",
+      "vgetattr vs e1"
+    ],
+    "result": [
+      1,
+      "{\"cat\":\"news\",\"rank\":1}"
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vcard and vdim on missing key",
+    "command": [
+      "vcard missing_vs",
+      "vdim missing_vs"
+    ],
+    "result": [
+      0,
+      {
+        "$error": "key does not exist"
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vemb returns vector values and nil for missing element or key",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 NOQUANT",
+      "vemb vs e1",
+      "vemb vs missing_e",
+      "vemb missing_vs e1"
+    ],
+    "result": [
+      1,
+      [
+        {
+          "$float": 1.0,
+          "tol": 0.0001
+        },
+        {
+          "$float": 0.0,
+          "tol": 0.0001
+        },
+        {
+          "$float": 0.0,
+          "tol": 0.0001
+        }
+      ],
+      null,
+      null
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vemb RAW returns quantization format and payload",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 Q8",
+      "vemb vs e1 RAW"
+    ],
+    "result": [
+      1,
+      {
+        "$len": 4
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vrem deletes element and auto-deletes key when empty",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vadd vs VALUES 3 0 1 0 e2",
+      "vrem vs e1",
+      "vrem vs e1",
+      "vcard vs",
+      "vrem vs e2",
+      "exists vs"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vrem on missing key returns 0",
+    "command": [
+      "vrem missing_vs e1"
+    ],
+    "result": [
+      0
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsetattr and vgetattr set update and clear JSON attributes",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vgetattr vs e1",
+      "vsetattr vs e1 \"{\\\"color\\\":\\\"blue\\\",\\\"n\\\":7}\"",
+      "vgetattr vs e1",
+      "vsetattr vs e1 \"{\\\"color\\\":\\\"red\\\"}\"",
+      "vgetattr vs e1",
+      "vsetattr vs e1 \"\"",
+      "vgetattr vs e1"
+    ],
+    "result": [
+      1,
+      null,
+      1,
+      "{\"color\":\"blue\",\"n\":7}",
+      1,
+      "{\"color\":\"red\"}",
+      1,
+      null
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsetattr on missing element or key returns 0",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vsetattr vs nope \"{\\\"a\\\":1}\"",
+      "vsetattr no_vs e1 \"{\\\"a\\\":1}\""
+    ],
+    "result": [
+      1,
+      0,
+      0
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vgetattr on missing element or key returns nil",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vgetattr vs missing_e",
+      "vgetattr no_vs e1"
+    ],
+    "result": [
+      1,
+      null,
+      null
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vinfo returns metadata and nil on missing key",
+    "command": [
+      "vinfo no_vs",
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vadd vs VALUES 3 0 1 0 e2",
+      "vinfo vs"
+    ],
+    "result": [
+      null,
+      1,
+      1,
+      {
+        "$kv": {
+          "vector-dim": 3,
+          "size": 2,
+          "attributes-count": 0
+        }
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vlinks returns neighbor layers and WITHSCORES",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vadd vs VALUES 3 0 1 0 e2",
+      "vadd vs VALUES 3 0 0 1 e3",
+      "vlinks vs e1",
+      "vlinks vs e1 WITHSCORES",
+      "vlinks vs missing_e",
+      "vlinks no_vs e1"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      {
+        "$min_len": 1
+      },
+      {
+        "$min_len": 1
+      },
+      null,
+      null
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vrandmember single positive negative and zero counts",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vadd vs VALUES 3 0 1 0 e2",
+      "vadd vs VALUES 3 0 0 1 e3",
+      "vrandmember vs",
+      "vrandmember vs 2",
+      "vrandmember vs 10",
+      "vrandmember vs -5",
+      "vrandmember vs 0",
+      "vrandmember no_vs",
+      "vrandmember no_vs 2"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      {
+        "$regex": "^e[123]$"
+      },
+      {
+        "$len": 2
+      },
+      {
+        "$set": [
+          "e1",
+          "e2",
+          "e3"
+        ]
+      },
+      {
+        "$len": 5
+      },
+      [],
+      null,
+      []
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsim VALUES ranks closest vectors with COUNT and TRUTH",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 x_axis NOQUANT",
+      "vadd vs VALUES 3 0.9 0.1 0 near_x NOQUANT",
+      "vadd vs VALUES 3 0 1 0 y_axis NOQUANT",
+      "vadd vs VALUES 3 0 0 1 z_axis NOQUANT",
+      "vsim vs VALUES 3 1 0 0 COUNT 2 TRUTH"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      1,
+      [
+        "x_axis",
+        "near_x"
+      ]
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsim ELE finds similar items to existing element",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 NOQUANT",
+      "vadd vs VALUES 3 0.95 0.05 0 e2 NOQUANT",
+      "vadd vs VALUES 3 0 1 0 e3 NOQUANT",
+      "vsim vs ELE e1 COUNT 2 TRUTH"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      [
+        "e1",
+        "e2"
+      ]
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsim WITHSCORES returns descending similarity scores",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 NOQUANT",
+      "vadd vs VALUES 3 0 1 0 e2 NOQUANT",
+      "vsim vs VALUES 3 1 0 0 COUNT 2 WITHSCORES TRUTH"
+    ],
+    "result": [
+      1,
+      1,
+      [
+        "e1",
+        {
+          "$float": 1.0,
+          "tol": 0.0001
+        },
+        "e2",
+        {
+          "$float": 0.5,
+          "tol": 0.0001
+        }
+      ]
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsim WITHATTRIBS returns element JSON attributes",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 NOQUANT SETATTR \"{\\\"tag\\\":\\\"hot\\\"}\"",
+      "vadd vs VALUES 3 0 1 0 e2 NOQUANT",
+      "vsim vs VALUES 3 1 0 0 COUNT 2 WITHATTRIBS TRUTH"
+    ],
+    "result": [
+      1,
+      1,
+      [
+        "e1",
+        "{\"tag\":\"hot\"}",
+        "e2",
+        null
+      ]
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsim WITHSCORES and WITHATTRIBS combined",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 NOQUANT SETATTR \"{\\\"k\\\":1}\"",
+      "vsim vs VALUES 3 1 0 0 COUNT 1 WITHSCORES WITHATTRIBS TRUTH"
+    ],
+    "result": [
+      1,
+      [
+        "e1",
+        {
+          "$float": 1.0,
+          "tol": 0.0001
+        },
+        "{\"k\":1}"
+      ]
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsim FILTER expression filters by JSON attributes",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 NOQUANT SETATTR \"{\\\"cat\\\":\\\"a\\\",\\\"score\\\":10}\"",
+      "vadd vs VALUES 3 0.9 0.1 0 e2 NOQUANT SETATTR \"{\\\"cat\\\":\\\"b\\\",\\\"score\\\":50}\"",
+      "vadd vs VALUES 3 0.8 0.2 0 e3 NOQUANT SETATTR \"{\\\"cat\\\":\\\"a\\\",\\\"score\\\":30}\"",
+      "vsim vs VALUES 3 1 0 0 COUNT 5 FILTER \".cat == \\\"a\\\" and .score >= 20\" TRUTH"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      [
+        "e3"
+      ]
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsim FILTER with OR and numeric inequality",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 NOQUANT SETATTR \"{\\\"price\\\":5}\"",
+      "vadd vs VALUES 3 0.9 0.1 0 e2 NOQUANT SETATTR \"{\\\"price\\\":25}\"",
+      "vadd vs VALUES 3 0.8 0.2 0 e3 NOQUANT SETATTR \"{\\\"price\\\":100}\"",
+      "vsim vs VALUES 3 1 0 0 COUNT 5 FILTER \".price < 10 or .price > 50\" TRUTH"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      [
+        "e1",
+        "e3"
+      ]
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsim with EF FILTER-EF and NOTHREAD options",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 NOQUANT SETATTR \"{\\\"ok\\\":1}\"",
+      "vadd vs VALUES 3 0 1 0 e2 NOQUANT SETATTR \"{\\\"ok\\\":0}\"",
+      "vsim vs VALUES 3 1 0 0 COUNT 2 EF 50 FILTER \".ok == 1\" FILTER-EF 50 NOTHREAD"
+    ],
+    "result": [
+      1,
+      1,
+      [
+        "e1"
+      ]
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsim on missing key returns empty list",
+    "command": [
+      "vsim no_vs VALUES 3 1 0 0 COUNT 5"
+    ],
+    "result": [
+      []
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsim ELE on missing element returns error",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vsim vs ELE nope COUNT 2"
+    ],
+    "result": [
+      1,
+      {
+        "$error": "not found"
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vsim EPSILON limits maximum distance",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 NOQUANT",
+      "vadd vs VALUES 3 0 1 0 e2 NOQUANT",
+      "vadd vs VALUES 3 -1 0 0 e3 NOQUANT",
+      "vsim vs VALUES 3 1 0 0 EPSILON 0.1 TRUTH"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      [
+        "e1"
+      ]
+    ],
+    "since": "8.2.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vismember checks element existence",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vadd vs VALUES 3 0 1 0 e2",
+      "vismember vs e1",
+      "vismember vs missing_e",
+      "vismember no_vs e1"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      0,
+      0
+    ],
+    "since": "8.4.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vrange returns lexicographical ranges inclusive exclusive and COUNT",
+    "command": [
+      "vadd vs VALUES 2 1 0 alpha",
+      "vadd vs VALUES 2 0 1 beta",
+      "vadd vs VALUES 2 1 1 gamma",
+      "vadd vs VALUES 2 -1 0 delta",
+      "vrange vs - +",
+      "vrange vs [beta [gamma",
+      "vrange vs (alpha (gamma",
+      "vrange vs - + 2",
+      "vrange no_vs - +"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      1,
+      [
+        "alpha",
+        "beta",
+        "delta",
+        "gamma"
+      ],
+      [
+        "beta",
+        "delta",
+        "gamma"
+      ],
+      [
+        "beta",
+        "delta"
+      ],
+      [
+        "alpha",
+        "beta"
+      ],
+      []
+    ],
+    "since": "8.4.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vector_set ttl preserved across vadd vsetattr and vrem",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "expire vs 120",
+      "vadd vs VALUES 3 0 1 0 e2",
+      "vsetattr vs e1 \"{\\\"a\\\":1}\"",
+      "vrem vs e2",
+      "ttl vs"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      {
+        "$range": [
+          1,
+          120
+        ]
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vector_set generic RENAME EXISTS and DEL",
+    "command": [
+      "vadd vs1 VALUES 2 1 0 e1",
+      "rename vs1 vs2",
+      "exists vs1",
+      "vcard vs2",
+      "del vs2",
+      "exists vs2"
+    ],
+    "result": [
+      1,
+      "OK",
+      0,
+      1,
+      1,
+      0
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "vector_set RENAME and DEL cluster",
+    "command": [
+      "vadd {vs}1 VALUES 2 1 0 e1",
+      "rename {vs}1 {vs}2",
+      "exists {vs}1",
+      "vcard {vs}2",
+      "del {vs}2"
+    ],
+    "result": [
+      1,
+      "OK",
+      0,
+      1,
+      1
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "vector_set wrongtype errors",
+    "command": [
+      "set k str",
+      "vadd k VALUES 2 1 0 e1",
+      "vcard k",
+      "vdim k",
+      "vemb k e1",
+      "vrem k e1",
+      "vsim k VALUES 2 1 0",
+      "vinfo k"
+    ],
+    "result": [
+      "OK",
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vector_set arity errors",
+    "command": [
+      "vadd vs",
+      "vcard",
+      "vdim",
+      "vemb vs",
+      "vrem vs"
+    ],
+    "result": [
+      {
+        "$error": "wrong number of arguments"
+      },
+      {
+        "$error": "wrong number of arguments"
+      },
+      {
+        "$error": "wrong number of arguments"
+      },
+      {
+        "$error": "wrong number of arguments"
+      },
+      {
+        "$error": "wrong number of arguments"
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "resp3 vinfo returns map (redis)",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1",
+      "vinfo vs"
+    ],
+    "result": [
+      true,
+      {
+        "$dict": {
+          "vector-dim": 3,
+          "size": 1
+        }
+      }
+    ],
+    "since": "8.0.0",
+    "category": "resp3",
+    "spec": "redis",
+    "resp3": true
+  },
+  {
+    "name": "resp3 vsim WITHSCORES returns map of floats (redis)",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 NOQUANT",
+      "vadd vs VALUES 3 0 1 0 e2 NOQUANT",
+      "vsim vs VALUES 3 1 0 0 COUNT 2 WITHSCORES TRUTH"
+    ],
+    "result": [
+      true,
+      true,
+      {
+        "$dict": {
+          "e1": {
+            "$float": 1.0,
+            "tol": 0.0001
+          },
+          "e2": {
+            "$float": 0.5,
+            "tol": 0.0001
+          }
+        }
+      }
+    ],
+    "since": "8.0.0",
+    "category": "resp3",
+    "spec": "redis",
+    "resp3": true
+  },
+  {
+    "name": "resp3 vsim WITHATTRIBS returns map of JSON strings (redis)",
+    "command": [
+      "vadd vs VALUES 3 1 0 0 e1 NOQUANT SETATTR \"{\\\"k\\\":\\\"v\\\"}\"",
+      "vsim vs VALUES 3 1 0 0 COUNT 1 WITHATTRIBS TRUTH"
+    ],
+    "result": [
+      true,
+      {
+        "$dict": {
+          "e1": "{\"k\":\"v\"}"
+        }
+      }
+    ],
+    "since": "8.0.0",
+    "category": "resp3",
+    "spec": "redis",
+    "resp3": true
+  },
+  {
+    "name": "vector_set updating element preserves attributes unless overwritten",
+    "command": [
+      "vadd vs VALUES 2 1 0 e1 SETATTR \"{\\\"v\\\":1}\"",
+      "vadd vs VALUES 2 0 1 e1",
+      "vgetattr vs e1",
+      "vadd vs VALUES 2 1 1 e1 SETATTR \"{\\\"v\\\":2}\"",
+      "vgetattr vs e1"
+    ],
+    "result": [
+      1,
+      0,
+      "{\"v\":1}",
+      0,
+      "{\"v\":2}"
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vector_set UTF-8 element names and JSON attributes",
+    "command": [
+      "vadd vs VALUES 2 1 0 \"元素一\" SETATTR \"{\\\"名称\\\":\\\"测试\\\"}\"",
+      "vgetattr vs \"元素一\"",
+      "vismember vs \"元素一\""
+    ],
+    "result": [
+      1,
+      "{\"名称\":\"测试\"}",
+      1
+    ],
+    "since": "8.4.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "vector_set vsim invalid FILTER expression returns syntax error",
+    "command": [
+      "vadd vs VALUES 2 1 0 e1 SETATTR \"{\\\"a\\\":1}\"",
+      "vsim vs VALUES 2 1 0 FILTER \".a ===\""
+    ],
+    "result": [
+      1,
+      {
+        "$error": ""
+      }
+    ],
+    "since": "8.0.0",
+    "category": "vector_set",
+    "spec": "redis"
+  },
+  {
+    "name": "arset multiple contiguous values starting at non-zero index",
+    "command": [
+      "arset arr 5 a b c",
+      "arlen arr",
+      "arcount arr",
+      "arget arr 4",
+      "arget arr 5",
+      "arget arr 7",
+      "type arr"
+    ],
+    "result": [
+      3,
+      8,
+      3,
+      null,
+      "a",
+      "c",
+      "array"
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arset empty string and UTF-8 values",
+    "command": [
+      "arset arr 0 \"\" \"你好\" \"🚀\"",
+      "arget arr 0",
+      "arget arr 1",
+      "arget arr 2",
+      "arcount arr"
+    ],
+    "result": [
+      3,
+      "",
+      "你好",
+      "🚀",
+      3
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arset binary value with null bytes",
+    "command": [
+      "arset arr 0 \"a\\x00b\\x01c\"",
+      "arget arr 0"
+    ],
+    "result": [
+      1,
+      "a\u0000b\u0001c"
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis",
+    "command_binary": true
+  },
+  {
+    "name": "arset negative index returns error",
+    "command": [
+      "arset arr -1 val"
+    ],
+    "result": [
+      {
+        "$error": "index"
+      }
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arget on missing key and out-of-bounds index returns nil",
+    "command": [
+      "arget missing_arr 0",
+      "arset arr 0 a",
+      "arget arr 99"
+    ],
+    "result": [
+      null,
+      1,
+      null
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "armset mixed sparse indices and overwrites",
+    "command": [
+      "armset arr 0 v0 100 v100 10000 v10k",
+      "armset arr 100 v100_new 50 v50",
+      "arcount arr",
+      "arlen arr",
+      "armget arr 0 50 100 999 10000"
+    ],
+    "result": [
+      3,
+      1,
+      4,
+      10001,
+      [
+        "v0",
+        "v50",
+        "v100_new",
+        null,
+        "v10k"
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "armget on missing key returns list of nils",
+    "command": [
+      "armget missing_arr 0 5 10"
+    ],
+    "result": [
+      [
+        null,
+        null,
+        null
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "armset odd arguments returns error",
+    "command": [
+      "armset arr 0 v0 1"
+    ],
+    "result": [
+      {
+        "$error": "wrong number of arguments"
+      }
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "argetrange with sparse holes returns nils in gaps",
+    "command": [
+      "armset arr 0 a 2 c 4 e",
+      "argetrange arr 0 4",
+      "argetrange arr 1 3"
+    ],
+    "result": [
+      3,
+      [
+        "a",
+        null,
+        "c",
+        null,
+        "e"
+      ],
+      [
+        null,
+        "c",
+        null
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "argetrange on missing key returns positional nils",
+    "command": [
+      "argetrange missing_arr 0 5"
+    ],
+    "result": [
+      [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "argetrange start greater than end traverses in reverse",
+    "command": [
+      "arset arr 0 a b c",
+      "argetrange arr 3 1"
+    ],
+    "result": [
+      3,
+      [
+        null,
+        "c",
+        "b"
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "ardel multiple indices shrinks arcount and recalculates arlen",
+    "command": [
+      "arset arr 0 a b c d e",
+      "ardel arr 4 3",
+      "arlen arr",
+      "arcount arr",
+      "ardel arr 1 99",
+      "arcount arr",
+      "arlen arr"
+    ],
+    "result": [
+      5,
+      2,
+      3,
+      3,
+      1,
+      2,
+      3
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "ardel last element auto-deletes key",
+    "command": [
+      "arset arr 0 only",
+      "ardel arr 0",
+      "exists arr",
+      "arlen arr",
+      "arcount arr"
+    ],
+    "result": [
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "ardelrange multiple disjoint ranges in single call",
+    "command": [
+      "arset arr 0 a b c d e f g",
+      "ardelrange arr 1 2 5 6",
+      "arcount arr",
+      "arlen arr",
+      "armget arr 0 1 2 3 4 5 6"
+    ],
+    "result": [
+      7,
+      4,
+      3,
+      5,
+      [
+        "a",
+        null,
+        null,
+        "d",
+        "e",
+        null,
+        null
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "ardelrange full array auto-deletes key",
+    "command": [
+      "arset arr 0 a b c",
+      "ardelrange arr 0 10",
+      "exists arr"
+    ],
+    "result": [
+      3,
+      3,
+      0
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "ardelrange on missing key returns 0",
+    "command": [
+      "ardelrange missing_arr 0 5"
+    ],
+    "result": [
+      0
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arinsert advances arnext and returns last inserted index",
+    "command": [
+      "arnext arr",
+      "arinsert arr a",
+      "arnext arr",
+      "arinsert arr b c d",
+      "arnext arr",
+      "argetrange arr 0 3"
+    ],
+    "result": [
+      0,
+      0,
+      1,
+      3,
+      4,
+      [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arseek rewinds and jumps arinsert cursor",
+    "command": [
+      "arinsert arr a b c",
+      "arseek arr 1",
+      "arnext arr",
+      "arinsert arr B",
+      "argetrange arr 0 2",
+      "arseek arr 10",
+      "arinsert arr Z",
+      "arlen arr",
+      "arcount arr"
+    ],
+    "result": [
+      2,
+      1,
+      1,
+      1,
+      [
+        "a",
+        "B",
+        "c"
+      ],
+      1,
+      10,
+      11,
+      4
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arseek on missing key creates cursor or errors gracefully",
+    "command": [
+      "arset arr 0 a",
+      "arseek arr 5",
+      "arnext arr"
+    ],
+    "result": [
+      1,
+      1,
+      5
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arring circular buffer wraps around and overwrites oldest slots",
+    "command": [
+      "arring ring 3 a b c",
+      "argetrange ring 0 2",
+      "arring ring 3 d e",
+      "argetrange ring 0 2",
+      "arlen ring",
+      "arcount ring"
+    ],
+    "result": [
+      2,
+      [
+        "a",
+        "b",
+        "c"
+      ],
+      1,
+      [
+        "d",
+        "e",
+        "c"
+      ],
+      3,
+      3
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arring shrinking ring size preserves newest elements",
+    "command": [
+      "arring ring 5 a b c d e",
+      "arring ring 2 f",
+      "arlen ring",
+      "arcount ring",
+      "argetrange ring 0 1"
+    ],
+    "result": [
+      4,
+      0,
+      2,
+      2,
+      [
+        "f",
+        "e"
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arring single item larger batch than ring size",
+    "command": [
+      "arring ring 3 a b c d e",
+      "arlen ring",
+      "arcount ring",
+      "argetrange ring 0 2"
+    ],
+    "result": [
+      1,
+      3,
+      3,
+      [
+        "d",
+        "e",
+        "c"
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arlastitems basic REV and count larger than length",
+    "command": [
+      "arinsert arr a b c d",
+      "arlastitems arr 2",
+      "arlastitems arr 2 REV",
+      "arlastitems arr 10",
+      "arlastitems missing_arr 5"
+    ],
+    "result": [
+      3,
+      [
+        "c",
+        "d"
+      ],
+      [
+        "d",
+        "c"
+      ],
+      [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      []
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arlastitems after arring wrap returns chronological order",
+    "command": [
+      "arring ring 3 a b c",
+      "arring ring 3 d",
+      "arlastitems ring 3",
+      "arlastitems ring 2 REV"
+    ],
+    "result": [
+      2,
+      0,
+      [
+        "b",
+        "c",
+        "d"
+      ],
+      [
+        "d",
+        "c"
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arop SUM MIN MAX on integer array",
+    "command": [
+      "arset arr 0 10 -5 25 0",
+      "arop arr 0 3 SUM",
+      "arop arr 0 3 MIN",
+      "arop arr 0 3 MAX"
+    ],
+    "result": [
+      4,
+      "30",
+      "-5",
+      "25"
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arop SUM MIN MAX on float array",
+    "command": [
+      "arset arr 0 1.5 2.25 -0.75",
+      "arop arr 0 2 SUM",
+      "arop arr 0 2 MIN",
+      "arop arr 0 2 MAX"
+    ],
+    "result": [
+      3,
+      {
+        "$float": 3.0,
+        "tol": 1e-06
+      },
+      {
+        "$float": -0.75,
+        "tol": 1e-06
+      },
+      {
+        "$float": 2.25,
+        "tol": 1e-06
+      }
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arop bitwise AND OR XOR on integer array",
+    "command": [
+      "arset arr 0 12 10 6",
+      "arop arr 0 2 AND",
+      "arop arr 0 2 OR",
+      "arop arr 0 2 XOR"
+    ],
+    "result": [
+      3,
+      0,
+      14,
+      0
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arop USED counts non-empty elements in subrange",
+    "command": [
+      "armset arr 0 a 2 b 5 c 10 d",
+      "arop arr 0 10 USED",
+      "arop arr 1 6 USED",
+      "arop arr 6 9 USED"
+    ],
+    "result": [
+      4,
+      4,
+      2,
+      0
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arop MATCH counts exact matching values in range",
+    "command": [
+      "arset arr 0 ok err ok warn ok",
+      "arop arr 0 4 MATCH ok",
+      "arop arr 1 3 MATCH ok",
+      "arop arr 0 4 MATCH none"
+    ],
+    "result": [
+      5,
+      3,
+      1,
+      0
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arop on missing key and invalid negative index",
+    "command": [
+      "arop missing_arr 0 5 USED",
+      "arset arr 0 1 2",
+      "arop arr 0 -1 SUM"
+    ],
+    "result": [
+      0,
+      2,
+      {
+        "$error": "index"
+      }
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "argrep EXACT with and without NOCASE",
+    "command": [
+      "arset arr 0 Alpha alpha ALPHA beta",
+      "argrep arr 0 3 EXACT alpha",
+      "argrep arr 0 3 EXACT alpha NOCASE"
+    ],
+    "result": [
+      4,
+      [
+        1
+      ],
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "argrep MATCH substring search with NOCASE",
+    "command": [
+      "arset arr 0 FooBar barbaz QUX foo",
+      "argrep arr 0 3 MATCH bar",
+      "argrep arr 0 3 MATCH bar NOCASE"
+    ],
+    "result": [
+      4,
+      [
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "argrep GLOB pattern with dash-plus bounds",
+    "command": [
+      "arset arr 0 user:1 user:20 admin:1 guest:3",
+      "argrep arr - + GLOB user:*",
+      "argrep arr - + GLOB *:* LIMIT 2"
+    ],
+    "result": [
+      4,
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "argrep RE regular expression with WITHVALUES",
+    "command": [
+      "arset arr 0 v100 v20 x99 v3",
+      "argrep arr 0 3 RE \"^v[0-9]{2,}$\" WITHVALUES"
+    ],
+    "result": [
+      4,
+      [
+        [
+          0,
+          "v100"
+        ],
+        [
+          1,
+          "v20"
+        ]
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "argrep multiple predicates with AND and OR",
+    "command": [
+      "arset arr 0 red_apple green_apple red_berry blue_plum",
+      "argrep arr 0 3 MATCH red MATCH apple AND",
+      "argrep arr 0 3 EXACT green_apple EXACT blue_plum OR"
+    ],
+    "result": [
+      4,
+      [
+        0
+      ],
+      [
+        1,
+        3
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "argrep on sparse array and missing key",
+    "command": [
+      "armset arr 0 foo 50 foobar 200 baz",
+      "argrep arr - + GLOB foo* WITHVALUES",
+      "argrep missing_arr - + EXACT x"
+    ],
+    "result": [
+      3,
+      [
+        [
+          0,
+          "foo"
+        ],
+        [
+          50,
+          "foobar"
+        ]
+      ],
+      []
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arscan full range subrange and LIMIT pagination",
+    "command": [
+      "armset arr 1 a 5 b 10 c 20 d",
+      "arscan arr 0 25",
+      "arscan arr 0 25 LIMIT 2",
+      "arscan arr 6 25 LIMIT 2",
+      "arscan missing_arr 0 10"
+    ],
+    "result": [
+      4,
+      [
+        [
+          1,
+          "a"
+        ],
+        [
+          5,
+          "b"
+        ],
+        [
+          10,
+          "c"
+        ],
+        [
+          20,
+          "d"
+        ]
+      ],
+      [
+        [
+          1,
+          "a"
+        ],
+        [
+          5,
+          "b"
+        ]
+      ],
+      [
+        [
+          10,
+          "c"
+        ],
+        [
+          20,
+          "d"
+        ]
+      ],
+      []
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "arinfo default and FULL metadata on sparse array",
+    "command": [
+      "arinfo missing_arr",
+      "armset arr 0 a 100 b",
+      "arinfo arr",
+      "arinfo arr FULL"
+    ],
+    "result": [
+      {
+        "$error": "no such key"
+      },
+      2,
+      {
+        "$kv": {
+          "count": 2,
+          "len": 101
+        }
+      },
+      {
+        "$kv": {
+          "count": 2,
+          "len": 101,
+          "sparse-slices": {
+            "$type": "int"
+          }
+        }
+      }
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "array sparse-to-dense encoding preserves all elements",
+    "command": [
+      "arset arr 0 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15",
+      "arcount arr",
+      "arlen arr",
+      "arop arr 0 15 SUM",
+      "arget arr 15"
+    ],
+    "result": [
+      16,
+      16,
+      16,
+      "120",
+      "15"
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "array ttl preserved across arset arinsert and ardel",
+    "command": [
+      "arset arr 0 a b",
+      "expire arr 120",
+      "arset arr 2 c",
+      "arinsert arr d",
+      "ardel arr 0",
+      "ttl arr"
+    ],
+    "result": [
+      2,
+      1,
+      1,
+      0,
+      1,
+      {
+        "$range": [
+          1,
+          120
+        ]
+      }
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis"
+  },
+  {
+    "name": "array COPY RENAME DUMP RESTORE lifecycle",
+    "command": [
+      "armset a1 0 x 10 y",
+      "copy a1 a2",
+      "armget a2 0 10",
+      "rename a2 a3",
+      "exists a2",
+      "arcount a3"
+    ],
+    "result": [
+      2,
+      1,
+      [
+        "x",
+        "y"
+      ],
+      "OK",
+      0,
+      2
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "array COPY and RENAME cluster",
+    "command": [
+      "armset {ar}1 0 x 10 y",
+      "copy {ar}1 {ar}2",
+      "armget {ar}2 0 10",
+      "rename {ar}2 {ar}3",
+      "arcount {ar}3"
+    ],
+    "result": [
+      2,
+      1,
+      [
+        "x",
+        "y"
+      ],
+      "OK",
+      2
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "array arity errors across commands",
+    "command": [
+      "arset arr 0",
+      "arget arr",
+      "arlen",
+      "arcount",
+      "ardel arr",
+      "arop arr 0 1",
+      "arring arr 3"
+    ],
+    "result": [
+      {
+        "$error": "wrong number of arguments"
+      },
+      {
+        "$error": "wrong number of arguments"
+      },
+      {
+        "$error": "wrong number of arguments"
+      },
+      {
+        "$error": "wrong number of arguments"
+      },
+      {
+        "$error": "wrong number of arguments"
+      },
+      {
+        "$error": "wrong number of arguments"
+      },
+      {
+        "$error": "wrong number of arguments"
+      }
+    ],
+    "since": "8.8.0",
+    "category": "array",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "resp3 arinfo returns map (redis)",
+    "command": [
+      "arset arr 0 a b c",
+      "arinfo arr"
+    ],
+    "result": [
+      3,
+      {
+        "$dict": {
+          "count": 3,
+          "len": 3
+        }
+      }
+    ],
+    "since": "8.8.0",
+    "category": "resp3",
+    "spec": "redis",
+    "resp3": true
+  },
+  {
+    "name": "increx default increments missing key from 0 and existing key by 1",
+    "command": [
+      "increx k",
+      "increx k",
+      "get k"
+    ],
+    "result": [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        1
+      ],
+      "2"
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx BYINT positive negative and zero increments",
+    "command": [
+      "set k 100",
+      "increx k BYINT 25",
+      "increx k BYINT -40",
+      "increx k BYINT 0",
+      "get k"
+    ],
+    "result": [
+      "OK",
+      [
+        125,
+        25
+      ],
+      [
+        85,
+        -40
+      ],
+      [
+        85,
+        0
+      ],
+      "85"
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx BYFLOAT positive and negative increments",
+    "command": [
+      "increx k BYFLOAT 2.5",
+      "increx k BYFLOAT -0.75",
+      "get k"
+    ],
+    "result": [
+      [
+        {
+          "$float": 2.5,
+          "tol": 1e-06
+        },
+        {
+          "$float": 2.5,
+          "tol": 1e-06
+        }
+      ],
+      [
+        {
+          "$float": 1.75,
+          "tol": 1e-06
+        },
+        {
+          "$float": -0.75,
+          "tol": 1e-06
+        }
+      ],
+      {
+        "$float": 1.75,
+        "tol": 1e-06
+      }
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx UBOUND without SATURATE rejects overflow increment with delta 0",
+    "command": [
+      "set k 8",
+      "increx k BYINT 5 UBOUND 10",
+      "get k",
+      "increx k BYINT 2 UBOUND 10",
+      "get k"
+    ],
+    "result": [
+      "OK",
+      [
+        8,
+        0
+      ],
+      "8",
+      [
+        10,
+        2
+      ],
+      "10"
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx UBOUND with SATURATE clamps to upper bound and returns actual delta",
+    "command": [
+      "set k 8",
+      "increx k BYINT 100 UBOUND 10 SATURATE",
+      "get k",
+      "increx k BYINT 5 UBOUND 10 SATURATE"
+    ],
+    "result": [
+      "OK",
+      [
+        10,
+        2
+      ],
+      "10",
+      [
+        10,
+        0
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx LBOUND without SATURATE rejects underflow with delta 0",
+    "command": [
+      "set k 3",
+      "increx k BYINT -5 LBOUND 0",
+      "get k",
+      "increx k BYINT -3 LBOUND 0"
+    ],
+    "result": [
+      "OK",
+      [
+        3,
+        0
+      ],
+      "3",
+      [
+        0,
+        -3
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx LBOUND with SATURATE clamps to lower bound",
+    "command": [
+      "set k 3",
+      "increx k BYINT -20 LBOUND 0 SATURATE",
+      "get k"
+    ],
+    "result": [
+      "OK",
+      [
+        0,
+        -3
+      ],
+      "0"
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx LBOUND and UBOUND combined range with SATURATE",
+    "command": [
+      "set k 5",
+      "increx k BYINT 100 LBOUND 0 UBOUND 10 SATURATE",
+      "increx k BYINT -100 LBOUND 0 UBOUND 10 SATURATE"
+    ],
+    "result": [
+      "OK",
+      [
+        10,
+        5
+      ],
+      [
+        0,
+        -10
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx BYFLOAT with UBOUND LBOUND and SATURATE",
+    "command": [
+      "set k 1.5",
+      "increx k BYFLOAT 5.0 UBOUND 3.0 SATURATE",
+      "increx k BYFLOAT -10.0 LBOUND -1.0 SATURATE"
+    ],
+    "result": [
+      "OK",
+      [
+        {
+          "$float": 3.0,
+          "tol": 1e-06
+        },
+        {
+          "$float": 1.5,
+          "tol": 1e-06
+        }
+      ],
+      [
+        {
+          "$float": -1.0,
+          "tol": 1e-06
+        },
+        {
+          "$float": -4.0,
+          "tol": 1e-06
+        }
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx EX and PX set expiration time",
+    "command": [
+      "increx k1 BYINT 1 EX 60",
+      "ttl k1",
+      "increx k2 BYINT 1 PX 60000",
+      "pttl k2"
+    ],
+    "result": [
+      [
+        1,
+        1
+      ],
+      {
+        "$range": [
+          1,
+          60
+        ]
+      },
+      [
+        1,
+        1
+      ],
+      {
+        "$range": [
+          1,
+          60000
+        ]
+      }
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx EXAT and PXAT set absolute expiration",
+    "command": [
+      "increx k1 BYINT 1 EXAT 4102444800",
+      "expiretime k1",
+      "increx k2 BYINT 1 PXAT 4102444800000",
+      "pexpiretime k2"
+    ],
+    "result": [
+      [
+        1,
+        1
+      ],
+      4102444800,
+      [
+        1,
+        1
+      ],
+      4102444800000
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx ENX sets TTL only when key has no existing expiration",
+    "command": [
+      "increx k BYINT 1 EX 30 ENX",
+      "ttl k",
+      "increx k BYINT 2 EX 600 ENX",
+      "ttl k"
+    ],
+    "result": [
+      [
+        1,
+        1
+      ],
+      {
+        "$range": [
+          1,
+          30
+        ]
+      },
+      [
+        3,
+        2
+      ],
+      {
+        "$range": [
+          1,
+          30
+        ]
+      }
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx PERSIST removes existing expiration",
+    "command": [
+      "increx k BYINT 1 EX 120",
+      "ttl k",
+      "increx k BYINT 1 PERSIST",
+      "ttl k"
+    ],
+    "result": [
+      [
+        1,
+        1
+      ],
+      {
+        "$range": [
+          1,
+          120
+        ]
+      },
+      [
+        2,
+        1
+      ],
+      -1
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx preserves existing TTL when no expiration option given",
+    "command": [
+      "set k 10 EX 120",
+      "increx k BYINT 5",
+      "ttl k"
+    ],
+    "result": [
+      "OK",
+      [
+        15,
+        5
+      ],
+      {
+        "$range": [
+          1,
+          120
+        ]
+      }
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx errors on non-numeric value WRONGTYPE and invalid bounds",
+    "command": [
+      "set s notanumber",
+      "increx s BYINT 1",
+      "hset h f v",
+      "increx h BYINT 1",
+      "increx k BYINT 1 LBOUND 10 UBOUND 5"
+    ],
+    "result": [
+      "OK",
+      {
+        "$error": "integer"
+      },
+      1,
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "bound"
+      }
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "increx 64-bit integer max boundary rejects overflow with delta 0",
+    "command": [
+      "set k 9223372036854775807",
+      "increx k BYINT 1",
+      "get k"
+    ],
+    "result": [
+      "OK",
+      [
+        9223372036854775807,
+        0
+      ],
+      "9223372036854775807"
+    ],
+    "since": "8.8.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "digest empty string missing key mutation and wrongtype",
+    "command": [
+      "digest missing_k",
+      "set empty \"\"",
+      "digest empty",
+      "set k hello",
+      "digest k",
+      "append k world",
+      "digest k",
+      "lpush lk a",
+      "digest lk"
+    ],
+    "result": [
+      null,
+      "OK",
+      {
+        "$regex": "^[0-9a-f]{16}$"
+      },
+      "OK",
+      {
+        "$regex": "^[0-9a-f]{16}$"
+      },
+      10,
+      {
+        "$regex": "^[0-9a-f]{16}$"
+      },
+      1,
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "8.4.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "delex IFEQ deletes only on exact value match",
+    "command": [
+      "set k v1",
+      "delex k IFEQ wrong",
+      "get k",
+      "delex k IFEQ v1",
+      "exists k",
+      "delex k IFEQ v1"
+    ],
+    "result": [
+      "OK",
+      0,
+      "v1",
+      1,
+      0,
+      0
+    ],
+    "since": "8.4.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "delex IFNE deletes only when value differs",
+    "command": [
+      "set k v1",
+      "delex k IFNE v1",
+      "get k",
+      "delex k IFNE other",
+      "exists k"
+    ],
+    "result": [
+      "OK",
+      0,
+      "v1",
+      1,
+      0
+    ],
+    "since": "8.4.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "delex wrongtype and arity errors",
+    "command": [
+      "sadd sk a",
+      "delex sk IFEQ a",
+      "set k v",
+      "delex k IFEQ v IFNE x"
+    ],
+    "result": [
+      1,
+      {
+        "$error": "string type"
+      },
+      "OK",
+      {
+        "$error": "wrong number of arguments"
+      }
+    ],
+    "since": "8.4.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "set IFEQ and IFNE with GET and EX",
+    "command": [
+      "set k v1",
+      "set k v2 IFEQ wrong GET",
+      "get k",
+      "set k v2 IFEQ v1 EX 60 GET",
+      "get k",
+      "ttl k",
+      "set k v3 IFNE v2",
+      "get k",
+      "set k v3 IFNE other KEEPTTL",
+      "get k",
+      "ttl k"
+    ],
+    "result": [
+      "OK",
+      "v1",
+      "v1",
+      "v1",
+      "v2",
+      {
+        "$range": [
+          1,
+          60
+        ]
+      },
+      null,
+      "v2",
+      "OK",
+      "v3",
+      {
+        "$range": [
+          1,
+          60
+        ]
+      }
+    ],
+    "since": "8.4.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "set IFEQ on missing key does not create key",
+    "command": [
+      "set nope val IFEQ val",
+      "exists nope"
+    ],
+    "result": [
+      null,
+      0
+    ],
+    "since": "8.4.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "set IFDEQ matches xxHash3 digest from DIGEST",
+    "command": [
+      "set k hello",
+      "set k fail IFDEQ 0000000000000000",
+      "get k"
+    ],
+    "result": [
+      "OK",
+      null,
+      "hello"
+    ],
+    "since": "8.4.0",
+    "category": "string",
+    "spec": "redis"
+  },
+  {
+    "name": "msetex NX XX and KEEPTTL atomicity",
+    "command": [
+      "msetex 2 k1 v1 k2 v2 EX 60",
+      "mget k1 k2",
+      "ttl k1",
+      "msetex 2 k1 new1 k3 v3 NX EX 120",
+      "mget k1 k3",
+      "msetex 2 k1 new1 k3 v3 XX EX 120",
+      "mget k1 k3",
+      "msetex 2 k1 final1 k2 final2 XX KEEPTTL",
+      "mget k1 k2",
+      "ttl k1"
+    ],
+    "result": [
+      1,
+      [
+        "v1",
+        "v2"
+      ],
+      {
+        "$range": [
+          1,
+          60
+        ]
+      },
+      0,
+      [
+        "v1",
+        null
+      ],
+      0,
+      [
+        "v1",
+        null
+      ],
+      1,
+      [
+        "final1",
+        "final2"
+      ],
+      {
+        "$range": [
+          1,
+          60
+        ]
+      }
+    ],
+    "since": "8.4.0",
+    "category": "string",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "msetex cluster hash-tag keys with PX",
+    "command": [
+      "msetex 2 {m}k1 a {m}k2 b NX PX 60000",
+      "mget {m}k1 {m}k2",
+      "pttl {m}k1"
+    ],
+    "result": [
+      1,
+      [
+        "a",
+        "b"
+      ],
+      {
+        "$range": [
+          1,
+          60000
+        ]
+      }
+    ],
+    "since": "8.4.0",
+    "category": "string",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "bless set get clear NO-EVICT lifecycle",
+    "command": [
+      "set k v",
+      "bless get k",
+      "bless set k NO-EVICT",
+      "bless set k NO-EVICT",
+      "bless get k",
+      "bless clear k NO-EVICT",
+      "bless clear k NO-EVICT",
+      "bless get k"
+    ],
+    "result": [
+      "OK",
+      [],
+      1,
+      0,
+      [
+        "NO-EVICT"
+      ],
+      1,
+      0,
+      []
+    ],
+    "since": "8.12.0",
+    "category": "generic",
+    "spec": "redis"
+  },
+  {
+    "name": "bless scan lists blessed keys and updates on clear and del",
+    "command": [
+      "set k1 v1",
+      "set k2 v2",
+      "set k3 v3",
+      "bless set k1 NO-EVICT",
+      "bless set k2 NO-EVICT",
+      "bless scan 0 NO-EVICT",
+      "bless clear k1 NO-EVICT",
+      "bless scan 0 NO-EVICT",
+      "del k2",
+      "bless scan 0 NO-EVICT"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      "OK",
+      1,
+      1,
+      [
+        "0",
+        {
+          "$set": [
+            "k1",
+            "k2"
+          ]
+        }
+      ],
+      1,
+      [
+        "0",
+        [
+          "k2"
+        ]
+      ],
+      1,
+      [
+        "0",
+        []
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "generic",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bless scan with COUNT option",
+    "command": [
+      "set k1 v1",
+      "set k2 v2",
+      "bless set k1 NO-EVICT",
+      "bless set k2 NO-EVICT",
+      "bless scan 0 NO-EVICT COUNT 100"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      1,
+      1,
+      [
+        "0",
+        {
+          "$set": [
+            "k1",
+            "k2"
+          ]
+        }
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "generic",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bless set get clear on missing key returns no such key error",
+    "command": [
+      "bless set nope NO-EVICT",
+      "bless get nope",
+      "bless clear nope NO-EVICT"
+    ],
+    "result": [
+      {
+        "$error": "no such key"
+      },
+      {
+        "$error": "no such key"
+      },
+      {
+        "$error": "no such key"
+      }
+    ],
+    "since": "8.12.0",
+    "category": "generic",
+    "spec": "redis"
+  },
+  {
+    "name": "bless works across hash list set zset stream and array types",
+    "command": [
+      "hset h f v",
+      "lpush l a",
+      "sadd s a",
+      "zadd z 1 a",
+      "arset ar 0 a",
+      "bless set h NO-EVICT",
+      "bless set l NO-EVICT",
+      "bless set s NO-EVICT",
+      "bless set z NO-EVICT",
+      "bless set ar NO-EVICT",
+      "bless get h",
+      "bless get ar"
+    ],
+    "result": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      [
+        "NO-EVICT"
+      ],
+      [
+        "NO-EVICT"
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "generic",
+    "spec": "redis"
+  },
+  {
+    "name": "bless flag preserved on RENAME and SET overwrite until DEL",
+    "command": [
+      "set k1 v1",
+      "bless set k1 NO-EVICT",
+      "rename k1 k2",
+      "bless get k2",
+      "set k2 v2",
+      "bless get k2",
+      "del k2",
+      "set k2 v3",
+      "bless get k2"
+    ],
+    "result": [
+      "OK",
+      1,
+      "OK",
+      [
+        "NO-EVICT"
+      ],
+      "OK",
+      [
+        "NO-EVICT"
+      ],
+      1,
+      "OK",
+      []
+    ],
+    "since": "8.12.0",
+    "category": "generic",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bless flag preserved on RENAME cluster",
+    "command": [
+      "set {bl}k1 v1",
+      "bless set {bl}k1 NO-EVICT",
+      "rename {bl}k1 {bl}k2",
+      "bless get {bl}k2"
+    ],
+    "result": [
+      "OK",
+      1,
+      "OK",
+      [
+        "NO-EVICT"
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "generic",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "bless preserves TTL and key expiration",
+    "command": [
+      "set k v EX 120",
+      "bless set k NO-EVICT",
+      "ttl k",
+      "bless clear k NO-EVICT",
+      "ttl k"
+    ],
+    "result": [
+      "OK",
+      1,
+      {
+        "$range": [
+          1,
+          120
+        ]
+      },
+      1,
+      {
+        "$range": [
+          1,
+          120
+        ]
+      }
+    ],
+    "since": "8.12.0",
+    "category": "generic",
+    "spec": "redis"
+  },
+  {
+    "name": "bless invalid flag and arity errors",
+    "command": [
+      "set k v",
+      "bless set k UNKNOWN-FLAG",
+      "bless clear k UNKNOWN-FLAG",
+      "bless set k",
+      "bless get"
+    ],
+    "result": [
+      "OK",
+      {
+        "$error": ""
+      },
+      {
+        "$error": ""
+      },
+      {
+        "$error": "wrong number of arguments"
+      },
+      {
+        "$error": "wrong number of arguments"
+      }
+    ],
+    "since": "8.12.0",
+    "category": "generic",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "resp3 bless get returns array of flags (redis)",
+    "command": [
+      "set k v",
+      "bless set k NO-EVICT",
+      "bless get k"
+    ],
+    "result": [
+      "OK",
+      1,
+      [
+        "NO-EVICT"
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "resp3",
+    "spec": "redis",
+    "resp3": true
+  },
+  {
+    "name": "himport prepare set and standard hash read commands",
+    "command": [
+      "himport prepare user_fs name age role",
+      "himport set u1 user_fs alice 30 admin",
+      "hget u1 name",
+      "hmget u1 name age role missing",
+      "hlen u1",
+      "hexists u1 role",
+      "hexists u1 nope",
+      "himport discard user_fs"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      "alice",
+      [
+        "alice",
+        "30",
+        "admin",
+        null
+      ],
+      3,
+      1,
+      0,
+      1
+    ],
+    "since": "8.10.0",
+    "category": "hash",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "himport set multiple keys sharing same prepared fieldset",
+    "command": [
+      "himport prepare item_fs sku price qty",
+      "himport set i1 item_fs A1 10 5",
+      "himport set i2 item_fs B2 20 8",
+      "hgetall i1",
+      "hgetall i2",
+      "himport discardall"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      "OK",
+      {
+        "$kv": {
+          "sku": "A1",
+          "price": "10",
+          "qty": "5"
+        }
+      },
+      {
+        "$kv": {
+          "sku": "B2",
+          "price": "20",
+          "qty": "8"
+        }
+      },
+      1
+    ],
+    "since": "8.10.0",
+    "category": "hash",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "himport imported hash supports mutations hset hdel hincrby and hexpire",
+    "command": [
+      "himport prepare fs a b c",
+      "himport set h1 fs 10 hello world",
+      "hincrby h1 a 5",
+      "hset h1 d extra",
+      "hdel h1 b",
+      "hexpire h1 60 FIELDS 1 c",
+      "httl h1 FIELDS 1 c",
+      "hmget h1 a b c d",
+      "himport discardall"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      15,
+      1,
+      1,
+      [
+        1
+      ],
+      [
+        {
+          "$range": [
+            1,
+            60
+          ]
+        }
+      ],
+      [
+        "15",
+        null,
+        "world",
+        "extra"
+      ],
+      1
+    ],
+    "since": "8.10.0",
+    "category": "hash",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "himport discard returns 1 for existing 0 for missing and discardall clears all",
+    "command": [
+      "himport prepare fs1 f1 f2",
+      "himport prepare fs2 f3 f4",
+      "himport prepare fs3 f5",
+      "himport discard fs1",
+      "himport discard fs1",
+      "himport discardall",
+      "himport discardall"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      "OK",
+      1,
+      0,
+      2,
+      0
+    ],
+    "since": "8.10.0",
+    "category": "hash",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "himport set with unknown fieldset or wrong value count errors",
+    "command": [
+      "himport prepare fs1 f1 f2",
+      "himport set h1 no_such_fs a b",
+      "himport set h1 fs1 only_one",
+      "himport set h1 fs1 a b c",
+      "himport discardall"
+    ],
+    "result": [
+      "OK",
+      {
+        "$error": "no such fieldset"
+      },
+      {
+        "$error": ""
+      },
+      {
+        "$error": ""
+      },
+      1
+    ],
+    "since": "8.10.0",
+    "category": "hash",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "himport rejects overwriting existing key of another type",
+    "command": [
+      "set k oldstr",
+      "himport prepare fs1 f1 f2",
+      "himport set k fs1 v1 v2",
+      "get k",
+      "himport discardall"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      {
+        "$error": "WRONGTYPE"
+      },
+      "oldstr",
+      1
+    ],
+    "since": "8.10.0",
+    "category": "hash",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "hscan NOVALUES with MATCH and COUNT",
+    "command": [
+      "hset h foo1 v1 foo2 v2 bar1 v3",
+      "hscan h 0 MATCH foo* COUNT 100 NOVALUES"
+    ],
+    "result": [
+      3,
+      [
+        "0",
+        {
+          "$set": [
+            "foo1",
+            "foo2"
+          ]
+        }
+      ]
+    ],
+    "since": "7.4.0",
+    "category": "hash",
+    "spec": "redis"
+  },
+  {
+    "name": "hscan NOVALUES on missing key returns empty list",
+    "command": [
+      "hscan missing_h 0 NOVALUES"
+    ],
+    "result": [
+      [
+        "0",
+        []
+      ]
+    ],
+    "since": "7.4.0",
+    "category": "hash",
+    "spec": "redis"
+  },
+  {
+    "name": "resp3 hscan NOVALUES returns flat field list (redis)",
+    "command": [
+      "hset h f1 v1 f2 v2",
+      "hscan h 0 NOVALUES"
+    ],
+    "result": [
+      2,
+      [
+        "0",
+        {
+          "$set": [
+            "f1",
+            "f2"
+          ]
+        }
+      ]
+    ],
+    "since": "7.4.0",
+    "category": "resp3",
+    "spec": "redis",
+    "resp3": true
+  },
+  {
+    "name": "hsetex FNX and FXX all-or-nothing semantics with KEEPTTL",
+    "command": [
+      "hsetex h EX 60 FIELDS 2 f1 v1 f2 v2",
+      "hsetex h FNX EX 300 FIELDS 2 f2 new2 f3 v3",
+      "hmget h f2 f3",
+      "hsetex h FXX KEEPTTL FIELDS 2 f1 v1_new f2 v2_new",
+      "hmget h f1 f2",
+      "httl h FIELDS 2 f1 f2"
+    ],
+    "result": [
+      1,
+      0,
+      [
+        "v2",
+        null
+      ],
+      1,
+      [
+        "v1_new",
+        "v2_new"
+      ],
+      [
+        {
+          "$range": [
+            1,
+            60
+          ]
+        },
+        {
+          "$range": [
+            1,
+            60
+          ]
+        }
+      ]
+    ],
+    "since": "8.0.0",
+    "category": "hash",
+    "spec": "redis"
+  },
+  {
+    "name": "hgetdel removing last field auto-deletes hash key",
+    "command": [
+      "hset h f1 v1 f2 v2",
+      "hgetdel h FIELDS 3 f1 missing f2",
+      "exists h"
+    ],
+    "result": [
+      2,
+      [
+        "v1",
+        null,
+        "v2"
+      ],
+      0
+    ],
+    "since": "8.0.0",
+    "category": "hash",
+    "spec": "redis"
+  },
+  {
+    "name": "hgetex PERSIST removes field TTL and returns values",
+    "command": [
+      "hsetex h EX 60 FIELDS 2 f1 v1 f2 v2",
+      "hgetex h PERSIST FIELDS 2 f1 missing",
+      "httl h FIELDS 2 f1 f2"
+    ],
+    "result": [
+      1,
+      [
+        "v1",
+        null
+      ],
+      [
+        -1,
+        {
+          "$range": [
+            1,
+            60
+          ]
+        }
+      ]
+    ],
+    "since": "8.0.0",
+    "category": "hash",
+    "spec": "redis"
+  },
+  {
+    "name": "saddex basic EX and PX sets member TTLs",
+    "command": [
+      "saddex s EX 60 MEMBERS 2 m1 m2",
+      "scard s",
+      "sttl s MEMBERS 2 m1 m2",
+      "saddex s2 PX 60000 MEMBERS 1 m1",
+      "spttl s2 MEMBERS 1 m1"
+    ],
+    "result": [
+      1,
+      2,
+      [
+        {
+          "$range": [
+            1,
+            60
+          ]
+        },
+        {
+          "$range": [
+            1,
+            60
+          ]
+        }
+      ],
+      1,
+      [
+        {
+          "$range": [
+            1,
+            60000
+          ]
+        }
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "set",
+    "spec": "redis"
+  },
+  {
+    "name": "saddex EXAT and PXAT absolute member expiration",
+    "command": [
+      "saddex s EXAT 4102444800 MEMBERS 1 m1",
+      "sexpiretime s MEMBERS 1 m1",
+      "saddex s PXAT 4102444800000 MEMBERS 1 m2",
+      "spexpiretime s MEMBERS 1 m2"
+    ],
+    "result": [
+      1,
+      [
+        4102444800
+      ],
+      1,
+      [
+        4102444800000
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "set",
+    "spec": "redis"
+  },
+  {
+    "name": "saddex MNX all-or-nothing only succeeds when none of the members exist",
+    "command": [
+      "sadd s m1",
+      "saddex s MNX EX 60 MEMBERS 2 m1 m2",
+      "sismember s m2",
+      "saddex s MNX EX 60 MEMBERS 2 m2 m3",
+      "scard s",
+      "sttl s MEMBERS 3 m1 m2 m3"
+    ],
+    "result": [
+      1,
+      0,
+      0,
+      1,
+      3,
+      [
+        -1,
+        {
+          "$range": [
+            1,
+            60
+          ]
+        },
+        {
+          "$range": [
+            1,
+            60
+          ]
+        }
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "set",
+    "spec": "redis"
+  },
+  {
+    "name": "saddex MXX all-or-nothing only succeeds when all members exist",
+    "command": [
+      "sadd s m1 m2",
+      "saddex s MXX EX 60 MEMBERS 2 m1 m3",
+      "sttl s MEMBERS 2 m1 m2",
+      "saddex s MXX EX 60 MEMBERS 2 m1 m2",
+      "sttl s MEMBERS 2 m1 m2",
+      "saddex no_s MXX EX 60 MEMBERS 1 m1"
+    ],
+    "result": [
+      2,
+      0,
+      [
+        -1,
+        -1
+      ],
+      1,
+      [
+        {
+          "$range": [
+            1,
+            60
+          ]
+        },
+        {
+          "$range": [
+            1,
+            60
+          ]
+        }
+      ],
+      0
+    ],
+    "since": "8.12.0",
+    "category": "set",
+    "spec": "redis"
+  },
+  {
+    "name": "saddex KEEPTTL preserves existing member TTL",
+    "command": [
+      "saddex s EX 90 MEMBERS 1 m1",
+      "saddex s KEEPTTL MEMBERS 2 m1 m2",
+      "sttl s MEMBERS 2 m1 m2"
+    ],
+    "result": [
+      1,
+      1,
+      [
+        {
+          "$range": [
+            1,
+            90
+          ]
+        },
+        -1
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "set",
+    "spec": "redis"
+  },
+  {
+    "name": "saddex wrongtype and mutually exclusive option errors",
+    "command": [
+      "set k str",
+      "saddex k EX 60 MEMBERS 1 m1",
+      "saddex s MNX MXX EX 60 MEMBERS 1 m1",
+      "saddex s EX 60 PX 60000 MEMBERS 1 m1"
+    ],
+    "result": [
+      "OK",
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "MNX"
+      },
+      {
+        "$error": "EX"
+      }
+    ],
+    "since": "8.12.0",
+    "category": "set",
+    "spec": "redis"
+  },
+  {
+    "name": "sexpire mixed existing and missing members returns 1 and -2",
+    "command": [
+      "sadd s m1 m2",
+      "sexpire s 60 MEMBERS 3 m1 missing m2",
+      "sttl s MEMBERS 3 m1 missing m2"
+    ],
+    "result": [
+      2,
+      [
+        1,
+        -2,
+        1
+      ],
+      [
+        {
+          "$range": [
+            1,
+            60
+          ]
+        },
+        -2,
+        {
+          "$range": [
+            1,
+            60
+          ]
+        }
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "set",
+    "spec": "redis"
+  },
+  {
+    "name": "spersist returns -1 on persistent 1 on expiring and -2 on missing member",
+    "command": [
+      "sadd s m1 m2",
+      "sexpire s 60 MEMBERS 1 m1",
+      "spersist s MEMBERS 3 m1 m2 missing",
+      "sttl s MEMBERS 2 m1 m2"
+    ],
+    "result": [
+      2,
+      [
+        1
+      ],
+      [
+        1,
+        -1,
+        -2
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "set",
+    "spec": "redis"
+  },
+  {
+    "name": "sexpire spexpire sttl spttl sexpiretime spexpiretime wrongtype errors",
+    "command": [
+      "set k str",
+      "sexpire k 60 MEMBERS 1 m1",
+      "spexpire k 60000 MEMBERS 1 m1",
+      "sttl k MEMBERS 1 m1",
+      "spttl k MEMBERS 1 m1",
+      "sexpiretime k MEMBERS 1 m1",
+      "spexpiretime k MEMBERS 1 m1",
+      "spersist k MEMBERS 1 m1"
+    ],
+    "result": [
+      "OK",
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "8.12.0",
+    "category": "set",
+    "spec": "redis"
+  },
+  {
+    "name": "spexpire GT and LT conditions on set members",
+    "command": [
+      "sadd s m1",
+      "spexpire s 60000 MEMBERS 1 m1",
+      "spexpire s 30000 GT MEMBERS 1 m1",
+      "spexpire s 120000 GT MEMBERS 1 m1",
+      "spexpire s 200000 LT MEMBERS 1 m1",
+      "spexpire s 45000 LT MEMBERS 1 m1",
+      "spttl s MEMBERS 1 m1"
+    ],
+    "result": [
+      1,
+      [
+        1
+      ],
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        {
+          "$range": [
+            1,
+            45000
+          ]
+        }
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "set",
+    "spec": "redis"
+  },
+  {
+    "name": "sunioncard with LIMIT and APPROX",
+    "command": [
+      "sadd s1 a b c d",
+      "sadd s2 c d e f",
+      "sadd s3 f g h",
+      "sunioncard 3 s1 s2 s3",
+      "sunioncard 3 s1 s2 s3 LIMIT 5",
+      "sunioncard 3 s1 s2 s3 APPROX"
+    ],
+    "result": [
+      4,
+      4,
+      3,
+      8,
+      5,
+      {
+        "$range": [
+          4,
+          12
+        ]
+      }
+    ],
+    "since": "8.10.0",
+    "category": "set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "sunioncard single key disjoint sets and wrongtype",
+    "command": [
+      "sadd s1 a b",
+      "sadd s2 c d",
+      "set str x",
+      "sunioncard 1 s1",
+      "sunioncard 2 s1 s2",
+      "sunioncard 2 s1 str"
+    ],
+    "result": [
+      2,
+      2,
+      "OK",
+      2,
+      4,
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "8.10.0",
+    "category": "set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "sdiffcard with LIMIT 3 sets and empty diff",
+    "command": [
+      "sadd s1 a b c d e",
+      "sadd s2 b d",
+      "sadd s3 e f",
+      "sdiffcard 3 s1 s2 s3",
+      "sdiffcard 3 s1 s2 s3 LIMIT 2",
+      "sdiffcard 2 s2 s1"
+    ],
+    "result": [
+      5,
+      2,
+      2,
+      2,
+      2,
+      0
+    ],
+    "since": "8.10.0",
+    "category": "set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "sdiffcard wrongtype error",
+    "command": [
+      "sadd s1 a b",
+      "set str x",
+      "sdiffcard 2 s1 str"
+    ],
+    "result": [
+      2,
+      "OK",
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "8.10.0",
+    "category": "set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "sunioncard and sdiffcard with LIMIT cluster",
+    "command": [
+      "sadd {sc}s1 a b c d",
+      "sadd {sc}s2 c d e f",
+      "sunioncard 2 {sc}s1 {sc}s2 LIMIT 4",
+      "sdiffcard 2 {sc}s1 {sc}s2 LIMIT 1"
+    ],
+    "result": [
+      4,
+      4,
+      4,
+      1
+    ],
+    "since": "8.10.0",
+    "category": "set",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "zmove BYSCORE inclusive and exclusive bounds",
+    "command": [
+      "zadd src 1 a 2 b 3 c 4 d 5 e",
+      "zmove src dst BYSCORE 2 4",
+      "zrange src 0 -1 WITHSCORES",
+      "zrange dst 0 -1 WITHSCORES",
+      "zmove src dst BYSCORE (1 (5",
+      "zrange src 0 -1 WITHSCORES"
+    ],
+    "result": [
+      5,
+      [
+        [
+          "b",
+          "2"
+        ],
+        [
+          "c",
+          "3"
+        ],
+        [
+          "d",
+          "4"
+        ]
+      ],
+      [
+        "a",
+        "1",
+        "e",
+        "5"
+      ],
+      [
+        "b",
+        "2",
+        "c",
+        "3",
+        "d",
+        "4"
+      ],
+      null,
+      [
+        "a",
+        "1",
+        "e",
+        "5"
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "zmove BYSCORE with COUNT and -inf +inf",
+    "command": [
+      "zadd src 1 a 2 b 3 c 4 d",
+      "zmove src dst BYSCORE -inf +inf COUNT 2",
+      "zcard src",
+      "zrange dst 0 -1 WITHSCORES"
+    ],
+    "result": [
+      4,
+      [
+        [
+          "a",
+          "1"
+        ],
+        [
+          "b",
+          "2"
+        ]
+      ],
+      2,
+      [
+        "a",
+        "1",
+        "b",
+        "2"
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "zmove overwrites destination score and auto-deletes empty source",
+    "command": [
+      "zadd src 10 a",
+      "zadd dst 1 a 2 b",
+      "zmove src dst MIN COUNT 5",
+      "exists src",
+      "zscore dst a"
+    ],
+    "result": [
+      1,
+      2,
+      [
+        [
+          "a",
+          "10"
+        ]
+      ],
+      0,
+      "10"
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "zmove source equals destination returns nil and preserves members",
+    "command": [
+      "zadd z 1 a 2 b 3 c",
+      "zmove z z MIN COUNT 2",
+      "zrange z 0 -1 WITHSCORES"
+    ],
+    "result": [
+      3,
+      null,
+      [
+        "a",
+        "1",
+        "b",
+        "2",
+        "c",
+        "3"
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "zmove wrongtype and missing source returns nil",
+    "command": [
+      "zmove no_src dst MIN",
+      "set k str",
+      "zmove k dst MIN",
+      "zadd src 1 a",
+      "zmove src k MIN"
+    ],
+    "result": [
+      null,
+      "OK",
+      {
+        "$error": "WRONGTYPE"
+      },
+      1,
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "zmove BYSCORE cluster hash-tag keys",
+    "command": [
+      "zadd {zm}src 1 a 2 b 3 c",
+      "zmove {zm}src {zm}dst BYSCORE 2 3",
+      "zrange {zm}dst 0 -1 WITHSCORES"
+    ],
+    "result": [
+      3,
+      [
+        [
+          "b",
+          "2"
+        ],
+        [
+          "c",
+          "3"
+        ]
+      ],
+      [
+        "b",
+        "2",
+        "c",
+        "3"
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "bzmove immediate MAX with COUNT and auto-delete empty source",
+    "command": [
+      "zadd src 1 a 2 b 3 c",
+      "bzmove src dst MAX 1 COUNT 2",
+      "zrange dst 0 -1 WITHSCORES",
+      "bzmove src dst MIN 1 COUNT 5",
+      "exists src"
+    ],
+    "result": [
+      3,
+      [
+        [
+          "c",
+          "3"
+        ],
+        [
+          "b",
+          "2"
+        ]
+      ],
+      [
+        "b",
+        "2",
+        "c",
+        "3"
+      ],
+      [
+        [
+          "a",
+          "1"
+        ]
+      ],
+      0
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bzmove immediate cluster hash-tag keys",
+    "command": [
+      "zadd {bz}src 1 a 2 b",
+      "bzmove {bz}src {bz}dst MAX 1 COUNT 1",
+      "zrange {bz}dst 0 -1 WITHSCORES"
+    ],
+    "result": [
+      2,
+      [
+        [
+          "b",
+          "2"
+        ]
+      ],
+      [
+        "b",
+        "2"
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "bzmove wrongtype returns error",
+    "command": [
+      "set k str",
+      "bzmove k dst MIN 1"
+    ],
+    "result": [
+      "OK",
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "zmovemember multi-member partial missing and empty source cleanup",
+    "command": [
+      "zadd src 1 a 2 b 3 c",
+      "zmovemember src dst MEMBERS 3 a missing c",
+      "zrange src 0 -1 WITHSCORES",
+      "zrange dst 0 -1 WITHSCORES",
+      "zmovemember src dst MEMBERS 1 b",
+      "exists src"
+    ],
+    "result": [
+      3,
+      [
+        [
+          "a",
+          "1"
+        ],
+        [
+          "c",
+          "3"
+        ]
+      ],
+      [
+        "b",
+        "2"
+      ],
+      [
+        "a",
+        "1",
+        "c",
+        "3"
+      ],
+      [
+        [
+          "b",
+          "2"
+        ]
+      ],
+      0
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "zmovemember cluster hash-tag keys with NX",
+    "command": [
+      "zadd {zmm}src 10 a 20 b",
+      "zadd {zmm}dst 1 a",
+      "zmovemember {zmm}src {zmm}dst NX MEMBERS 2 a b",
+      "zrange {zmm}src 0 -1 WITHSCORES",
+      "zrange {zmm}dst 0 -1 WITHSCORES"
+    ],
+    "result": [
+      2,
+      1,
+      [
+        [
+          "b",
+          "20"
+        ]
+      ],
+      [
+        "a",
+        "10"
+      ],
+      [
+        "a",
+        "1",
+        "b",
+        "20"
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "zmovemember wrongtype and missing source returns nil",
+    "command": [
+      "zmovemember no_src dst MEMBERS 1 a",
+      "set k str",
+      "zmovemember k dst MEMBERS 1 a",
+      "zadd src 1 a",
+      "zmovemember src k MEMBERS 1 a"
+    ],
+    "result": [
+      null,
+      "OK",
+      {
+        "$error": "WRONGTYPE"
+      },
+      1,
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "8.12.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "zunion AGGREGATE COUNT with 3 sorted sets and WITHSCORES",
+    "command": [
+      "zadd z1 10 a 20 b",
+      "zadd z2 5 b 15 c",
+      "zadd z3 1 a 2 b 3 d",
+      "zunion 3 z1 z2 z3 AGGREGATE COUNT WITHSCORES"
+    ],
+    "result": [
+      2,
+      2,
+      3,
+      [
+        "c",
+        "1",
+        "d",
+        "1",
+        "a",
+        "2",
+        "b",
+        "3"
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "zinter and zunion AGGREGATE COUNT cluster",
+    "command": [
+      "zadd {zc}z1 10 a 20 b",
+      "zadd {zc}z2 5 b 15 c",
+      "zinter 2 {zc}z1 {zc}z2 AGGREGATE COUNT WITHSCORES",
+      "zunion 2 {zc}z1 {zc}z2 AGGREGATE COUNT WITHSCORES"
+    ],
+    "result": [
+      2,
+      2,
+      [
+        "b",
+        "2"
+      ],
+      [
+        "a",
+        "1",
+        "c",
+        "1",
+        "b",
+        "2"
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "sorted_set",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "lmovem LEFT LEFT OBO vs BULK ordering",
+    "command": [
+      "rpush s1 a b c d",
+      "lmovem s1 d1 LEFT LEFT COUNT 3 OBO",
+      "lrange d1 0 -1",
+      "rpush s2 a b c d",
+      "lmovem s2 d2 LEFT LEFT COUNT 3 BULK",
+      "lrange d2 0 -1"
+    ],
+    "result": [
+      4,
+      [
+        "c",
+        "b",
+        "a"
+      ],
+      [
+        "c",
+        "b",
+        "a"
+      ],
+      4,
+      [
+        "a",
+        "b",
+        "c"
+      ],
+      [
+        "a",
+        "b",
+        "c"
+      ]
+    ],
+    "since": "8.10.0",
+    "category": "list",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "lmovem RIGHT RIGHT OBO vs BULK ordering",
+    "command": [
+      "rpush s1 a b c d",
+      "lmovem s1 d1 RIGHT RIGHT COUNT 3 OBO",
+      "lrange d1 0 -1",
+      "rpush s2 a b c d",
+      "lmovem s2 d2 RIGHT RIGHT COUNT 3 BULK",
+      "lrange d2 0 -1"
+    ],
+    "result": [
+      4,
+      [
+        "d",
+        "c",
+        "b"
+      ],
+      [
+        "d",
+        "c",
+        "b"
+      ],
+      4,
+      [
+        "b",
+        "c",
+        "d"
+      ],
+      [
+        "b",
+        "c",
+        "d"
+      ]
+    ],
+    "since": "8.10.0",
+    "category": "list",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "lmovem EXACTLY fails atomically when source has fewer elements",
+    "command": [
+      "rpush s a b",
+      "lmovem s d LEFT RIGHT EXACTLY 3 OBO",
+      "lrange s 0 -1",
+      "exists d",
+      "lmovem s d LEFT RIGHT EXACTLY 2 OBO",
+      "exists s",
+      "lrange d 0 -1"
+    ],
+    "result": [
+      2,
+      null,
+      [
+        "a",
+        "b"
+      ],
+      0,
+      [
+        "a",
+        "b"
+      ],
+      0,
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "since": "8.10.0",
+    "category": "list",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "lmovem COUNT larger than source moves all and deletes source",
+    "command": [
+      "rpush s a b",
+      "lmovem s d LEFT RIGHT COUNT 10 BULK",
+      "exists s",
+      "lrange d 0 -1"
+    ],
+    "result": [
+      2,
+      [
+        "a",
+        "b"
+      ],
+      0,
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "since": "8.10.0",
+    "category": "list",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "lmovem self-rotation source equals destination",
+    "command": [
+      "rpush l a b c d",
+      "lmovem l l RIGHT LEFT COUNT 2 BULK",
+      "lrange l 0 -1"
+    ],
+    "result": [
+      4,
+      [
+        "c",
+        "d"
+      ],
+      [
+        "c",
+        "d",
+        "a",
+        "b"
+      ]
+    ],
+    "since": "8.10.0",
+    "category": "list",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "lmovem wrongtype on source or destination",
+    "command": [
+      "set k str",
+      "rpush l a b",
+      "lmovem k l LEFT RIGHT COUNT 1 OBO",
+      "lmovem l k LEFT RIGHT COUNT 1 OBO"
+    ],
+    "result": [
+      "OK",
+      2,
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "8.10.0",
+    "category": "list",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "blmovem immediate BULK and EXACTLY",
+    "command": [
+      "rpush s a b c d",
+      "blmovem s d LEFT RIGHT 1 COUNT 2 BULK",
+      "lrange d 0 -1",
+      "blmovem s d LEFT RIGHT 1 EXACTLY 2 OBO",
+      "exists s",
+      "lrange d 0 -1"
+    ],
+    "result": [
+      4,
+      [
+        "a",
+        "b"
+      ],
+      [
+        "a",
+        "b"
+      ],
+      [
+        "c",
+        "d"
+      ],
+      0,
+      [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    ],
+    "since": "8.10.0",
+    "category": "list",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "blmovem immediate cluster hash-tag keys",
+    "command": [
+      "rpush {blm}s a b c",
+      "blmovem {blm}s {blm}d LEFT RIGHT 1 COUNT 2 BULK",
+      "lrange {blm}d 0 -1",
+      "lrange {blm}s 0 -1"
+    ],
+    "result": [
+      3,
+      [
+        "a",
+        "b"
+      ],
+      [
+        "a",
+        "b"
+      ],
+      [
+        "c"
+      ]
+    ],
+    "since": "8.10.0",
+    "category": "list",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "blmovem wrongtype returns error",
+    "command": [
+      "set k str",
+      "blmovem k d LEFT RIGHT 1 COUNT 1 OBO"
+    ],
+    "result": [
+      "OK",
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "8.10.0",
+    "category": "list",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "xnack SILENT releases pending entry for re-delivery with delivery count 0",
+    "command": [
+      "xadd s 1-0 f v1",
+      "xgroup create s g 0",
+      "xreadgroup GROUP g c1 STREAMS s >",
+      "xnack s g SILENT IDS 1 1-0",
+      "xreadgroup GROUP g c2 CLAIM 0 STREAMS s >"
+    ],
+    "result": [
+      "1-0",
+      "OK",
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "v1"
+              ]
+            ]
+          ]
+        ]
+      ],
+      1,
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "v1"
+              ],
+              {
+                "$type": "int"
+              },
+              0
+            ]
+          ]
+        ]
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xnack FAIL releases pending entry and increments delivery count",
+    "command": [
+      "xadd s 1-0 f v1",
+      "xgroup create s g 0",
+      "xreadgroup GROUP g c1 STREAMS s >",
+      "xnack s g FAIL IDS 1 1-0",
+      "xreadgroup GROUP g c2 CLAIM 0 STREAMS s >",
+      "xpending s g - + 10"
+    ],
+    "result": [
+      "1-0",
+      "OK",
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "v1"
+              ]
+            ]
+          ]
+        ]
+      ],
+      1,
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "v1"
+              ],
+              {
+                "$type": "int"
+              },
+              1
+            ]
+          ]
+        ]
+      ],
+      [
+        [
+          "1-0",
+          "c2",
+          {
+            "$type": "int"
+          },
+          2
+        ]
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xnack FATAL marks entry permanently nacked in stream full info",
+    "command": [
+      "xadd s 1-0 f v1",
+      "xgroup create s g 0",
+      "xreadgroup GROUP g c1 STREAMS s >",
+      "xnack s g FATAL IDS 1 1-0",
+      "xack s g 1-0"
+    ],
+    "result": [
+      "1-0",
+      "OK",
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "v1"
+              ]
+            ]
+          ]
+        ]
+      ],
+      1,
+      1
+    ],
+    "since": "8.8.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xnack with RETRYCOUNT and FORCE options",
+    "command": [
+      "xadd s 1-0 f v1",
+      "xadd s 2-0 f v2",
+      "xgroup create s g 0",
+      "xreadgroup GROUP g c1 STREAMS s >",
+      "xnack s g FAIL IDS 1 1-0 RETRYCOUNT 5",
+      "xnack s g SILENT IDS 2 2-0 99-0 FORCE"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      "OK",
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "v1"
+              ]
+            ],
+            [
+              "2-0",
+              [
+                "f",
+                "v2"
+              ]
+            ]
+          ]
+        ]
+      ],
+      1,
+      1
+    ],
+    "since": "8.8.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xnack on missing stream or missing group returns NOGROUP error",
+    "command": [
+      "xadd s 1-0 f v1",
+      "xnack s nogroup SILENT IDS 1 1-0",
+      "xnack nostream g SILENT IDS 1 1-0"
+    ],
+    "result": [
+      "1-0",
+      {
+        "$error": "NOGROUP"
+      },
+      {
+        "$error": "NOGROUP"
+      }
+    ],
+    "since": "8.8.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xread MAXCOUNT caps total entries across multiple streams",
+    "command": [
+      "xadd s1 1-0 f a",
+      "xadd s1 2-0 f b",
+      "xadd s2 1-0 f c",
+      "xadd s2 2-0 f d",
+      "xread MAXCOUNT 2 STREAMS s1 s2 0-0 0-0"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      "1-0",
+      "2-0",
+      [
+        [
+          "s1",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "a"
+              ]
+            ],
+            [
+              "2-0",
+              [
+                "f",
+                "b"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    "since": "8.10.0",
+    "category": "stream",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "xread MAXSIZE limits response payload size",
+    "command": [
+      "xadd s1 1-0 payload aaaaaaaaaaaaaaaaaaaa",
+      "xadd s1 2-0 payload bbbbbbbbbbbbbbbbbbbb",
+      "xadd s1 3-0 payload cccccccccccccccccccc",
+      "xread MAXSIZE 30 STREAMS s1 0-0"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      "3-0",
+      [
+        [
+          "s1",
+          [
+            [
+              "1-0",
+              [
+                "payload",
+                "aaaaaaaaaaaaaaaaaaaa"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    "since": "8.10.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xreadgroup MAXCOUNT and MAXSIZE cap consumer deliveries",
+    "command": [
+      "xadd s1 1-0 f aaaaaaaaaaaaaaaa",
+      "xadd s1 2-0 f bbbbbbbbbbbbbbbb",
+      "xadd s1 3-0 f cccccccccccccccc",
+      "xgroup create s1 g 0",
+      "xreadgroup GROUP g c1 MAXCOUNT 1 STREAMS s1 >",
+      "xreadgroup GROUP g c1 MAXSIZE 1 STREAMS s1 >"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      "3-0",
+      "OK",
+      [
+        [
+          "s1",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "aaaaaaaaaaaaaaaa"
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        [
+          "s1",
+          [
+            [
+              "2-0",
+              [
+                "f",
+                "bbbbbbbbbbbbbbbb"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ],
+    "since": "8.10.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xadd IDMP deduplicates same producer+id and rejects explicit stream ID",
+    "command": [
+      "xadd s IDMP prod1 req1 1-0 f v1",
+      "xadd s IDMP prod1 req1 * f v1",
+      "xadd s IDMP prod1 req1 * f v1",
+      "xadd s IDMP prod2 req1 * f v2",
+      "xlen s"
+    ],
+    "result": [
+      {
+        "$error": "auto-generated"
+      },
+      {
+        "$regex": "^[0-9]+-[0-9]+$"
+      },
+      {
+        "$regex": "^[0-9]+-[0-9]+$"
+      },
+      {
+        "$regex": "^[0-9]+-[0-9]+$"
+      },
+      2
+    ],
+    "since": "8.6.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xadd IDMPAUTO deduplicates identical payload for same producer",
+    "command": [
+      "xadd s IDMPAUTO prod1 * a 1 b 2",
+      "xadd s IDMPAUTO prod1 * a 1 b 2",
+      "xadd s IDMPAUTO prod1 * a 1 b 3",
+      "xlen s"
+    ],
+    "result": [
+      {
+        "$regex": "^[0-9]+-[0-9]+$"
+      },
+      {
+        "$regex": "^[0-9]+-[0-9]+$"
+      },
+      {
+        "$regex": "^[0-9]+-[0-9]+$"
+      },
+      2
+    ],
+    "since": "8.6.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xcfgset updates IDMP-DURATION and IDMP-MAXSIZE visible in xinfo stream",
+    "command": [
+      "xadd s 1-0 f v",
+      "xcfgset s IDMP-DURATION 300 IDMP-MAXSIZE 500",
+      "xinfo stream s"
+    ],
+    "result": [
+      "1-0",
+      "OK",
+      {
+        "$kv": {
+          "idmp-duration": 300,
+          "idmp-maxsize": 500
+        }
+      }
+    ],
+    "since": "8.6.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xackdel KEEPREF DELREF and ACKED return status codes",
+    "command": [
+      "xadd s 1-0 f a",
+      "xadd s 2-0 f b",
+      "xadd s 3-0 f c",
+      "xgroup create s g1 0",
+      "xgroup create s g2 0",
+      "xreadgroup GROUP g1 c1 STREAMS s >",
+      "xreadgroup GROUP g2 c2 STREAMS s >",
+      "xackdel s g1 KEEPREF IDS 2 1-0 99-0",
+      "xackdel s g1 DELREF IDS 1 2-0",
+      "xackdel s g1 ACKED IDS 1 3-0",
+      "xlen s"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      "3-0",
+      "OK",
+      "OK",
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "a"
+              ]
+            ],
+            [
+              "2-0",
+              [
+                "f",
+                "b"
+              ]
+            ],
+            [
+              "3-0",
+              [
+                "f",
+                "c"
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "a"
+              ]
+            ],
+            [
+              "2-0",
+              [
+                "f",
+                "b"
+              ]
+            ],
+            [
+              "3-0",
+              [
+                "f",
+                "c"
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        1,
+        -1
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      1
+    ],
+    "since": "8.2.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xdelex KEEPREF DELREF and ACKED return status codes",
+    "command": [
+      "xadd s 1-0 f a",
+      "xadd s 2-0 f b",
+      "xadd s 3-0 f c",
+      "xgroup create s g1 0",
+      "xreadgroup GROUP g1 c1 STREAMS s >",
+      "xdelex s KEEPREF IDS 2 1-0 99-0",
+      "xdelex s DELREF IDS 1 2-0",
+      "xdelex s ACKED IDS 1 3-0",
+      "xack s g1 3-0",
+      "xdelex s ACKED IDS 1 3-0",
+      "xlen s"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      "3-0",
+      "OK",
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "a"
+              ]
+            ],
+            [
+              "2-0",
+              [
+                "f",
+                "b"
+              ]
+            ],
+            [
+              "3-0",
+              [
+                "f",
+                "c"
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        1,
+        -1
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      1,
+      [
+        1
+      ],
+      0
+    ],
+    "since": "8.2.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xtrim ACKED preserves unacknowledged entries",
+    "command": [
+      "xadd s 1-0 f a",
+      "xadd s 2-0 f b",
+      "xadd s 3-0 f c",
+      "xgroup create s g1 0",
+      "xreadgroup GROUP g1 c1 COUNT 2 STREAMS s >",
+      "xack s g1 1-0",
+      "xtrim s MAXLEN 1 ACKED",
+      "xlen s"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      "3-0",
+      "OK",
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "a"
+              ]
+            ],
+            [
+              "2-0",
+              [
+                "f",
+                "b"
+              ]
+            ]
+          ]
+        ]
+      ],
+      1,
+      1,
+      2
+    ],
+    "since": "8.2.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "xreadgroup CLAIM delivers idle pending entry before new entries",
+    "command": [
+      "xadd s 1-0 f a",
+      "xadd s 2-0 f b",
+      "xgroup create s g1 0",
+      "xreadgroup GROUP g1 c1 COUNT 1 STREAMS s >",
+      "xreadgroup GROUP g1 c2 CLAIM 0 COUNT 2 STREAMS s >"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      "OK",
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "a"
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        [
+          "s",
+          [
+            [
+              "1-0",
+              [
+                "f",
+                "a"
+              ],
+              {
+                "$type": "int"
+              },
+              1
+            ],
+            [
+              "2-0",
+              [
+                "f",
+                "b"
+              ],
+              0,
+              0
+            ]
+          ]
+        ]
+      ]
+    ],
+    "since": "8.4.0",
+    "category": "stream",
+    "spec": "redis"
+  },
+  {
+    "name": "bitrangeintarray BIT and BYTE unit ranges",
+    "command": [
+      "setbit bm 0 1",
+      "setbit bm 3 1",
+      "setbit bm 8 1",
+      "setbit bm 15 1",
+      "bitrangeintarray bm 0 -1",
+      "bitrangeintarray bm 0 0 BYTE",
+      "bitrangeintarray bm 1 1 BYTE",
+      "bitrangeintarray bm 2 10 BIT"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      0,
+      [
+        0,
+        3,
+        8,
+        15
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        8,
+        15
+      ],
+      [
+        3,
+        8
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "bitmap",
+    "spec": "redis"
+  },
+  {
+    "name": "bitrangeintarray sparse high offsets",
+    "command": [
+      "setbit bm 5 1",
+      "setbit bm 65536 1",
+      "bitrangeintarray bm 0 -1",
+      "bitrangeintarray bm 65530 65540 BIT"
+    ],
+    "result": [
+      0,
+      0,
+      [
+        5,
+        65536
+      ],
+      [
+        65536
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "bitmap",
+    "spec": "redis"
+  },
+  {
+    "name": "bitrangeintarray ZEROS with LIMIT on single byte",
+    "command": [
+      "setbit bm 0 1",
+      "setbit bm 2 1",
+      "setbit bm 7 1",
+      "bitrangeintarray bm 0 7 BIT ZEROS",
+      "bitrangeintarray bm 0 7 BIT ZEROS LIMIT 3"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      [
+        1,
+        3,
+        4,
+        5,
+        6
+      ],
+      [
+        1,
+        3,
+        4
+      ]
+    ],
+    "since": "8.12.0",
+    "category": "bitmap",
+    "spec": "redis"
+  },
+  {
+    "name": "bitrangeintarray missing key empty range wrongtype and arity errors",
+    "command": [
+      "bitrangeintarray no_bm 0 -1",
+      "setbit bm 1 1",
+      "bitrangeintarray bm 5 2 BIT",
+      "lpush l a",
+      "bitrangeintarray l 0 -1",
+      "bitrangeintarray bm"
+    ],
+    "result": [
+      [],
+      0,
+      [],
+      1,
+      {
+        "$error": "WRONGTYPE"
+      },
+      {
+        "$error": "wrong number of arguments"
+      }
+    ],
+    "since": "8.12.0",
+    "category": "bitmap",
+    "spec": "redis"
+  },
+  {
+    "name": "bitop DIFF with 3 keys removes bits present in any subsequent key",
+    "command": [
+      "setbit k1 0 1",
+      "setbit k1 1 1",
+      "setbit k1 2 1",
+      "setbit k1 3 1",
+      "setbit k2 1 1",
+      "setbit k3 3 1",
+      "bitop DIFF dst k1 k2 k3",
+      "getbit dst 0",
+      "getbit dst 1",
+      "getbit dst 2",
+      "getbit dst 3"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    "since": "8.2.0",
+    "category": "bitmap",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bitop DIFF1 with 3 keys keeps bits in later keys not in first key",
+    "command": [
+      "setbit k1 0 1",
+      "setbit k1 1 1",
+      "setbit k2 1 1",
+      "setbit k2 2 1",
+      "setbit k3 3 1",
+      "bitop DIFF1 dst k1 k2 k3",
+      "getbit dst 0",
+      "getbit dst 1",
+      "getbit dst 2",
+      "getbit dst 3"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1
+    ],
+    "since": "8.2.0",
+    "category": "bitmap",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bitop ANDOR intersects first key with union of remaining keys",
+    "command": [
+      "setbit k1 0 1",
+      "setbit k1 1 1",
+      "setbit k1 2 1",
+      "setbit k2 1 1",
+      "setbit k3 2 1",
+      "setbit k3 3 1",
+      "bitop ANDOR dst k1 k2 k3",
+      "getbit dst 0",
+      "getbit dst 1",
+      "getbit dst 2",
+      "getbit dst 3"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "since": "8.2.0",
+    "category": "bitmap",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bitop ONE sets bit iff set in exactly one input bitmap",
+    "command": [
+      "setbit k1 0 1",
+      "setbit k1 1 1",
+      "setbit k1 2 1",
+      "setbit k2 1 1",
+      "setbit k2 2 1",
+      "setbit k3 2 1",
+      "setbit k3 3 1",
+      "bitop ONE dst k1 k2 k3",
+      "getbit dst 0",
+      "getbit dst 1",
+      "getbit dst 2",
+      "getbit dst 3"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1
+    ],
+    "since": "8.2.0",
+    "category": "bitmap",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bitop DIFF wrongtype error",
+    "command": [
+      "lpush l a",
+      "setbit k1 0 1",
+      "bitop DIFF dst k1 l"
+    ],
+    "result": [
+      1,
+      0,
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "8.2.0",
+    "category": "bitmap",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "hotkeys start metrics CPU and NET with COUNT SAMPLE stop get reset",
+    "command": [
+      "hotkeys start METRICS 2 CPU NET COUNT 10 SAMPLE 1",
+      "set hk1 v1",
+      "get hk1",
+      "hotkeys stop",
+      "hotkeys get",
+      "hotkeys reset"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      "v1",
+      "OK",
+      {
+        "$min_len": 1
+      },
+      "OK"
+    ],
+    "since": "8.6.0",
+    "category": "server",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "hotkeys stop when idle returns nil and reset returns OK",
+    "command": [
+      "hotkeys stop",
+      "hotkeys reset"
+    ],
+    "result": [
+      null,
+      "OK"
+    ],
+    "since": "8.6.0",
+    "category": "server",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "cluster slot-stats SLOTSRANGE returns per-slot stats",
+    "command": [
+      "cluster slot-stats SLOTSRANGE 0 2"
+    ],
+    "result": [
+      {
+        "$len": 3
+      }
+    ],
+    "since": "8.2.0",
+    "category": "cluster",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "cluster slot-stats ORDERBY KEY-COUNT LIMIT DESC",
+    "command": [
+      "set {cs}k1 v1",
+      "cluster slot-stats ORDERBY KEY-COUNT LIMIT 5 DESC"
+    ],
+    "result": [
+      "OK",
+      {
+        "$min_len": 1
+      }
+    ],
+    "since": "8.2.0",
+    "category": "cluster",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "slowlog len and reset commands",
+    "command": [
+      "slowlog reset",
+      "slowlog len"
+    ],
+    "result": [
+      "OK",
+      {
+        "$type": "int"
+      }
+    ],
+    "since": "4.0.0",
+    "category": "server",
+    "spec": "both"
+  },
+  {
+    "name": "resp3 xinfo stream includes IDMP fields (redis)",
+    "command": [
+      "xadd s 1-0 f v",
+      "xinfo stream s"
+    ],
+    "result": [
+      "1-0",
+      {
+        "$dict": {
+          "length": 1,
+          "idmp-duration": {
+            "$type": "int"
+          },
+          "idmp-maxsize": {
+            "$type": "int"
+          }
+        }
+      }
+    ],
+    "since": "8.6.0",
+    "category": "resp3",
+    "spec": "redis",
+    "resp3": true
+  },
+  {
+    "name": "resp3 increx returns 2-element array (redis)",
+    "command": [
+      "increx k BYINT 5"
+    ],
+    "result": [
+      [
+        5,
+        5
+      ]
+    ],
+    "since": "8.8.0",
+    "category": "resp3",
+    "spec": "redis",
+    "resp3": true
   }
 ]

@@ -51,12 +51,19 @@ def trans_cmd_to_binary(cmd: str) -> bytes:
 def split_cmd_as_list(
     cmd: Union[str, bytes], command_binary: bool = False
 ) -> List[Union[str, bytes]]:
-    """Split a RESP command line respecting double quotes."""
+    """Split a RESP command line respecting double quotes and escaped quotes."""
     parts: List[Union[str, bytes]] = []
     in_quote = False
     current_part: Union[str, bytes] = b"" if command_binary else ""
-    for char in cmd:
+    i = 0
+    n = len(cmd)
+    while i < n:
+        char = cmd[i]
         byte = char if command_binary else ord(char)
+        if not command_binary and in_quote and char == "\\" and i + 1 < n and cmd[i + 1] == '"':
+            current_part = current_part + '"'  # type: ignore[operator]
+            i += 2
+            continue
         if byte == ord('"'):
             in_quote = not in_quote
         elif byte == ord(" ") and not in_quote:
@@ -67,6 +74,7 @@ def split_cmd_as_list(
                 current_part = current_part + bytes([byte])  # type: ignore[operator]
             else:
                 current_part = current_part + char  # type: ignore[operator]
+        i += 1
     parts.append(current_part)
     if command_binary and parts and isinstance(parts[0], bytes):
         parts[0] = parts[0].decode("utf-8")

@@ -34,6 +34,7 @@ VALID_CATEGORIES = {
     "resp3",
     "array",
     "pathhash",
+    "vector_set",
 }
 
 VALID_SPECS = {"both", "redis", "valkey"}

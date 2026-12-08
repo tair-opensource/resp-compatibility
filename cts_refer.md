@@ -3,8 +3,8 @@
 > This document is auto-generated from `cts.json` via `python3 scripts/generate_cts_refer.py`.
 > It covers both **Redis (1.0 – 8.12)** and **Valkey (7.2 – 9.2)** specifications, plus **RESP3** protocol checks.
 
-- **Total active test cases**: 1571
-- **Categories**: 19
+- **Total active test cases**: 1775
+- **Categories**: 20
 - **Redis target versions**: 4.0, 5.0, 6.0, 6.2, 7.0, 7.2, 7.4, 8.0, 8.2, 8.4, 8.6, 8.8, 8.10, 8.12
 - **Valkey target versions**: 7.2, 8.0, 8.1, 9.0, 9.1, 9.2
 
@@ -12,48 +12,92 @@
 
 | Category | Total Cases | Standalone-only | Cluster-only | Dual-mode | Redis Spec | Valkey Spec |
 |---|---:|---:|---:|---:|---:|---:|
-| **array** | 14 | 0 | 0 | 14 | 14 | 0 |
-| **bitmap** | 68 | 11 | 8 | 49 | 66 | 58 |
-| **cluster** | 25 | 0 | 25 | 0 | 23 | 25 |
+| **array** | 57 | 2 | 1 | 54 | 57 | 0 |
+| **bitmap** | 77 | 16 | 8 | 53 | 75 | 58 |
+| **cluster** | 27 | 0 | 27 | 0 | 25 | 25 |
 | **connection** | 21 | 21 | 0 | 0 | 15 | 21 |
-| **generic** | 113 | 39 | 12 | 62 | 112 | 113 |
+| **generic** | 122 | 43 | 13 | 66 | 121 | 113 |
 | **geo** | 78 | 11 | 9 | 58 | 74 | 78 |
-| **hash** | 142 | 0 | 1 | 141 | 141 | 141 |
+| **hash** | 153 | 6 | 1 | 146 | 152 | 141 |
 | **hyperloglog** | 20 | 5 | 6 | 9 | 20 | 20 |
-| **list** | 145 | 32 | 28 | 85 | 145 | 139 |
+| **list** | 154 | 40 | 29 | 85 | 154 | 139 |
 | **pathhash** | 51 | 1 | 2 | 48 | 0 | 51 |
 | **pubsub** | 22 | 6 | 0 | 16 | 22 | 22 |
-| **resp3** | 56 | 8 | 0 | 48 | 52 | 56 |
+| **resp3** | 64 | 8 | 0 | 56 | 60 | 56 |
 | **scripting** | 42 | 36 | 1 | 5 | 41 | 42 |
-| **server** | 44 | 44 | 0 | 0 | 33 | 43 |
-| **set** | 116 | 34 | 24 | 58 | 113 | 99 |
-| **sorted_set** | 236 | 55 | 37 | 144 | 228 | 226 |
-| **stream** | 114 | 2 | 3 | 109 | 114 | 108 |
-| **string** | 242 | 29 | 25 | 188 | 238 | 238 |
+| **server** | 47 | 46 | 0 | 1 | 36 | 44 |
+| **set** | 131 | 38 | 25 | 68 | 128 | 99 |
+| **sorted_set** | 250 | 65 | 41 | 144 | 242 | 226 |
+| **stream** | 129 | 3 | 3 | 123 | 129 | 108 |
+| **string** | 267 | 30 | 26 | 211 | 263 | 238 |
 | **transaction** | 22 | 22 | 0 | 0 | 16 | 22 |
+| **vector_set** | 41 | 2 | 1 | 38 | 41 | 0 |
 
 ## Detailed Command Test Cases
 
-### Array (14 cases)
+### Array (57 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
+| `ardel last element auto-deletes key` | both | redis | 8.8.0 | — | RESP2 |
 | `ardel missing index returns 0` | both | redis | 8.8.0 | — | RESP2 |
+| `ardel multiple indices shrinks arcount and recalculates arlen` | both | redis | 8.8.0 | — | RESP2 |
 | `ardelrange deletes range of elements` | both | redis | 8.8.0 | — | RESP2 |
+| `ardelrange full array auto-deletes key` | both | redis | 8.8.0 | — | RESP2 |
+| `ardelrange multiple disjoint ranges in single call` | both | redis | 8.8.0 | — | RESP2 |
+| `ardelrange on missing key returns 0` | both | redis | 8.8.0 | — | RESP2 |
+| `arget on missing key and out-of-bounds index returns nil` | both | redis | 8.8.0 | — | RESP2 |
+| `argetrange on missing key returns positional nils` | both | redis | 8.8.0 | — | RESP2 |
+| `argetrange start greater than end traverses in reverse` | both | redis | 8.8.0 | — | RESP2 |
+| `argetrange with sparse holes returns nils in gaps` | both | redis | 8.8.0 | — | RESP2 |
+| `argrep EXACT with and without NOCASE` | both | redis | 8.8.0 | — | RESP2 |
+| `argrep GLOB pattern with dash-plus bounds` | both | redis | 8.8.0 | — | RESP2 |
+| `argrep MATCH substring search with NOCASE` | both | redis | 8.8.0 | — | RESP2 |
+| `argrep RE regular expression with WITHVALUES` | both | redis | 8.8.0 | — | RESP2 |
 | `argrep glob match with WITHVALUES` | both | redis | 8.8.0 | — | RESP2 |
+| `argrep multiple predicates with AND and OR` | both | redis | 8.8.0 | — | RESP2 |
+| `argrep on sparse array and missing key` | both | redis | 8.8.0 | — | RESP2 |
+| `arinfo default and FULL metadata on sparse array` | both | redis | 8.8.0 | — | RESP2 |
 | `arinfo returns array metadata` | both | redis | 8.8.0 | — | RESP2 |
+| `arinsert advances arnext and returns last inserted index` | both | redis | 8.8.0 | — | RESP2 |
 | `arinsert and arring commands` | both | redis | 8.8.0 | — | RESP2 |
+| `arlastitems after arring wrap returns chronological order` | both | redis | 8.8.0 | — | RESP2 |
+| `arlastitems basic REV and count larger than length` | both | redis | 8.8.0 | — | RESP2 |
 | `arlastitems returns most recently inserted elements` | both | redis | 8.8.0 | — | RESP2 |
+| `armget on missing key returns list of nils` | both | redis | 8.8.0 | — | RESP2 |
 | `armset armget argetrange ardel commands` | both | redis | 8.8.0 | — | RESP2 |
+| `armset mixed sparse indices and overwrites` | both | redis | 8.8.0 | — | RESP2 |
+| `armset odd arguments returns error` | both | redis | 8.8.0 | — | RESP2 |
 | `arnext and arseek cursor control` | both | redis | 8.8.0 | — | RESP2 |
+| `arop MATCH counts exact matching values in range` | both | redis | 8.8.0 | — | RESP2 |
 | `arop SUM MIN MAX AVG on numeric array` | both | redis | 8.8.0 | — | RESP2 |
+| `arop SUM MIN MAX on float array` | both | redis | 8.8.0 | — | RESP2 |
+| `arop SUM MIN MAX on integer array` | both | redis | 8.8.0 | — | RESP2 |
+| `arop USED counts non-empty elements in subrange` | both | redis | 8.8.0 | — | RESP2 |
+| `arop bitwise AND OR XOR on integer array` | both | redis | 8.8.0 | — | RESP2 |
+| `arop on missing key and invalid negative index` | both | redis | 8.8.0 | — | RESP2 |
+| `array COPY RENAME DUMP RESTORE lifecycle` | standalone | redis | 8.8.0 | — | RESP2 |
+| `array COPY and RENAME cluster` | cluster | redis | 8.8.0 | — | RESP2 |
+| `array arity errors across commands` | standalone | redis | 8.8.0 | — | RESP2 |
+| `array sparse-to-dense encoding preserves all elements` | both | redis | 8.8.0 | — | RESP2 |
+| `array ttl preserved across arset arinsert and ardel` | both | redis | 8.8.0 | — | RESP2 |
 | `array wrongtype errors` | both | redis | 8.8.0 | — | RESP2 |
+| `arring circular buffer wraps around and overwrites oldest slots` | both | redis | 8.8.0 | — | RESP2 |
+| `arring shrinking ring size preserves newest elements` | both | redis | 8.8.0 | — | RESP2 |
+| `arring single item larger batch than ring size` | both | redis | 8.8.0 | — | RESP2 |
+| `arscan full range subrange and LIMIT pagination` | both | redis | 8.8.0 | — | RESP2 |
 | `arscan iterates non-empty indices` | both | redis | 8.8.0 | — | RESP2 |
+| `arseek on missing key creates cursor or errors gracefully` | both | redis | 8.8.0 | — | RESP2 |
+| `arseek rewinds and jumps arinsert cursor` | both | redis | 8.8.0 | — | RESP2 |
 | `arset arget arlen arcount commands` | both | redis | 8.8.0 | — | RESP2 |
+| `arset binary value with null bytes` | both | redis | 8.8.0 | — | RESP2 |
+| `arset empty string and UTF-8 values` | both | redis | 8.8.0 | — | RESP2 |
+| `arset multiple contiguous values starting at non-zero index` | both | redis | 8.8.0 | — | RESP2 |
+| `arset negative index returns error` | both | redis | 8.8.0 | — | RESP2 |
 | `arset overwrite existing index does not increase arcount` | both | redis | 8.8.0 | — | RESP2 |
 | `arset sparse indices arlen vs arcount` | both | redis | 8.8.0 | — | RESP2 |
 
-### Bitmap (68 cases)
+### Bitmap (77 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
@@ -117,16 +161,25 @@
 | `bitcount with optional end` | both | valkey | — | 8.0.0 | RESP2 |
 | `bitop ANDOR cluster` | cluster | redis | 8.2.0 | — | RESP2 |
 | `bitop ANDOR command` | standalone | redis | 8.2.0 | — | RESP2 |
+| `bitop ANDOR intersects first key with union of remaining keys` | standalone | redis | 8.2.0 | — | RESP2 |
 | `bitop DIFF command` | cluster | redis | 8.2.0 | — | RESP2 |
 | `bitop DIFF command` | standalone | redis | 8.2.0 | — | RESP2 |
+| `bitop DIFF with 3 keys removes bits present in any subsequent key` | standalone | redis | 8.2.0 | — | RESP2 |
+| `bitop DIFF wrongtype error` | standalone | redis | 8.2.0 | — | RESP2 |
 | `bitop DIFF1 cluster` | cluster | redis | 8.2.0 | — | RESP2 |
 | `bitop DIFF1 command` | standalone | redis | 8.2.0 | — | RESP2 |
+| `bitop DIFF1 with 3 keys keeps bits in later keys not in first key` | standalone | redis | 8.2.0 | — | RESP2 |
 | `bitop ONE cluster` | cluster | redis | 8.2.0 | — | RESP2 |
 | `bitop ONE command` | standalone | redis | 8.2.0 | — | RESP2 |
+| `bitop ONE sets bit iff set in exactly one input bitmap` | standalone | redis | 8.2.0 | — | RESP2 |
+| `bitrangeintarray BIT and BYTE unit ranges` | both | redis | 8.12.0 | — | RESP2 |
+| `bitrangeintarray ZEROS with LIMIT on single byte` | both | redis | 8.12.0 | — | RESP2 |
 | `bitrangeintarray command` | both | redis | 8.12.0 | — | RESP2 |
+| `bitrangeintarray missing key empty range wrongtype and arity errors` | both | redis | 8.12.0 | — | RESP2 |
+| `bitrangeintarray sparse high offsets` | both | redis | 8.12.0 | — | RESP2 |
 | `bitrangeintarray with LIMIT and ZEROS` | both | redis | 8.12.0 | — | RESP2 |
 
-### Cluster (25 cases)
+### Cluster (27 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
@@ -151,6 +204,8 @@
 | `cluster crossslot error on zinter across slots` | cluster | both | 6.2.0 | 6.2.0 | RESP2 |
 | `cluster shards returns shard metadata` | cluster | both | 7.0.0 | 7.0.0 | RESP2 |
 | `cluster myshardid command` | cluster | both | 7.2.0 | 7.2.0 | RESP2 |
+| `cluster slot-stats ORDERBY KEY-COUNT LIMIT DESC` | cluster | redis | 8.2.0 | — | RESP2 |
+| `cluster slot-stats SLOTSRANGE returns per-slot stats` | cluster | redis | 8.2.0 | — | RESP2 |
 | `cluster slot-stats command` | cluster | both | 8.2.0 | 8.0.0 | RESP2 |
 | `cluster crossslot error on msetex across slots` | cluster | both | 8.4.0 | 9.1.0 | RESP2 |
 | `clusterscan command` | cluster | valkey | — | 9.1.0 | RESP2 |
@@ -182,7 +237,7 @@
 | `client list NOT-USER default and nonexistent error (valkey 9.0)` | standalone | valkey | — | 9.0.0 | RESP2 |
 | `client list with NAME and NOT-NAME filters (valkey)` | standalone | valkey | — | 9.0.0 | RESP2 |
 
-### Generic (113 cases)
+### Generic (122 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
@@ -298,6 +353,15 @@
 | `sort_ro DESC ALPHA LIMIT` | both | both | 7.0.0 | 7.0.0 | RESP2 |
 | `sort_ro command` | both | both | 7.0.0 | 7.0.0 | RESP2 |
 | `waitaof command` | standalone | both | 7.2.0 | 7.2.0 | RESP2 |
+| `bless flag preserved on RENAME and SET overwrite until DEL` | standalone | redis | 8.12.0 | — | RESP2 |
+| `bless flag preserved on RENAME cluster` | cluster | redis | 8.12.0 | — | RESP2 |
+| `bless invalid flag and arity errors` | standalone | redis | 8.12.0 | — | RESP2 |
+| `bless preserves TTL and key expiration` | both | redis | 8.12.0 | — | RESP2 |
+| `bless scan lists blessed keys and updates on clear and del` | standalone | redis | 8.12.0 | — | RESP2 |
+| `bless scan with COUNT option` | standalone | redis | 8.12.0 | — | RESP2 |
+| `bless set get clear NO-EVICT lifecycle` | both | redis | 8.12.0 | — | RESP2 |
+| `bless set get clear on missing key returns no such key error` | both | redis | 8.12.0 | — | RESP2 |
+| `bless works across hash list set zset stream and array types` | both | redis | 8.12.0 | — | RESP2 |
 | `move with REPLACE option` | standalone | valkey | — | 9.2.0 | RESP2 |
 
 ### Geo (78 cases)
@@ -383,7 +447,7 @@
 | `geosearchstore with BYPOLYGON (valkey)` | cluster | valkey | — | 9.0.0 | RESP2 |
 | `geosearchstore with BYPOLYGON (valkey)` | standalone | valkey | — | 9.0.0 | RESP2 |
 
-### Hash (142 cases)
+### Hash (153 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
@@ -499,6 +563,8 @@
 | `hpexpireat and hpexpiretime commands` | both | both | 7.4.0 | 9.0.0 | RESP2 |
 | `hpexpireat past timestamp deletes field` | both | both | 7.4.0 | 9.0.0 | RESP2 |
 | `hpexpireat sets ms timestamp visible in httl and hpttl` | both | both | 7.4.0 | 9.0.0 | RESP2 |
+| `hscan NOVALUES on missing key returns empty list` | both | redis | 7.4.0 | — | RESP2 |
+| `hscan NOVALUES with MATCH and COUNT` | both | redis | 7.4.0 | — | RESP2 |
 | `hscan with NOVALUES` | both | redis | 7.4.0 | — | RESP2 |
 | `hset overwriting field clears field ttl` | both | both | 7.4.0 | 9.0.0 | RESP2 |
 | `httl and hpttl on missing key` | both | both | 7.4.0 | 9.0.0 | RESP2 |
@@ -506,16 +572,19 @@
 | `hgetdel command` | both | both | 8.0.0 | 9.1.0 | RESP2 |
 | `hgetdel duplicate field in request` | both | both | 8.0.0 | 9.1.0 | RESP2 |
 | `hgetdel on missing key returns nulls` | both | both | 8.0.0 | 9.1.0 | RESP2 |
+| `hgetdel removing last field auto-deletes hash key` | both | redis | 8.0.0 | — | RESP2 |
 | `hgetdel returns values in requested order` | both | both | 8.0.0 | 9.1.0 | RESP2 |
 | `hgetdel wrongtype error` | both | both | 8.0.0 | 9.1.0 | RESP2 |
 | `hgetex EX updates ttl only for requested fields` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hgetex PERSIST on persistent field keeps -1` | both | both | 8.0.0 | 9.0.0 | RESP2 |
+| `hgetex PERSIST removes field TTL and returns values` | both | redis | 8.0.0 | — | RESP2 |
 | `hgetex PXAT sets absolute ms expiry` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hgetex on missing key returns nulls` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hgetex with EX and PERSIST` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hgetex with PX EXAT PXAT` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hgetex without expiry options acts like hmget` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hgetex wrongtype error` | both | both | 8.0.0 | 9.0.0 | RESP2 |
+| `hsetex FNX and FXX all-or-nothing semantics with KEEPTTL` | both | redis | 8.0.0 | — | RESP2 |
 | `hsetex FNX on missing key creates hash` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hsetex FNX partial overlap aborts all` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hsetex FNX with PX sets ms ttl on all fields` | both | both | 8.0.0 | 9.0.0 | RESP2 |
@@ -528,6 +597,12 @@
 | `hsetex with PX and KEEPTTL` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hsetex without ttl sets persistent fields` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hsetex wrongtype error` | both | both | 8.0.0 | 9.0.0 | RESP2 |
+| `himport discard returns 1 for existing 0 for missing and discardall clears all` | standalone | redis | 8.10.0 | — | RESP2 |
+| `himport imported hash supports mutations hset hdel hincrby and hexpire` | standalone | redis | 8.10.0 | — | RESP2 |
+| `himport prepare set and standard hash read commands` | standalone | redis | 8.10.0 | — | RESP2 |
+| `himport rejects overwriting existing key of another type` | standalone | redis | 8.10.0 | — | RESP2 |
+| `himport set multiple keys sharing same prepared fieldset` | standalone | redis | 8.10.0 | — | RESP2 |
+| `himport set with unknown fieldset or wrong value count errors` | standalone | redis | 8.10.0 | — | RESP2 |
 | `hsetex key-level NX and XX (valkey 9.1)` | both | valkey | — | 9.1.0 | RESP2 |
 
 ### Hyperloglog (20 cases)
@@ -555,7 +630,7 @@
 | `pfmerge into existing destination preserves existing elements` | standalone | both | 2.8.9 | 2.8.9 | RESP2 |
 | `ttl preserved after pfadd` | both | both | 2.8.9 | 2.8.9 | RESP2 |
 
-### List (145 cases)
+### List (154 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
@@ -699,11 +774,20 @@
 | `lmpop with COUNT` | cluster | both | 7.0.0 | 7.0.0 | RESP2 |
 | `lmpop with COUNT` | standalone | both | 7.0.0 | 7.0.0 | RESP2 |
 | `blmovem command` | standalone | redis | 8.10.0 | — | RESP2 |
+| `blmovem immediate BULK and EXACTLY` | standalone | redis | 8.10.0 | — | RESP2 |
+| `blmovem immediate cluster hash-tag keys` | cluster | redis | 8.10.0 | — | RESP2 |
+| `blmovem wrongtype returns error` | standalone | redis | 8.10.0 | — | RESP2 |
 | `lmovem BULK ordering and EXACTLY` | standalone | redis | 8.10.0 | — | RESP2 |
+| `lmovem COUNT larger than source moves all and deletes source` | standalone | redis | 8.10.0 | — | RESP2 |
+| `lmovem EXACTLY fails atomically when source has fewer elements` | standalone | redis | 8.10.0 | — | RESP2 |
+| `lmovem LEFT LEFT OBO vs BULK ordering` | standalone | redis | 8.10.0 | — | RESP2 |
 | `lmovem RIGHT LEFT COUNT OBO vs BULK` | standalone | redis | 8.10.0 | — | RESP2 |
+| `lmovem RIGHT RIGHT OBO vs BULK ordering` | standalone | redis | 8.10.0 | — | RESP2 |
 | `lmovem command` | cluster | redis | 8.10.0 | — | RESP2 |
 | `lmovem command` | standalone | redis | 8.10.0 | — | RESP2 |
 | `lmovem missing source returns nil` | standalone | redis | 8.10.0 | — | RESP2 |
+| `lmovem self-rotation source equals destination` | standalone | redis | 8.10.0 | — | RESP2 |
+| `lmovem wrongtype on source or destination` | standalone | redis | 8.10.0 | — | RESP2 |
 
 ### Pathhash (51 cases)
 
@@ -788,7 +872,7 @@
 | `ssubscribe command` | standalone | both | 7.0.0 | 7.0.0 | RESP2 |
 | `sunsubscribe command` | standalone | both | 7.0.0 | 7.0.0 | RESP2 |
 
-### Resp3 (56 cases)
+### Resp3 (64 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
@@ -844,6 +928,14 @@
 | `resp3 zrevrank WITHSCORE returns index and float` | both | both | 7.2.0 | 7.2.0 | RESP3 |
 | `resp3 hexpire and httl in RESP3` | both | both | 7.4.0 | 9.0.0 | RESP3 |
 | `resp3 hexpiretime and hpexpiretime return int arrays` | both | both | 7.4.0 | 9.0.0 | RESP3 |
+| `resp3 hscan NOVALUES returns flat field list (redis)` | both | redis | 7.4.0 | — | RESP3 |
+| `resp3 vinfo returns map (redis)` | both | redis | 8.0.0 | — | RESP3 |
+| `resp3 vsim WITHATTRIBS returns map of JSON strings (redis)` | both | redis | 8.0.0 | — | RESP3 |
+| `resp3 vsim WITHSCORES returns map of floats (redis)` | both | redis | 8.0.0 | — | RESP3 |
+| `resp3 xinfo stream includes IDMP fields (redis)` | both | redis | 8.6.0 | — | RESP3 |
+| `resp3 arinfo returns map (redis)` | both | redis | 8.8.0 | — | RESP3 |
+| `resp3 increx returns 2-element array (redis)` | both | redis | 8.8.0 | — | RESP3 |
+| `resp3 bless get returns array of flags (redis)` | both | redis | 8.12.0 | — | RESP3 |
 | `resp3 phget phmget phpathscan in RESP3 (valkey 9.2)` | both | valkey | — | 9.2.0 | RESP3 |
 | `resp3 phgetall returns map (valkey)` | both | valkey | — | 9.2.0 | RESP3 |
 | `resp3 phprefixes WITHVALUES returns nested maps (valkey)` | both | valkey | — | 9.2.0 | RESP3 |
@@ -896,7 +988,7 @@
 | `function stats command` | standalone | both | 7.0.0 | 7.0.0 | RESP2 |
 | `script show command` | standalone | valkey | — | 8.0.0 | RESP2 |
 
-### Server (44 cases)
+### Server (47 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
@@ -914,6 +1006,7 @@
 | `command info for get and set` | standalone | both | 2.8.13 | 2.8.13 | RESP2 |
 | `flushall with async` | standalone | both | 4.0.0 | 4.0.0 | RESP2 |
 | `flushdb with async` | standalone | both | 4.0.0 | 4.0.0 | RESP2 |
+| `slowlog len and reset commands` | both | both | 4.0.0 | 4.0.0 | RESP2 |
 | `swapdb command` | standalone | both | 4.0.0 | 4.0.0 | RESP2 |
 | `acl cat returns categories and string commands` | standalone | both | 6.0.0 | 6.0.0 | RESP2 |
 | `acl genpass default and custom bits` | standalone | both | 6.0.0 | 6.0.0 | RESP2 |
@@ -936,6 +1029,8 @@
 | `commandlog large-request and large-reply reset and len (valkey 8.1)` | standalone | valkey | — | 8.1.0 | RESP2 |
 | `commandlog len and reset` | standalone | valkey | — | 8.1.0 | RESP2 |
 | `hotkeys start get stop reset` | standalone | redis | 8.6.0 | — | RESP2 |
+| `hotkeys start metrics CPU and NET with COUNT SAMPLE stop get reset` | standalone | redis | 8.6.0 | — | RESP2 |
+| `hotkeys stop when idle returns nil and reset returns OK` | standalone | redis | 8.6.0 | — | RESP2 |
 | `acl setuser database permission rules (valkey 9.1)` | standalone | valkey | — | 9.1.0 | RESP2 |
 | `acl delrole fails while assigned to user (valkey 9.2)` | standalone | valkey | — | 9.2.0 | RESP2 |
 | `acl digest returns hex string (valkey)` | standalone | valkey | — | 9.2.0 | RESP2 |
@@ -945,7 +1040,7 @@
 | `config info (valkey)` | standalone | valkey | — | 9.2.0 | RESP2 |
 | `hotkeys get and reset (valkey 9.2)` | standalone | valkey | — | 9.2.0 | RESP2 |
 
-### Set (116 cases)
+### Set (131 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
@@ -1048,17 +1143,32 @@
 | `sdiffcard command` | cluster | redis | 8.10.0 | — | RESP2 |
 | `sdiffcard command` | standalone | redis | 8.10.0 | — | RESP2 |
 | `sdiffcard missing first key returns 0` | standalone | redis | 8.10.0 | — | RESP2 |
+| `sdiffcard with LIMIT 3 sets and empty diff` | standalone | redis | 8.10.0 | — | RESP2 |
+| `sdiffcard wrongtype error` | standalone | redis | 8.10.0 | — | RESP2 |
+| `sunioncard and sdiffcard with LIMIT cluster` | cluster | redis | 8.10.0 | — | RESP2 |
 | `sunioncard command` | cluster | redis | 8.10.0 | — | RESP2 |
 | `sunioncard command` | standalone | redis | 8.10.0 | — | RESP2 |
 | `sunioncard missing keys returns 0` | standalone | redis | 8.10.0 | — | RESP2 |
+| `sunioncard single key disjoint sets and wrongtype` | standalone | redis | 8.10.0 | — | RESP2 |
+| `sunioncard with LIMIT and APPROX` | standalone | redis | 8.10.0 | — | RESP2 |
+| `saddex EXAT and PXAT absolute member expiration` | both | redis | 8.12.0 | — | RESP2 |
+| `saddex KEEPTTL preserves existing member TTL` | both | redis | 8.12.0 | — | RESP2 |
+| `saddex MNX all-or-nothing only succeeds when none of the members exist` | both | redis | 8.12.0 | — | RESP2 |
+| `saddex MXX all-or-nothing only succeeds when all members exist` | both | redis | 8.12.0 | — | RESP2 |
+| `saddex basic EX and PX sets member TTLs` | both | redis | 8.12.0 | — | RESP2 |
+| `saddex wrongtype and mutually exclusive option errors` | both | redis | 8.12.0 | — | RESP2 |
 | `sexpire 0 deletes member immediately` | both | redis | 8.12.0 | — | RESP2 |
 | `sexpire NX XX GT LT` | both | redis | 8.12.0 | — | RESP2 |
 | `sexpire and sttl commands` | both | redis | 8.12.0 | — | RESP2 |
 | `sexpire last member immediate expiry deletes set key` | both | redis | 8.12.0 | — | RESP2 |
 | `sexpire missing key returns -2 per member` | both | redis | 8.12.0 | — | RESP2 |
+| `sexpire mixed existing and missing members returns 1 and -2` | both | redis | 8.12.0 | — | RESP2 |
+| `sexpire spexpire sttl spttl sexpiretime spexpiretime wrongtype errors` | both | redis | 8.12.0 | — | RESP2 |
 | `sexpireat and sexpiretime commands` | both | redis | 8.12.0 | — | RESP2 |
 | `sexpireat past timestamp deletes member immediately (redis 8.12)` | both | redis | 8.12.0 | — | RESP2 |
 | `spersist missing key returns -2` | both | redis | 8.12.0 | — | RESP2 |
+| `spersist returns -1 on persistent 1 on expiring and -2 on missing member` | both | redis | 8.12.0 | — | RESP2 |
+| `spexpire GT and LT conditions on set members` | both | redis | 8.12.0 | — | RESP2 |
 | `spexpire missing key returns -2` | both | redis | 8.12.0 | — | RESP2 |
 | `spexpire spttl and spersist commands` | both | redis | 8.12.0 | — | RESP2 |
 | `spexpireat and spexpiretime` | both | redis | 8.12.0 | — | RESP2 |
@@ -1066,7 +1176,7 @@
 | `sismember XX wrongtype error (valkey)` | both | valkey | — | 9.2.0 | RESP2 |
 | `sismember with XX option` | both | valkey | — | 9.2.0 | RESP2 |
 
-### Sorted Set (236 cases)
+### Sorted Set (250 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
@@ -1290,16 +1400,30 @@
 | `zrevrank with WITHSCORE` | both | both | 7.2.0 | 7.2.0 | RESP2 |
 | `zscan with MATCH and NOSCORES (valkey 8.0)` | both | valkey | — | 8.0.0 | RESP2 |
 | `zscan with NOSCORES option` | both | valkey | — | 8.0.0 | RESP2 |
+| `zinter and zunion AGGREGATE COUNT cluster` | cluster | redis | 8.8.0 | — | RESP2 |
 | `zinter with AGGREGATE COUNT` | standalone | redis | 8.8.0 | — | RESP2 |
 | `zinterstore and zunionstore with AGGREGATE COUNT` | standalone | redis | 8.8.0 | — | RESP2 |
+| `zunion AGGREGATE COUNT with 3 sorted sets and WITHSCORES` | standalone | redis | 8.8.0 | — | RESP2 |
 | `zunion with AGGREGATE COUNT` | standalone | redis | 8.8.0 | — | RESP2 |
 | `bzmove immediate` | standalone | redis | 8.12.0 | — | RESP2 |
+| `bzmove immediate MAX with COUNT and auto-delete empty source` | standalone | redis | 8.12.0 | — | RESP2 |
+| `bzmove immediate cluster hash-tag keys` | cluster | redis | 8.12.0 | — | RESP2 |
+| `bzmove wrongtype returns error` | standalone | redis | 8.12.0 | — | RESP2 |
+| `zmove BYSCORE cluster hash-tag keys` | cluster | redis | 8.12.0 | — | RESP2 |
+| `zmove BYSCORE inclusive and exclusive bounds` | standalone | redis | 8.12.0 | — | RESP2 |
+| `zmove BYSCORE with COUNT and -inf +inf` | standalone | redis | 8.12.0 | — | RESP2 |
 | `zmove MAX and empty source` | standalone | redis | 8.12.0 | — | RESP2 |
 | `zmove command` | cluster | redis | 8.12.0 | — | RESP2 |
 | `zmove command` | standalone | redis | 8.12.0 | — | RESP2 |
+| `zmove overwrites destination score and auto-deletes empty source` | standalone | redis | 8.12.0 | — | RESP2 |
+| `zmove source equals destination returns nil and preserves members` | standalone | redis | 8.12.0 | — | RESP2 |
+| `zmove wrongtype and missing source returns nil` | standalone | redis | 8.12.0 | — | RESP2 |
 | `zmovemember NX and XX` | standalone | redis | 8.12.0 | — | RESP2 |
 | `zmovemember XX moves only members present in dest` | standalone | redis | 8.12.0 | — | RESP2 |
+| `zmovemember cluster hash-tag keys with NX` | cluster | redis | 8.12.0 | — | RESP2 |
 | `zmovemember command` | standalone | redis | 8.12.0 | — | RESP2 |
+| `zmovemember multi-member partial missing and empty source cleanup` | standalone | redis | 8.12.0 | — | RESP2 |
+| `zmovemember wrongtype and missing source returns nil` | standalone | redis | 8.12.0 | — | RESP2 |
 | `zcount bare paren score rejected error (valkey 9.2)` | both | valkey | — | 9.2.0 | RESP2 |
 | `zrange BYLEX XX on missing vs existing (valkey 9.2)` | both | valkey | — | 9.2.0 | RESP2 |
 | `zrange BYSCORE XX on missing vs existing (valkey 9.2)` | both | valkey | — | 9.2.0 | RESP2 |
@@ -1307,7 +1431,7 @@
 | `zrange with XX option` | both | valkey | — | 9.2.0 | RESP2 |
 | `zrangebyscore zrevrangebyscore zrangebylex zrevrangebylex zrevrange with XX` | both | valkey | — | 9.2.0 | RESP2 |
 
-### Stream (114 cases)
+### Stream (129 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
@@ -1409,6 +1533,7 @@
 | `xinfo groups reports lag and entries-read` | both | both | 7.0.0 | 7.0.0 | RESP2 |
 | `xsetid with ENTRIESADDED and MAXDELETEDID` | both | both | 7.0.0 | 7.0.0 | RESP2 |
 | `xinfo consumers inactive field` | both | both | 7.2.0 | 7.2.0 | RESP2 |
+| `xackdel KEEPREF DELREF and ACKED return status codes` | both | redis | 8.2.0 | — | RESP2 |
 | `xackdel KEEPREF acks and deletes from stream` | both | both | 8.2.0 | 9.2.0 | RESP2 |
 | `xackdel missing group returns -1 per id` | both | both | 8.2.0 | 9.2.0 | RESP2 |
 | `xackdel mixed existing and missing ids` | both | both | 8.2.0 | 9.2.0 | RESP2 |
@@ -1416,17 +1541,31 @@
 | `xadd with KEEPREF and DELREF trim` | both | redis | 8.2.0 | — | RESP2 |
 | `xdelex ACKED does not delete unacked pending entry` | both | both | 8.2.0 | 9.2.0 | RESP2 |
 | `xdelex DELREF removes entry from stream and PEL` | both | both | 8.2.0 | 9.2.0 | RESP2 |
+| `xdelex KEEPREF DELREF and ACKED return status codes` | both | redis | 8.2.0 | — | RESP2 |
 | `xdelex and xackdel cluster` | cluster | both | 8.2.0 | 9.2.0 | RESP2 |
 | `xdelex last entry keeps empty stream key alive` | both | both | 8.2.0 | 9.2.0 | RESP2 |
 | `xdelex missing stream returns -1 per id` | both | both | 8.2.0 | 9.2.0 | RESP2 |
 | `xdelex with KEEPREF and DELREF` | both | both | 8.2.0 | 9.2.0 | RESP2 |
+| `xtrim ACKED preserves unacknowledged entries` | both | redis | 8.2.0 | — | RESP2 |
 | `xtrim with DELREF` | both | redis | 8.2.0 | — | RESP2 |
+| `xreadgroup CLAIM delivers idle pending entry before new entries` | both | redis | 8.4.0 | — | RESP2 |
 | `xreadgroup with CLAIM option` | both | redis | 8.4.0 | — | RESP2 |
+| `xadd IDMP deduplicates same producer+id and rejects explicit stream ID` | both | redis | 8.6.0 | — | RESP2 |
+| `xadd IDMPAUTO deduplicates identical payload for same producer` | both | redis | 8.6.0 | — | RESP2 |
 | `xadd with IDMP idempotency` | both | redis | 8.6.0 | — | RESP2 |
 | `xadd with IDMPAUTO idempotency` | both | redis | 8.6.0 | — | RESP2 |
 | `xcfgset command` | both | redis | 8.6.0 | — | RESP2 |
+| `xcfgset updates IDMP-DURATION and IDMP-MAXSIZE visible in xinfo stream` | both | redis | 8.6.0 | — | RESP2 |
+| `xnack FAIL releases pending entry and increments delivery count` | both | redis | 8.8.0 | — | RESP2 |
+| `xnack FATAL marks entry permanently nacked in stream full info` | both | redis | 8.8.0 | — | RESP2 |
+| `xnack SILENT releases pending entry for re-delivery with delivery count 0` | both | redis | 8.8.0 | — | RESP2 |
+| `xnack on missing stream or missing group returns NOGROUP error` | both | redis | 8.8.0 | — | RESP2 |
+| `xnack with RETRYCOUNT and FORCE options` | both | redis | 8.8.0 | — | RESP2 |
+| `xread MAXCOUNT caps total entries across multiple streams` | standalone | redis | 8.10.0 | — | RESP2 |
+| `xread MAXSIZE limits response payload size` | both | redis | 8.10.0 | — | RESP2 |
+| `xreadgroup MAXCOUNT and MAXSIZE cap consumer deliveries` | both | redis | 8.10.0 | — | RESP2 |
 
-### String (242 cases)
+### String (267 cases)
 
 | Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
 |---|---|---|---|---|---|
@@ -1610,17 +1749,22 @@
 | `set with NX and GET on existing key returns old value` | both | both | 7.0.0 | 7.0.0 | RESP2 |
 | `set with PXAT sets absolute ms expiry` | both | both | 7.0.0 | 7.0.0 | RESP2 |
 | `delex IFEQ IFNE cluster` | cluster | both | 8.4.0 | 9.2.0 | RESP2 |
+| `delex IFEQ deletes only on exact value match` | both | redis | 8.4.0 | — | RESP2 |
 | `delex IFEQ empty string deletes key` | both | both | 8.4.0 | 9.2.0 | RESP2 |
 | `delex IFEQ match deletes key` | both | both | 8.4.0 | 9.2.0 | RESP2 |
 | `delex IFEQ mismatch preserves key` | both | both | 8.4.0 | 9.2.0 | RESP2 |
+| `delex IFNE deletes only when value differs` | both | redis | 8.4.0 | — | RESP2 |
 | `delex IFNE match deletes key` | both | both | 8.4.0 | 9.2.0 | RESP2 |
 | `delex IFNE mismatch preserves key` | both | both | 8.4.0 | 9.2.0 | RESP2 |
 | `delex missing key returns 0` | both | both | 8.4.0 | 9.2.0 | RESP2 |
 | `delex with IFDEQ and IFDNE` | both | redis | 8.4.0 | — | RESP2 |
 | `delex with IFEQ and IFNE` | both | both | 8.4.0 | 9.2.0 | RESP2 |
+| `delex wrongtype and arity errors` | both | redis | 8.4.0 | — | RESP2 |
 | `delex wrongtype error` | both | both | 8.4.0 | 9.2.0 | RESP2 |
 | `digest command` | both | redis | 8.4.0 | — | RESP2 |
 | `digest deterministic for equal values` | standalone | redis | 8.4.0 | — | RESP2 |
+| `digest empty string missing key mutation and wrongtype` | both | redis | 8.4.0 | — | RESP2 |
+| `msetex NX XX and KEEPTTL atomicity` | standalone | redis | 8.4.0 | — | RESP2 |
 | `msetex NX with all new keys succeeds` | standalone | both | 8.4.0 | 9.1.0 | RESP2 |
 | `msetex NX+XX conflict error` | both | both | 8.4.0 | 9.1.0 | RESP2 |
 | `msetex PX sets millisecond expiry on all keys` | standalone | both | 8.4.0 | 9.1.0 | RESP2 |
@@ -1630,14 +1774,18 @@
 | `msetex basic with EX` | standalone | both | 8.4.0 | 9.1.0 | RESP2 |
 | `msetex cluster KEEPTTL` | cluster | both | 8.4.0 | 9.1.0 | RESP2 |
 | `msetex cluster PX` | cluster | both | 8.4.0 | 9.1.0 | RESP2 |
+| `msetex cluster hash-tag keys with PX` | cluster | redis | 8.4.0 | — | RESP2 |
 | `msetex with EXAT` | cluster | both | 8.4.0 | 9.1.0 | RESP2 |
 | `msetex with EXAT` | standalone | both | 8.4.0 | 9.1.0 | RESP2 |
 | `msetex with KEEPTTL preserves existing ttl` | standalone | both | 8.4.0 | 9.1.0 | RESP2 |
 | `msetex with NX and XX` | cluster | both | 8.4.0 | 9.1.0 | RESP2 |
 | `msetex with NX and XX` | standalone | both | 8.4.0 | 9.1.0 | RESP2 |
+| `set IFDEQ matches xxHash3 digest from DIGEST` | both | redis | 8.4.0 | — | RESP2 |
+| `set IFEQ and IFNE with GET and EX` | both | redis | 8.4.0 | — | RESP2 |
 | `set IFEQ cluster` | cluster | both | 8.4.0 | 8.1.0 | RESP2 |
 | `set IFEQ empty string value match` | both | both | 8.4.0 | 8.1.0 | RESP2 |
 | `set IFEQ mismatch preserves value and ttl` | both | both | 8.4.0 | 8.1.0 | RESP2 |
+| `set IFEQ on missing key does not create key` | both | redis | 8.4.0 | — | RESP2 |
 | `set IFEQ with KEEPTTL` | both | both | 8.4.0 | 8.1.0 | RESP2 |
 | `set IFEQ with PX` | both | both | 8.4.0 | 8.1.0 | RESP2 |
 | `set IFNE cluster` | cluster | both | 8.4.0 | 9.2.0 | RESP2 |
@@ -1653,15 +1801,31 @@
 | `set with IFNE and GET on match skips update` | both | both | 8.4.0 | 9.2.0 | RESP2 |
 | `set with IFNE condition` | both | both | 8.4.0 | 9.2.0 | RESP2 |
 | `set with IFNE on missing key sets value` | both | both | 8.4.0 | 9.2.0 | RESP2 |
+| `increx 64-bit integer max boundary rejects overflow with delta 0` | both | redis | 8.8.0 | — | RESP2 |
+| `increx BYFLOAT positive and negative increments` | both | redis | 8.8.0 | — | RESP2 |
 | `increx BYFLOAT with LBOUND UBOUND SATURATE` | both | both | 8.8.0 | 9.2.0 | RESP2 |
+| `increx BYFLOAT with UBOUND LBOUND and SATURATE` | both | redis | 8.8.0 | — | RESP2 |
+| `increx BYINT positive negative and zero increments` | both | redis | 8.8.0 | — | RESP2 |
+| `increx ENX sets TTL only when key has no existing expiration` | both | redis | 8.8.0 | — | RESP2 |
 | `increx ENX sets ttl on persistent key then keeps it` | both | both | 8.8.0 | 9.2.0 | RESP2 |
+| `increx EX and PX set expiration time` | both | redis | 8.8.0 | — | RESP2 |
+| `increx EXAT and PXAT set absolute expiration` | both | redis | 8.8.0 | — | RESP2 |
 | `increx EXAT sets absolute expiry` | both | both | 8.8.0 | 9.2.0 | RESP2 |
 | `increx LBOUND and UBOUND both satisfied` | both | both | 8.8.0 | 9.2.0 | RESP2 |
+| `increx LBOUND and UBOUND combined range with SATURATE` | both | redis | 8.8.0 | — | RESP2 |
+| `increx LBOUND with SATURATE clamps to lower bound` | both | redis | 8.8.0 | — | RESP2 |
+| `increx LBOUND without SATURATE rejects underflow with delta 0` | both | redis | 8.8.0 | — | RESP2 |
+| `increx PERSIST removes existing expiration` | both | redis | 8.8.0 | — | RESP2 |
 | `increx PXAT sets absolute ms expiry` | both | both | 8.8.0 | 9.2.0 | RESP2 |
+| `increx UBOUND with SATURATE clamps to upper bound and returns actual delta` | both | redis | 8.8.0 | — | RESP2 |
+| `increx UBOUND without SATURATE rejects overflow increment with delta 0` | both | redis | 8.8.0 | — | RESP2 |
 | `increx basic with EX and BYINT` | both | both | 8.8.0 | 9.2.0 | RESP2 |
 | `increx cluster with EX and SATURATE` | cluster | both | 8.8.0 | 9.2.0 | RESP2 |
 | `increx default increment by 1` | both | both | 8.8.0 | 9.2.0 | RESP2 |
+| `increx default increments missing key from 0 and existing key by 1` | both | redis | 8.8.0 | — | RESP2 |
+| `increx errors on non-numeric value WRONGTYPE and invalid bounds` | both | redis | 8.8.0 | — | RESP2 |
 | `increx negative BYINT decrement` | both | both | 8.8.0 | 9.2.0 | RESP2 |
+| `increx preserves existing TTL when no expiration option given` | both | redis | 8.8.0 | — | RESP2 |
 | `increx with BYFLOAT` | both | both | 8.8.0 | 9.2.0 | RESP2 |
 | `increx with LBOUND UBOUND and SATURATE` | both | both | 8.8.0 | 9.2.0 | RESP2 |
 | `increx with LBOUND rejection and SATURATE` | both | both | 8.8.0 | 9.2.0 | RESP2 |
@@ -1699,4 +1863,50 @@
 | `exec conditional multi-key IFEQ all match vs one mismatch (valkey 9.2)` | standalone | valkey | — | 9.2.0 | RESP2 |
 | `exec with IFEQ condition succeeds and aborts (valkey)` | standalone | valkey | — | 9.2.0 | RESP2 |
 | `exec with IFNE NX XX conditions (valkey)` | standalone | valkey | — | 9.2.0 | RESP2 |
+
+### Vector Set (41 cases)
+
+| Test Case | Mode | Spec | Redis Since | Valkey Since | Protocol |
+|---|---|---|---|---|---|
+| `vadd BIN binary quantization reports bin in vinfo` | both | redis | 8.0.0 | — | RESP2 |
+| `vadd NOQUANT quantization stores exact float vectors` | both | redis | 8.0.0 | — | RESP2 |
+| `vadd Q8 quantization reports int8 in vinfo` | both | redis | 8.0.0 | — | RESP2 |
+| `vadd basic VALUES and vcard vdim` | both | redis | 8.0.0 | — | RESP2 |
+| `vadd dimension mismatch returns error` | both | redis | 8.0.0 | — | RESP2 |
+| `vadd update existing element returns 0 and preserves vcard` | both | redis | 8.0.0 | — | RESP2 |
+| `vadd with CAS EF and M parameters` | both | redis | 8.0.0 | — | RESP2 |
+| `vadd with REDUCE random projection reduces vector-dim` | both | redis | 8.0.0 | — | RESP2 |
+| `vadd with SETATTR attaches JSON attributes on creation` | both | redis | 8.0.0 | — | RESP2 |
+| `vcard and vdim on missing key` | both | redis | 8.0.0 | — | RESP2 |
+| `vector_set RENAME and DEL cluster` | cluster | redis | 8.0.0 | — | RESP2 |
+| `vector_set arity errors` | standalone | redis | 8.0.0 | — | RESP2 |
+| `vector_set generic RENAME EXISTS and DEL` | standalone | redis | 8.0.0 | — | RESP2 |
+| `vector_set ttl preserved across vadd vsetattr and vrem` | both | redis | 8.0.0 | — | RESP2 |
+| `vector_set updating element preserves attributes unless overwritten` | both | redis | 8.0.0 | — | RESP2 |
+| `vector_set vsim invalid FILTER expression returns syntax error` | both | redis | 8.0.0 | — | RESP2 |
+| `vector_set wrongtype errors` | both | redis | 8.0.0 | — | RESP2 |
+| `vemb RAW returns quantization format and payload` | both | redis | 8.0.0 | — | RESP2 |
+| `vemb returns vector values and nil for missing element or key` | both | redis | 8.0.0 | — | RESP2 |
+| `vgetattr on missing element or key returns nil` | both | redis | 8.0.0 | — | RESP2 |
+| `vinfo returns metadata and nil on missing key` | both | redis | 8.0.0 | — | RESP2 |
+| `vlinks returns neighbor layers and WITHSCORES` | both | redis | 8.0.0 | — | RESP2 |
+| `vrandmember single positive negative and zero counts` | both | redis | 8.0.0 | — | RESP2 |
+| `vrem deletes element and auto-deletes key when empty` | both | redis | 8.0.0 | — | RESP2 |
+| `vrem on missing key returns 0` | both | redis | 8.0.0 | — | RESP2 |
+| `vsetattr and vgetattr set update and clear JSON attributes` | both | redis | 8.0.0 | — | RESP2 |
+| `vsetattr on missing element or key returns 0` | both | redis | 8.0.0 | — | RESP2 |
+| `vsim ELE finds similar items to existing element` | both | redis | 8.0.0 | — | RESP2 |
+| `vsim ELE on missing element returns error` | both | redis | 8.0.0 | — | RESP2 |
+| `vsim FILTER expression filters by JSON attributes` | both | redis | 8.0.0 | — | RESP2 |
+| `vsim FILTER with OR and numeric inequality` | both | redis | 8.0.0 | — | RESP2 |
+| `vsim VALUES ranks closest vectors with COUNT and TRUTH` | both | redis | 8.0.0 | — | RESP2 |
+| `vsim WITHATTRIBS returns element JSON attributes` | both | redis | 8.0.0 | — | RESP2 |
+| `vsim WITHSCORES and WITHATTRIBS combined` | both | redis | 8.0.0 | — | RESP2 |
+| `vsim WITHSCORES returns descending similarity scores` | both | redis | 8.0.0 | — | RESP2 |
+| `vsim on missing key returns empty list` | both | redis | 8.0.0 | — | RESP2 |
+| `vsim with EF FILTER-EF and NOTHREAD options` | both | redis | 8.0.0 | — | RESP2 |
+| `vsim EPSILON limits maximum distance` | both | redis | 8.2.0 | — | RESP2 |
+| `vector_set UTF-8 element names and JSON attributes` | both | redis | 8.4.0 | — | RESP2 |
+| `vismember checks element existence` | both | redis | 8.4.0 | — | RESP2 |
+| `vrange returns lexicographical ranges inclusive exclusive and COUNT` | both | redis | 8.4.0 | — | RESP2 |
 
