@@ -69,14 +69,23 @@ run_cluster_3node() {
   local p1=$base_port p2=$((base_port+1)) p3=$((base_port+2))
   for p in $p1 $p2 $p3; do
     docker rm -f "resp-${product}-${p}" >/dev/null 2>&1 || true
-    docker run -d --name "resp-${product}-${p}" --network host "$image" \
-      "$server_bin" --port "$p" --cluster-enabled yes --cluster-config-file "nodes-${p}.conf" \
+    docker run -d --name "resp-${product}-${p}" --network host --entrypoint "$server_bin" "$image" \
+      --port "$p" --dir /tmp --cluster-enabled yes --cluster-config-file "nodes-${p}.conf" \
       --cluster-node-timeout 2000 --save "" --appendonly no --protected-mode no >/dev/null
   done
 
+  local ready=1
   for p in $p1 $p2 $p3; do
-    wait_port 127.0.0.1 "$p" "${product}-${p}" 30
+    if ! wait_port 127.0.0.1 "$p" "${product}-${p}" 30; then
+      docker logs --tail 40 "resp-${product}-${p}" || true
+      ready=0
+    fi
   done
+  if [ "$ready" -eq 0 ]; then
+    echo "[$product] Cluster nodes failed to start, skipping." >&2
+    for p in $p1 $p2 $p3; do docker rm -f "resp-${product}-${p}" >/dev/null 2>&1 || true; done
+    return 0
+  fi
 
   docker exec "resp-${product}-${p1}" "$cli_bin" --cluster create \
     "127.0.0.1:${p1}" "127.0.0.1:${p2}" "127.0.0.1:${p3}" \

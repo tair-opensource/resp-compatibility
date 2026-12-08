@@ -50,15 +50,20 @@ jobs:
           docker run -d --name redis-standalone -p 6379:6379 "$IMAGE" redis-server --save "" --appendonly no
 
           for p in 30001 30002 30003; do
-            docker run -d --name "redis-c-${p}" --network host "$IMAGE" \
-              redis-server --port "$p" --cluster-enabled yes --cluster-config-file "nodes-${p}.conf" \
+            docker run -d --name "redis-c-${p}" --network host --entrypoint redis-server "$IMAGE" \
+              --port "$p" --dir /tmp --cluster-enabled yes --cluster-config-file "nodes-${p}.conf" \
               --cluster-node-timeout 2000 --save "" --appendonly no --protected-mode no
           done
 
           for p in 6379 30001 30002 30003; do
-            for _ in $(seq 1 30); do
+            for i in $(seq 1 30); do
               if python3 -c "import socket; s=socket.create_connection(('127.0.0.1', $p), 1); s.close()" 2>/dev/null; then
                 break
+              fi
+              if [ "$i" -eq 30 ]; then
+                echo "Port $p failed to open!"
+                docker logs "redis-c-${p}" 2>&1 || docker logs redis-standalone 2>&1 || true
+                exit 1
               fi
               sleep 1
             done

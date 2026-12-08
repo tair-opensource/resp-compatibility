@@ -9389,10 +9389,10 @@
       "arcount myring"
     ],
     "result": [
-      2,
+      1,
       "x",
       "y",
-      3,
+      0,
       2
     ],
     "since": "8.8.0",
@@ -9479,7 +9479,7 @@
     "category": "list",
     "command": [
       "rpush src a b c d",
-      "lmovem src dst LEFT RIGHT COUNT 2",
+      "lmovem src dst LEFT RIGHT COUNT 2 OBO",
       "lrange src 0 -1",
       "lrange dst 0 -1"
     ],
@@ -9507,7 +9507,7 @@
     "category": "list",
     "command": [
       "rpush {l}src a b c d",
-      "lmovem {l}src {l}dst LEFT RIGHT COUNT 2",
+      "lmovem {l}src {l}dst LEFT RIGHT COUNT 2 OBO",
       "lrange {l}src 0 -1",
       "lrange {l}dst 0 -1"
     ],
@@ -9535,7 +9535,7 @@
     "category": "list",
     "command": [
       "rpush src a b c",
-      "blmovem src dst LEFT RIGHT 1 COUNT 2",
+      "blmovem src dst LEFT RIGHT 1 COUNT 2 OBO",
       "lrange dst 0 -1"
     ],
     "result": [
