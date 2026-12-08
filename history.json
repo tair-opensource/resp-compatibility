@@ -2,18 +2,18 @@
   "entries": [
     {
       "date": "2026-12-08",
-      "timestamp_utc": "2026-12-08T12:03:43Z",
+      "timestamp_utc": "2026-12-08T12:56:38Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
           "mode": "standalone",
           "version": "9.2.1",
           "redis_7_2": 100.0,
-          "redis_8_0": 100.0,
-          "redis_8_12": 95.35,
+          "redis_8_0": 96.81,
+          "redis_8_12": 85.1,
           "valkey_8_1": 100.0,
           "valkey_9_2": 100.0,
-          "overall": 95.68
+          "overall": 86.03
         },
         "Redis": {
           "provider": "opensource",
@@ -23,107 +23,107 @@
           "redis_8_0": 100.0,
           "redis_8_12": 100.0,
           "valkey_8_1": 99.03,
-          "valkey_9_2": 92.55,
-          "overall": 92.88
+          "valkey_9_2": 92.56,
+          "overall": 93.74
         },
         "Dragonfly": {
           "provider": "opensource",
           "mode": "standalone",
           "version": "df-v2.1",
-          "redis_7_2": 92.52,
-          "redis_8_0": 89.8,
-          "redis_8_12": 82.65,
+          "redis_7_2": 92.53,
+          "redis_8_0": 86.74,
+          "redis_8_12": 72.42,
           "valkey_8_1": 90.97,
-          "valkey_9_2": 80.06,
-          "overall": 76.83
+          "valkey_9_2": 80.08,
+          "overall": 67.95
         },
         "Garnet": {
           "provider": "opensource",
           "mode": "standalone",
           "version": "2.2.15",
-          "redis_7_2": 79.19,
-          "redis_8_0": 77.72,
-          "redis_8_12": 72.97,
-          "valkey_8_1": 78.57,
-          "valkey_9_2": 70.73,
-          "overall": 68.06
+          "redis_7_2": 79.21,
+          "redis_8_0": 75.12,
+          "redis_8_12": 64.33,
+          "valkey_8_1": 78.58,
+          "valkey_9_2": 70.75,
+          "overall": 60.56
         },
         "KeyDB": {
           "provider": "opensource",
           "mode": "standalone",
           "version": "6.3.4",
-          "redis_7_2": 86.94,
-          "redis_8_0": 82.06,
-          "redis_8_12": 74.75,
-          "valkey_8_1": 85.47,
-          "valkey_9_2": 72.61,
-          "overall": 69.42
+          "redis_7_2": 86.95,
+          "redis_8_0": 79.13,
+          "redis_8_12": 65.21,
+          "valkey_8_1": 85.49,
+          "valkey_9_2": 72.63,
+          "overall": 61.13
         },
         "Kvrocks": {
           "provider": "opensource",
           "mode": "standalone",
           "version": "2.17.0",
-          "redis_7_2": 85.41,
-          "redis_8_0": 80.7,
-          "redis_8_12": 76.45,
-          "valkey_8_1": 84.68,
-          "valkey_9_2": 73.74,
-          "overall": 71.01
+          "redis_7_2": 85.51,
+          "redis_8_0": 78.07,
+          "redis_8_12": 67.36,
+          "valkey_8_1": 84.78,
+          "valkey_9_2": 73.83,
+          "overall": 63.15
         },
         "Pika": {
           "provider": "opensource",
           "mode": "standalone",
           "version": "4.0.2",
-          "redis_7_2": 48.02,
-          "redis_8_0": 45.32,
-          "redis_8_12": 41.29,
-          "valkey_8_1": 47.21,
-          "valkey_9_2": 40.11,
-          "overall": 38.35
+          "redis_7_2": 48.06,
+          "redis_8_0": 43.7,
+          "redis_8_12": 36.01,
+          "valkey_8_1": 47.26,
+          "valkey_9_2": 40.15,
+          "overall": 33.75
         },
         "Redict": {
           "provider": "opensource",
           "mode": "standalone",
           "version": "7.2.4",
           "redis_7_2": 100.0,
-          "redis_8_0": 94.47,
-          "redis_8_12": 86.06,
+          "redis_8_0": 91.24,
+          "redis_8_12": 75.19,
           "valkey_8_1": 98.32,
-          "valkey_9_2": 83.52,
-          "overall": 79.93
+          "valkey_9_2": 83.53,
+          "overall": 70.48
         },
         "AliyunRedis": {
           "provider": "aliyun",
           "mode": "standalone",
           "version": "7.0.15",
-          "redis_7_2": 98.11,
-          "redis_8_0": 92.6,
-          "redis_8_12": 84.35,
-          "valkey_8_1": 96.9,
-          "valkey_9_2": 82.32,
-          "overall": 78.71
+          "redis_7_2": 98.02,
+          "redis_8_0": 89.2,
+          "redis_8_12": 73.5,
+          "valkey_8_1": 96.81,
+          "valkey_9_2": 82.26,
+          "overall": 69.22
         },
         "AliyunTair": {
           "provider": "aliyun",
           "mode": "standalone",
           "version": "7.0.0",
-          "redis_7_2": 97.39,
-          "redis_8_0": 91.92,
-          "redis_8_12": 83.73,
-          "valkey_8_1": 96.1,
-          "valkey_9_2": 81.87,
-          "overall": 78.27
+          "redis_7_2": 97.3,
+          "redis_8_0": 88.46,
+          "redis_8_12": 72.89,
+          "valkey_8_1": 96.02,
+          "valkey_9_2": 81.8,
+          "overall": 68.77
         },
         "ValkeyCluster": {
           "provider": "opensource",
           "mode": "cluster",
           "version": "9.2.1",
           "redis_7_2": 100.0,
-          "redis_8_0": 100.0,
-          "redis_8_12": 96.13,
+          "redis_8_0": 96.48,
+          "redis_8_12": 86.89,
           "valkey_8_1": 100.0,
           "valkey_9_2": 100.0,
-          "overall": 96.38
+          "overall": 87.63
         },
         "RedisCluster": {
           "provider": "opensource",
@@ -134,29 +134,29 @@
           "redis_8_12": 100.0,
           "valkey_8_1": 99.59,
           "valkey_9_2": 93.42,
-          "overall": 93.66
+          "overall": 94.4
         },
         "AliyunRedisCluster": {
           "provider": "aliyun",
           "mode": "cluster",
           "version": "7.0.15",
-          "redis_7_2": 93.49,
-          "redis_8_0": 87.44,
-          "redis_8_12": 79.53,
-          "valkey_8_1": 92.16,
-          "valkey_9_2": 77.35,
-          "overall": 74.49
+          "redis_7_2": 93.4,
+          "redis_8_0": 83.89,
+          "redis_8_12": 69.85,
+          "valkey_8_1": 92.07,
+          "valkey_9_2": 77.28,
+          "overall": 65.94
         },
         "AliyunTairCluster": {
           "provider": "aliyun",
           "mode": "cluster",
           "version": "7.0.0",
-          "redis_7_2": 93.08,
-          "redis_8_0": 87.05,
-          "redis_8_12": 79.17,
-          "valkey_8_1": 91.75,
-          "valkey_9_2": 77.01,
-          "overall": 74.16
+          "redis_7_2": 92.98,
+          "redis_8_0": 83.43,
+          "redis_8_12": 69.47,
+          "valkey_8_1": 91.66,
+          "valkey_9_2": 76.94,
+          "overall": 65.57
         }
       }
     }

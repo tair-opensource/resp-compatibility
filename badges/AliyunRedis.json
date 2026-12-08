@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "RESP (AliyunRedis)",
-  "message": "R7.2 98.1% | R8.12 84.3% | V9.2 82.3%",
+  "message": "R7.2 98.0% | R8.12 73.5% | V9.2 82.3%",
   "color": "green"
 }

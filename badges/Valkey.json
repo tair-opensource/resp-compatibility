@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "RESP (Valkey)",
-  "message": "R7.2 100.0% | R8.12 95.3% | V9.2 100.0%",
+  "message": "R7.2 100.0% | R8.12 85.1% | V9.2 100.0%",
   "color": "brightgreen"
 }

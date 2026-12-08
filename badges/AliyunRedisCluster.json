@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "RESP (AliyunRedisCluster)",
-  "message": "R7.2 93.5% | R8.12 79.5% | V9.2 77.3%",
+  "message": "R7.2 93.4% | R8.12 69.8% | V9.2 77.3%",
   "color": "orange"
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "RESP (Kvrocks)",
-  "message": "R7.2 85.4% | R8.12 76.5% | V9.2 73.7%",
+  "message": "R7.2 85.5% | R8.12 67.4% | V9.2 73.8%",
   "color": "orange"
 }
