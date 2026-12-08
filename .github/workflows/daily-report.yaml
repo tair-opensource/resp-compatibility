@@ -1,0 +1,519 @@
+name: Daily Compatibility Report
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip_cloud:
+        description: "Skip cloud provider provisioning (open-source only)"
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    # Daily at 18:00 UTC = 02:00 Beijing Time (CST)
+    - cron: "0 18 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-compatibility-report
+  cancel-in-progress: false
+
+jobs:
+  # =========================================================================
+  # 1. OPEN-SOURCE STANDALONE (Runs directly on GitHub Actions CI Runner)
+  # =========================================================================
+  opensource-standalone:
+    name: Open-Source Standalone (CI Runner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Run open-source standalone RESP servers on CI runner
+        run: bash scripts/run_opensource_ci.sh standalone results/oss-standalone
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-oss-standalone
+          path: results/oss-standalone/*.json
+          if-no-files-found: warn
+
+  # =========================================================================
+  # 2. OPEN-SOURCE CLUSTER (Runs directly on GitHub Actions CI Runner)
+  # =========================================================================
+  opensource-cluster:
+    name: Open-Source Cluster (CI Runner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Run open-source 3-node clusters on CI runner
+        run: bash scripts/run_opensource_ci.sh cluster results/oss-cluster
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-oss-cluster
+          path: results/oss-cluster/*.json
+          if-no-files-found: warn
+
+  # =========================================================================
+  # 3. ALIBABA CLOUD (Direct Public Endpoint — NO ECS needed, guaranteed teardown)
+  #    Secrets: ALI_ACCESS_KEY, ALI_SECRET_KEY (optional: ALI_REGION, ALI_ZONE)
+  # =========================================================================
+  cloud-aliyun:
+    name: Cloud — Alibaba Cloud (Redis & Tair)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    if: ${{ inputs.skip_cloud != true }}
+    steps:
+      - name: Check Alibaba Cloud credentials
+        id: check
+        env:
+          AK: ${{ secrets.ALI_ACCESS_KEY }}
+          SK: ${{ secrets.ALI_SECRET_KEY }}
+        run: |
+          if [ -n "$AK" ] && [ -n "$SK" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ALI_ACCESS_KEY / ALI_SECRET_KEY not configured — skipping Alibaba Cloud."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.configured == 'true'
+        with:
+          python-version: "3.11"
+
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.check.outputs.configured == 'true'
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Install Python dependencies & detect runner IP
+        id: net
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          pip install -r requirements.txt
+          IP=$(curl -fsSL https://api.ipify.org || curl -fsSL https://ifconfig.me)
+          echo "runner_ip=$IP" >> "$GITHUB_OUTPUT"
+          echo "Detected CI runner public IP: $IP"
+
+      - name: Terraform init & apply (Alibaba Cloud)
+        id: tf_apply
+        if: steps.check.outputs.configured == 'true'
+        continue-on-error: true
+        env:
+          TF_VAR_access_key: ${{ secrets.ALI_ACCESS_KEY }}
+          TF_VAR_secret_key: ${{ secrets.ALI_SECRET_KEY }}
+          TF_VAR_region: ${{ secrets.ALI_REGION || 'cn-hongkong' }}
+          TF_VAR_zone_id: ${{ secrets.ALI_ZONE || 'cn-hongkong-b' }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          terraform -chdir=terraform/aliyun init -input=false
+          terraform -chdir=terraform/aliyun apply -auto-approve -input=false
+          terraform -chdir=terraform/aliyun output -json endpoints > /tmp/aliyun_endpoints.json
+
+      - name: Run CTS against Alibaba Cloud Redis & Tair
+        if: steps.check.outputs.configured == 'true' && steps.tf_apply.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 scripts/run_endpoints.py \
+            --endpoints /tmp/aliyun_endpoints.json \
+            --testfile cts.json \
+            --output-dir results/aliyun \
+            --wait-sec 150 \
+            --timeout 15
+
+      - name: Upload Alibaba Cloud results
+        uses: actions/upload-artifact@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          name: results-aliyun
+          path: results/aliyun/*.json
+          if-no-files-found: ignore
+
+      - name: Terraform destroy (Alibaba Cloud — ALWAYS RUNS)
+        if: always() && steps.check.outputs.configured == 'true'
+        env:
+          TF_VAR_access_key: ${{ secrets.ALI_ACCESS_KEY }}
+          TF_VAR_secret_key: ${{ secrets.ALI_SECRET_KEY }}
+          TF_VAR_region: ${{ secrets.ALI_REGION || 'cn-hongkong' }}
+          TF_VAR_zone_id: ${{ secrets.ALI_ZONE || 'cn-hongkong-b' }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip || '127.0.0.1' }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          if [ -d terraform/aliyun/.terraform ]; then
+            terraform -chdir=terraform/aliyun destroy -auto-approve -input=false || (sleep 30 && terraform -chdir=terraform/aliyun destroy -auto-approve -input=false)
+          fi
+
+  # =========================================================================
+  # 4. AWS (ElastiCache Valkey & Redis OSS via ephemeral VPC bastion)
+  #    Secrets: AWS_ACCESS_KEY (or AWS_ACCESS_KEY_ID),
+  #             AWS_SECRET_KEY (or AWS_SECRET_ACCESS_KEY), optional AWS_REGION
+  # =========================================================================
+  cloud-aws:
+    name: Cloud — AWS (ElastiCache Valkey & Redis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: ${{ inputs.skip_cloud != true }}
+    steps:
+      - name: Check AWS credentials
+        id: check
+        env:
+          AK: ${{ secrets.AWS_ACCESS_KEY || secrets.AWS_ACCESS_KEY_ID }}
+          SK: ${{ secrets.AWS_SECRET_KEY || secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          if [ -n "$AK" ] && [ -n "$SK" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "AWS_ACCESS_KEY / AWS_SECRET_KEY not configured — skipping AWS."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.check.outputs.configured == 'true'
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Prepare ephemeral SSH key & detect runner IP
+        id: net
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          ssh-keygen -t ed25519 -N "" -f /tmp/aws_runner_key -q
+          IP=$(curl -fsSL https://api.ipify.org || curl -fsSL https://ifconfig.me)
+          echo "runner_ip=$IP" >> "$GITHUB_OUTPUT"
+          echo "ssh_pub=$(cat /tmp/aws_runner_key.pub)" >> "$GITHUB_OUTPUT"
+
+      - name: Terraform init & apply (AWS)
+        id: tf_apply
+        if: steps.check.outputs.configured == 'true'
+        continue-on-error: true
+        env:
+          TF_VAR_access_key: ${{ secrets.AWS_ACCESS_KEY || secrets.AWS_ACCESS_KEY_ID }}
+          TF_VAR_secret_key: ${{ secrets.AWS_SECRET_KEY || secrets.AWS_SECRET_ACCESS_KEY }}
+          TF_VAR_region: ${{ secrets.AWS_REGION || 'us-east-1' }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip }}
+          TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          terraform -chdir=terraform/aws init -input=false
+          terraform -chdir=terraform/aws apply -auto-approve -input=false
+          terraform -chdir=terraform/aws output -json endpoints > /tmp/aws_endpoints.json
+          echo "bastion_ip=$(terraform -chdir=terraform/aws output -raw bastion_ip)" >> "$GITHUB_OUTPUT"
+
+      - name: Run CTS via ephemeral AWS bastion
+        if: steps.check.outputs.configured == 'true' && steps.tf_apply.outcome == 'success'
+        continue-on-error: true
+        run: |
+          bash scripts/run_bastion_tests.sh \
+            "${{ steps.tf_apply.outputs.bastion_ip }}" \
+            /tmp/aws_runner_key \
+            /tmp/aws_endpoints.json \
+            results/aws
+
+      - name: Upload AWS results
+        uses: actions/upload-artifact@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          name: results-aws
+          path: results/aws/*.json
+          if-no-files-found: ignore
+
+      - name: Terraform destroy (AWS — ALWAYS RUNS)
+        if: always() && steps.check.outputs.configured == 'true'
+        env:
+          TF_VAR_access_key: ${{ secrets.AWS_ACCESS_KEY || secrets.AWS_ACCESS_KEY_ID }}
+          TF_VAR_secret_key: ${{ secrets.AWS_SECRET_KEY || secrets.AWS_SECRET_ACCESS_KEY }}
+          TF_VAR_region: ${{ secrets.AWS_REGION || 'us-east-1' }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip || '127.0.0.1' }}
+          TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub || 'ssh-ed25519 AAAA' }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          if [ -d terraform/aws/.terraform ]; then
+            terraform -chdir=terraform/aws destroy -auto-approve -input=false || (sleep 30 && terraform -chdir=terraform/aws destroy -auto-approve -input=false)
+          fi
+
+  # =========================================================================
+  # 5. AZURE (Azure Cache for Redis — Direct TLS + Firewall rule, NO VM)
+  #    Secrets: AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
+  # =========================================================================
+  cloud-azure:
+    name: Cloud — Azure Cache for Redis
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: ${{ inputs.skip_cloud != true }}
+    steps:
+      - name: Check Azure credentials
+        id: check
+        env:
+          CID: ${{ secrets.AZURE_CLIENT_ID }}
+          CSEC: ${{ secrets.AZURE_CLIENT_SECRET }}
+          TID: ${{ secrets.AZURE_TENANT_ID }}
+          SUB: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          if [ -n "$CID" ] && [ -n "$CSEC" ] && [ -n "$TID" ] && [ -n "$SUB" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Azure credentials not configured — skipping Azure."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.configured == 'true'
+        with:
+          python-version: "3.11"
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.check.outputs.configured == 'true'
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Install deps & detect runner IP
+        id: net
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          pip install -r requirements.txt
+          IP=$(curl -fsSL https://api.ipify.org || curl -fsSL https://ifconfig.me)
+          echo "runner_ip=$IP" >> "$GITHUB_OUTPUT"
+
+      - name: Terraform init & apply (Azure)
+        id: tf_apply
+        if: steps.check.outputs.configured == 'true'
+        continue-on-error: true
+        env:
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          terraform -chdir=terraform/azure init -input=false
+          terraform -chdir=terraform/azure apply -auto-approve -input=false
+          terraform -chdir=terraform/azure output -json endpoints > /tmp/azure_endpoints.json
+
+      - name: Run CTS against Azure Redis
+        if: steps.check.outputs.configured == 'true' && steps.tf_apply.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 scripts/run_endpoints.py \
+            --endpoints /tmp/azure_endpoints.json \
+            --testfile cts.json \
+            --output-dir results/azure
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          name: results-azure
+          path: results/azure/*.json
+          if-no-files-found: ignore
+
+      - name: Terraform destroy (Azure — ALWAYS RUNS)
+        if: always() && steps.check.outputs.configured == 'true'
+        env:
+          ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          ARM_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip || '127.0.0.1' }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          if [ -d terraform/azure/.terraform ]; then
+            terraform -chdir=terraform/azure destroy -auto-approve -input=false || true
+          fi
+
+  # =========================================================================
+  # 6. GCP (Google Cloud Memorystore via ephemeral GCE bastion)
+  #    Secrets: GCP_CREDENTIALS_JSON, GCP_PROJECT_ID
+  # =========================================================================
+  cloud-gcp:
+    name: Cloud — Google Cloud Memorystore
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: ${{ inputs.skip_cloud != true }}
+    steps:
+      - name: Check GCP credentials
+        id: check
+        env:
+          CRED: ${{ secrets.GCP_CREDENTIALS_JSON }}
+          PROJ: ${{ secrets.GCP_PROJECT_ID }}
+        run: |
+          if [ -n "$CRED" ] && [ -n "$PROJ" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "GCP credentials not configured — skipping GCP."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.check.outputs.configured == 'true'
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Prepare credentials, SSH key & runner IP
+        id: net
+        if: steps.check.outputs.configured == 'true'
+        env:
+          CRED: ${{ secrets.GCP_CREDENTIALS_JSON }}
+        run: |
+          printf '%s' "$CRED" > /tmp/gcp_creds.json
+          ssh-keygen -t ed25519 -N "" -f /tmp/gcp_runner_key -q
+          IP=$(curl -fsSL https://api.ipify.org || curl -fsSL https://ifconfig.me)
+          echo "runner_ip=$IP" >> "$GITHUB_OUTPUT"
+          echo "ssh_pub=$(cat /tmp/gcp_runner_key.pub)" >> "$GITHUB_OUTPUT"
+
+      - name: Terraform init & apply (GCP)
+        id: tf_apply
+        if: steps.check.outputs.configured == 'true'
+        continue-on-error: true
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp_creds.json
+          TF_VAR_project_id: ${{ secrets.GCP_PROJECT_ID }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip }}
+          TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          terraform -chdir=terraform/gcp init -input=false
+          terraform -chdir=terraform/gcp apply -auto-approve -input=false
+          terraform -chdir=terraform/gcp output -json endpoints > /tmp/gcp_endpoints.json
+          echo "bastion_ip=$(terraform -chdir=terraform/gcp output -raw bastion_ip)" >> "$GITHUB_OUTPUT"
+
+      - name: Run CTS via ephemeral GCP bastion
+        if: steps.check.outputs.configured == 'true' && steps.tf_apply.outcome == 'success'
+        continue-on-error: true
+        run: |
+          bash scripts/run_bastion_tests.sh \
+            "${{ steps.tf_apply.outputs.bastion_ip }}" \
+            /tmp/gcp_runner_key \
+            /tmp/gcp_endpoints.json \
+            results/gcp
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          name: results-gcp
+          path: results/gcp/*.json
+          if-no-files-found: ignore
+
+      - name: Terraform destroy (GCP — ALWAYS RUNS)
+        if: always() && steps.check.outputs.configured == 'true'
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp_creds.json
+          TF_VAR_project_id: ${{ secrets.GCP_PROJECT_ID }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip || '127.0.0.1' }}
+          TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub || 'ssh-ed25519 AAAA' }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          if [ -d terraform/gcp/.terraform ]; then
+            terraform -chdir=terraform/gcp destroy -auto-approve -input=false || true
+          fi
+
+  # =========================================================================
+  # 7. AGGREGATE & PUBLISH TO GITHUB PAGES
+  #    https://tair-opensource.github.io/resp-compatibility/
+  # =========================================================================
+  publish-report:
+    name: Aggregate & Publish Dashboard to GitHub Pages
+    needs:
+      - opensource-standalone
+      - opensource-cluster
+      - cloud-aliyun
+      - cloud-aws
+      - cloud-azure
+      - cloud-gcp
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download all test result artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: all-results
+          merge-multiple: true
+
+      - name: Fetch previous daily history from gh-pages
+        run: |
+          if git fetch origin gh-pages 2>/dev/null && git show origin/gh-pages:history.json > prev-history.json 2>/dev/null; then
+            echo "Loaded existing history.json from gh-pages."
+          else
+            echo '{"entries":[]}' > prev-history.json
+            echo "Starting fresh history.json."
+          fi
+
+      - name: Build interactive HTML dashboard & badges
+        run: |
+          ls -la all-results/
+          python3 resp_compatibility.py \
+            --report-from-dir all-results \
+            --output-dir site \
+            --history-file prev-history.json
+
+      - name: Write run summary to GitHub Step Summary
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          with open("site/data.json") as f:
+              data = json.load(f)
+          lines = [
+              "## Daily RESP Compatibility Report Summary",
+              "",
+              f"Generated: `{data['generated_utc']}` | Live Dashboard: https://tair-opensource.github.io/resp-compatibility/",
+              "",
+              "| Database | Provider | Mode | Version | Redis 7.2 | Redis 8.0 | Redis 8.12 | Valkey 8.1 | Valkey 9.2 |",
+              "|---|---|---|---|---:|---:|---:|---:|---:|",
+          ]
+          for r in data["reports"]:
+              sr = r["summary"].get("redis", {})
+              sv = r["summary"].get("valkey", {})
+              fmt = lambda m, k: f"{m[k]['rate']:.1f}%" if k in m else "-"
+              lines.append(
+                  f"| **{r['display_name']}** | `{r['provider']}` | `{r['mode']}` | `{r.get('detected_version') or r['configured_version']}` "
+                  f"| {fmt(sr,'7.2.0')} | {fmt(sr,'8.0.0')} | {fmt(sr,'8.12.0')} | {fmt(sv,'8.1.0')} | {fmt(sv,'9.2.0')} |"
+              )
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as sf:
+                  sf.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          EOF
+
+      - name: Deploy to GitHub Pages (gh-pages branch)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          publish_branch: gh-pages
+          commit_message: "chore: update daily RESP compatibility report"

@@ -9,7 +9,8 @@
       "OK",
       1
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "generic"
   },
   {
     "name": "unlink command",
@@ -21,7 +22,8 @@
       "OK",
       1
     ],
-    "since": "4.0.0"
+    "since": "4.0.0",
+    "category": "generic"
   },
   {
     "name": "rename command",
@@ -34,7 +36,8 @@
       "OK"
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "generic"
   },
   {
     "name": "rename command",
@@ -47,7 +50,8 @@
       "OK"
     ],
     "since": "1.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "generic"
   },
   {
     "name": "renamenx command",
@@ -60,7 +64,8 @@
       1
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "generic"
   },
   {
     "name": "renamenx command",
@@ -73,7 +78,8 @@
       1
     ],
     "since": "1.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "generic"
   },
   {
     "name": "randomkey command",
@@ -86,7 +92,8 @@
       "k"
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "generic"
   },
   {
     "name": "exists command",
@@ -98,7 +105,8 @@
       "OK",
       1
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "generic"
   },
   {
     "name": "ttl command",
@@ -108,7 +116,8 @@
     "result": [
       -2
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "generic"
   },
   {
     "name": "pttl command",
@@ -118,7 +127,8 @@
     "result": [
       -2
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "generic"
   },
   {
     "name": "expire command",
@@ -128,7 +138,8 @@
     "result": [
       0
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "generic"
   },
   {
     "name": "expire with NX / XX",
@@ -142,7 +153,8 @@
       1,
       1
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "generic"
   },
   {
     "name": "expire with GT / LT",
@@ -156,7 +168,8 @@
       1,
       1
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "generic"
   },
   {
     "name": "expireat command",
@@ -166,7 +179,8 @@
     "result": [
       0
     ],
-    "since": "1.2.0"
+    "since": "1.2.0",
+    "category": "generic"
   },
   {
     "name": "expireat with NX / XX",
@@ -180,7 +194,8 @@
       1,
       1
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "generic"
   },
   {
     "name": "expireat with GT / LT",
@@ -194,7 +209,8 @@
       1,
       1
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "generic"
   },
   {
     "name": "pexpire command",
@@ -204,7 +220,8 @@
     "result": [
       0
     ],
-    "since": "2.6.0"
+    "since": "2.6.0",
+    "category": "generic"
   },
   {
     "name": "pexpire with NX / XX",
@@ -218,7 +235,8 @@
       1,
       1
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "generic"
   },
   {
     "name": "pexpire with GT / LT",
@@ -232,7 +250,8 @@
       1,
       1
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "generic"
   },
   {
     "name": "pexpireat command",
@@ -242,7 +261,8 @@
     "result": [
       0
     ],
-    "since": "2.6.0"
+    "since": "2.6.0",
+    "category": "generic"
   },
   {
     "name": "pexpireat with NX / XX",
@@ -256,7 +276,8 @@
       1,
       1
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "generic"
   },
   {
     "name": "pexpireat with GT / LT",
@@ -270,7 +291,8 @@
       1,
       1
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "generic"
   },
   {
     "name": "expiretime command",
@@ -280,7 +302,8 @@
     "result": [
       -2
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "generic"
   },
   {
     "name": "pexpiretime command",
@@ -290,7 +313,8 @@
     "result": [
       -2
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "generic"
   },
   {
     "name": "persist command",
@@ -300,7 +324,8 @@
     "result": [
       0
     ],
-    "since": "2.2.0"
+    "since": "2.2.0",
+    "category": "generic"
   },
   {
     "name": "dump command",
@@ -310,7 +335,8 @@
     "result": [
       null
     ],
-    "since": "2.6.0"
+    "since": "2.6.0",
+    "category": "generic"
   },
   {
     "name": "touch command",
@@ -320,7 +346,8 @@
     "result": [
       0
     ],
-    "since": "3.2.1"
+    "since": "3.2.1",
+    "category": "generic"
   },
   {
     "name": "restore command",
@@ -331,7 +358,8 @@
       "OK"
     ],
     "since": "2.6.0",
-    "command_binary": true
+    "command_binary": true,
+    "category": "generic"
   },
   {
     "name": "restore with REPLACE",
@@ -344,7 +372,8 @@
       "OK"
     ],
     "since": "3.0.0",
-    "command_binary": true
+    "command_binary": true,
+    "category": "generic"
   },
   {
     "name": "restore with ABSTTL",
@@ -357,7 +386,8 @@
       -1
     ],
     "since": "5.0.0",
-    "command_binary": true
+    "command_binary": true,
+    "category": "generic"
   },
   {
     "name": "restore with IDLETIME",
@@ -368,7 +398,8 @@
       "OK"
     ],
     "since": "5.0.0",
-    "command_binary": true
+    "command_binary": true,
+    "category": "generic"
   },
   {
     "name": "scan command",
@@ -386,7 +417,8 @@
       ]
     ],
     "since": "2.8.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "generic"
   },
   {
     "name": "scan with TYPE",
@@ -404,7 +436,8 @@
       ]
     ],
     "since": "6.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "generic"
   },
   {
     "name": "keys command",
@@ -419,7 +452,8 @@
       ]
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "generic"
   },
   {
     "name": "move command",
@@ -432,7 +466,8 @@
       1
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "generic"
   },
   {
     "name": "copy command",
@@ -447,7 +482,8 @@
       "v"
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "generic"
   },
   {
     "name": "copy command",
@@ -462,7 +498,8 @@
       "v"
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "generic"
   },
   {
     "name": "type command",
@@ -474,7 +511,8 @@
       "OK",
       "string"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "generic"
   },
   {
     "name": "sort command",
@@ -492,7 +530,8 @@
         "5"
       ]
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "generic"
   },
   {
     "name": "sort_ro command",
@@ -511,7 +550,7 @@
       ]
     ],
     "since": "7.0.0",
-    "skipped": true
+    "category": "generic"
   },
   {
     "name": "set command",
@@ -521,7 +560,8 @@
     "result": [
       "OK"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "string"
   },
   {
     "name": "blmove command",
@@ -551,7 +591,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "blmove command",
@@ -581,7 +622,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "blmpop command",
@@ -600,7 +642,8 @@
         ]
       ]
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "list"
   },
   {
     "name": "blmpop with COUNT",
@@ -650,7 +693,8 @@
       0
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "blmpop with COUNT",
@@ -700,7 +744,8 @@
       0
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "blpop command",
@@ -722,7 +767,8 @@
       ]
     ],
     "since": "2.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "blpop command",
@@ -744,7 +790,8 @@
       ]
     ],
     "since": "2.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "blpop with double timeout",
@@ -766,7 +813,8 @@
       ]
     ],
     "since": "6.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "blpop with double timeout",
@@ -788,7 +836,8 @@
       ]
     ],
     "since": "6.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "brpop command",
@@ -810,7 +859,8 @@
       ]
     ],
     "since": "2.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "brpop command",
@@ -832,7 +882,8 @@
       ]
     ],
     "since": "2.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "brpop with double timeout",
@@ -854,7 +905,8 @@
       ]
     ],
     "since": "6.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "brpop with double timeout",
@@ -876,7 +928,8 @@
       ]
     ],
     "since": "6.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "brpoplpush command",
@@ -891,7 +944,8 @@
       "0"
     ],
     "since": "2.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "brpoplpush command",
@@ -906,7 +960,8 @@
       "0"
     ],
     "since": "2.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "brpoplpush with double timeout",
@@ -921,7 +976,8 @@
       "0"
     ],
     "since": "6.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "brpoplpush with double timeout",
@@ -936,7 +992,8 @@
       "0"
     ],
     "since": "6.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "lindex command",
@@ -950,7 +1007,8 @@
       2,
       "0"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "list"
   },
   {
     "name": "linsert command",
@@ -970,7 +1028,8 @@
         "2"
       ]
     ],
-    "since": "2.2.0"
+    "since": "2.2.0",
+    "category": "list"
   },
   {
     "name": "llen command",
@@ -986,7 +1045,8 @@
       3,
       3
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "list"
   },
   {
     "name": "lmove command",
@@ -1016,7 +1076,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "lmove command",
@@ -1046,7 +1107,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "lmpop command",
@@ -1065,7 +1127,8 @@
         ]
       ]
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "list"
   },
   {
     "name": "lmpop with COUNT",
@@ -1115,7 +1178,8 @@
       0
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "lmpop with COUNT",
@@ -1165,7 +1229,8 @@
       0
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "lpop command",
@@ -1185,7 +1250,8 @@
       5,
       "0"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "list"
   },
   {
     "name": "lpop with COUNT",
@@ -1208,7 +1274,8 @@
         "1"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "list"
   },
   {
     "name": "lpos command",
@@ -1234,7 +1301,8 @@
       8,
       2
     ],
-    "since": "6.0.6"
+    "since": "6.0.6",
+    "category": "list"
   },
   {
     "name": "lpos with RANK",
@@ -1260,7 +1328,8 @@
       8,
       7
     ],
-    "since": "6.0.6"
+    "since": "6.0.6",
+    "category": "list"
   },
   {
     "name": "lpos with COUNT",
@@ -1289,7 +1358,8 @@
         6
       ]
     ],
-    "since": "6.0.6"
+    "since": "6.0.6",
+    "category": "list"
   },
   {
     "name": "lpos with MAXLEN",
@@ -1315,7 +1385,8 @@
       8,
       null
     ],
-    "since": "6.0.6"
+    "since": "6.0.6",
+    "category": "list"
   },
   {
     "name": "lpos with RANK, COUNT and MAXLEN",
@@ -1345,7 +1416,8 @@
         2
       ]
     ],
-    "since": "6.0.6"
+    "since": "6.0.6",
+    "category": "list"
   },
   {
     "name": "lpush command",
@@ -1362,7 +1434,8 @@
         "0"
       ]
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "list"
   },
   {
     "name": "lpush with multiple element",
@@ -1379,7 +1452,8 @@
         "0"
       ]
     ],
-    "since": "2.4.0"
+    "since": "2.4.0",
+    "category": "list"
   },
   {
     "name": "lpushx command",
@@ -1395,7 +1469,8 @@
       3,
       0
     ],
-    "since": "2.2.0"
+    "since": "2.2.0",
+    "category": "list"
   },
   {
     "name": "lpushx with multiple element",
@@ -1411,7 +1486,8 @@
       4,
       0
     ],
-    "since": "4.0.0"
+    "since": "4.0.0",
+    "category": "list"
   },
   {
     "name": "lrange command",
@@ -1431,7 +1507,8 @@
         "2"
       ]
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "list"
   },
   {
     "name": "lrem command",
@@ -1461,7 +1538,8 @@
       1,
       3
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "list"
   },
   {
     "name": "lset command",
@@ -1483,7 +1561,8 @@
         "2"
       ]
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "list"
   },
   {
     "name": "ltrim command",
@@ -1504,7 +1583,8 @@
         "2"
       ]
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "list"
   },
   {
     "name": "rpop command",
@@ -1524,7 +1604,8 @@
       5,
       "4"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "list"
   },
   {
     "name": "rpop with COUNT",
@@ -1547,7 +1628,8 @@
         "3"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "list"
   },
   {
     "name": "rpoplpush command",
@@ -1566,7 +1648,8 @@
       ]
     ],
     "since": "1.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "rpoplpush command",
@@ -1585,7 +1668,8 @@
       ]
     ],
     "since": "1.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "rpush command",
@@ -1602,7 +1686,8 @@
         "1"
       ]
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "list"
   },
   {
     "name": "rpush with multiple element",
@@ -1619,7 +1704,8 @@
         "1"
       ]
     ],
-    "since": "2.4.0"
+    "since": "2.4.0",
+    "category": "list"
   },
   {
     "name": "rpushx command",
@@ -1634,7 +1720,8 @@
       0
     ],
     "since": "2.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "rpushx command",
@@ -1649,7 +1736,8 @@
       0
     ],
     "since": "2.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "rpushx with multiple element",
@@ -1664,7 +1752,8 @@
       0
     ],
     "since": "4.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "list"
   },
   {
     "name": "rpushx with multiple element",
@@ -1679,7 +1768,8 @@
       0
     ],
     "since": "4.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "list"
   },
   {
     "name": "sadd command",
@@ -1693,10 +1783,11 @@
       1,
       0
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "set"
   },
   {
-    "name": "sadd command",
+    "name": "sadd with multiple members",
     "command": [
       "sadd myset 0",
       "sadd myset 1, 2, 3",
@@ -1707,7 +1798,8 @@
       3,
       0
     ],
-    "since": "2.4.0"
+    "since": "2.4.0",
+    "category": "set"
   },
   {
     "name": "scard command",
@@ -1721,7 +1813,8 @@
       1,
       2
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "set"
   },
   {
     "name": "sdiff command",
@@ -1748,7 +1841,8 @@
     ],
     "since": "1.0.0",
     "sort_result": true,
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "set"
   },
   {
     "name": "sdiff command",
@@ -1775,7 +1869,8 @@
     ],
     "since": "1.0.0",
     "sort_result": true,
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "set"
   },
   {
     "name": "sdiffstore command",
@@ -1798,7 +1893,8 @@
       2
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "set"
   },
   {
     "name": "sdiffstore command",
@@ -1821,7 +1917,8 @@
       2
     ],
     "since": "1.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "set"
   },
   {
     "name": "sinter command",
@@ -1842,7 +1939,8 @@
       ]
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "set"
   },
   {
     "name": "sinter command",
@@ -1863,7 +1961,8 @@
       ]
     ],
     "since": "1.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "set"
   },
   {
     "name": "sintercard command",
@@ -1882,7 +1981,8 @@
       1
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "set"
   },
   {
     "name": "sintercard command",
@@ -1901,7 +2001,8 @@
       1
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "set"
   },
   {
     "name": "sintercard with LIMIT",
@@ -1920,7 +2021,8 @@
       1
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "set"
   },
   {
     "name": "sintercard with LIMIT",
@@ -1939,7 +2041,8 @@
       1
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "set"
   },
   {
     "name": "sinterstore command",
@@ -1958,7 +2061,8 @@
       1
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "set"
   },
   {
     "name": "sinterstore command",
@@ -1977,7 +2081,8 @@
       1
     ],
     "since": "1.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "set"
   },
   {
     "name": "sismember command",
@@ -1991,7 +2096,8 @@
       1,
       0
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "set"
   },
   {
     "name": "smembers command",
@@ -2009,7 +2115,8 @@
       ]
     ],
     "since": "1.0.0",
-    "sort_result": true
+    "sort_result": true,
+    "category": "set"
   },
   {
     "name": "smismember command",
@@ -2024,7 +2131,8 @@
         0
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "set"
   },
   {
     "name": "smove command",
@@ -2041,7 +2149,8 @@
       1
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "set"
   },
   {
     "name": "smove command",
@@ -2058,7 +2167,8 @@
       1
     ],
     "since": "1.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "set"
   },
   {
     "name": "spop command",
@@ -2070,7 +2180,8 @@
       1,
       "0"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "set"
   },
   {
     "name": "spop with COUNT",
@@ -2084,7 +2195,8 @@
         "0"
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "set"
   },
   {
     "name": "srandmember command",
@@ -2096,7 +2208,8 @@
       1,
       "0"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "set"
   },
   {
     "name": "srandmember with COUNT",
@@ -2110,7 +2223,8 @@
         "0"
       ]
     ],
-    "since": "2.6.0"
+    "since": "2.6.0",
+    "category": "set"
   },
   {
     "name": "srem command",
@@ -2126,7 +2240,8 @@
       1,
       0
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "set"
   },
   {
     "name": "srem with multiple member",
@@ -2142,7 +2257,8 @@
       2,
       0
     ],
-    "since": "2.4.0"
+    "since": "2.4.0",
+    "category": "set"
   },
   {
     "name": "sscan command",
@@ -2162,7 +2278,8 @@
         ]
       ]
     ],
-    "since": "2.8.0"
+    "since": "2.8.0",
+    "category": "set"
   },
   {
     "name": "sscan with MATCH and COUNT",
@@ -2182,7 +2299,8 @@
         ]
       ]
     ],
-    "since": "2.8.0"
+    "since": "2.8.0",
+    "category": "set"
   },
   {
     "name": "sunion command",
@@ -2201,7 +2319,8 @@
     ],
     "since": "1.0.0",
     "sort_result": true,
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "set"
   },
   {
     "name": "sunion command",
@@ -2220,7 +2339,8 @@
     ],
     "since": "1.0.0",
     "sort_result": true,
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "set"
   },
   {
     "name": "sunionstore command",
@@ -2235,7 +2355,8 @@
       2
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "set"
   },
   {
     "name": "sunionstore command",
@@ -2250,7 +2371,8 @@
       2
     ],
     "since": "1.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "set"
   },
   {
     "name": "bzmpop command",
@@ -2275,7 +2397,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "bzmpop command",
@@ -2300,7 +2423,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "bzmpop with COUNT",
@@ -2329,7 +2453,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "bzmpop with COUNT",
@@ -2358,7 +2483,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "bzpopmax command",
@@ -2378,7 +2504,8 @@
         "3"
       ]
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "bzpopmax with double timeout",
@@ -2398,7 +2525,8 @@
         "3"
       ]
     ],
-    "since": "6.0.0"
+    "since": "6.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "bzpopmin command",
@@ -2418,7 +2546,8 @@
         "1"
       ]
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "bzpopmin with double timeout",
@@ -2438,7 +2567,8 @@
         "1"
       ]
     ],
-    "since": "6.0.0"
+    "since": "6.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "zadd command",
@@ -2455,7 +2585,8 @@
         "uno"
       ]
     ],
-    "since": "1.2.0"
+    "since": "1.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zadd with multiple elements",
@@ -2470,7 +2601,8 @@
         "uno"
       ]
     ],
-    "since": "2.4.0"
+    "since": "2.4.0",
+    "category": "sorted_set"
   },
   {
     "name": "zadd with XX / NX / CH / INCR",
@@ -2490,7 +2622,8 @@
       1,
       1
     ],
-    "since": "3.0.2"
+    "since": "3.0.2",
+    "category": "sorted_set"
   },
   {
     "name": "zadd with GT / LT",
@@ -2513,7 +2646,8 @@
         "10"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zcard command",
@@ -2527,7 +2661,8 @@
       1,
       2
     ],
-    "since": "1.2.0"
+    "since": "1.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zcount command",
@@ -2541,7 +2676,8 @@
       1,
       2
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "zdiff command",
@@ -2564,7 +2700,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zdiff command",
@@ -2587,7 +2724,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zdiffstore command",
@@ -2612,7 +2750,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zdiffstore command",
@@ -2637,7 +2776,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zincrby command",
@@ -2658,7 +2798,8 @@
         "3"
       ]
     ],
-    "since": "1.2.0"
+    "since": "1.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zinter command",
@@ -2682,7 +2823,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zinter command",
@@ -2706,7 +2848,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zinter with WEIGHTS",
@@ -2730,7 +2873,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zinter with WEIGHTS",
@@ -2754,7 +2898,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zinter with AGGREGATE",
@@ -2778,7 +2923,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zinter with AGGREGATE",
@@ -2802,7 +2948,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zinter WITHSCORES",
@@ -2828,7 +2975,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zinter WITHSCORES",
@@ -2854,7 +3002,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zintercard command",
@@ -2875,7 +3024,8 @@
       2
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zintercard command",
@@ -2896,7 +3046,8 @@
       2
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zintercard with LIMIT",
@@ -2917,7 +3068,8 @@
       1
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zintercard with LIMIT",
@@ -2938,7 +3090,8 @@
       1
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zinterstore command",
@@ -2959,7 +3112,8 @@
       2
     ],
     "since": "2.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zinterstore command",
@@ -2980,7 +3134,8 @@
       2
     ],
     "since": "2.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zinterstore with WEIGHTS",
@@ -3001,7 +3156,8 @@
       2
     ],
     "since": "2.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zinterstore with WEIGHTS",
@@ -3022,7 +3178,8 @@
       2
     ],
     "since": "2.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zinterstore with AGGREGATE",
@@ -3043,7 +3200,8 @@
       2
     ],
     "since": "2.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zinterstore with AGGREGATE",
@@ -3064,7 +3222,8 @@
       2
     ],
     "since": "2.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zlexcount command",
@@ -3076,7 +3235,8 @@
       3,
       3
     ],
-    "since": "2.8.9"
+    "since": "2.8.9",
+    "category": "sorted_set"
   },
   {
     "name": "zmpop command",
@@ -3100,7 +3260,8 @@
         ]
       ]
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "zmpop with COUNT",
@@ -3128,7 +3289,8 @@
         ]
       ]
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "zmscore command",
@@ -3146,7 +3308,8 @@
         null
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zpopmax command",
@@ -3165,7 +3328,8 @@
         "3"
       ]
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "zpopmax with COUNT",
@@ -3186,7 +3350,8 @@
         "2"
       ]
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "zpopmin command",
@@ -3205,10 +3370,11 @@
         "1"
       ]
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "sorted_set"
   },
   {
-    "name": "zpopmin command",
+    "name": "zpopmin with COUNT",
     "command": [
       "zadd myzset 1 one",
       "zadd myzset 2 two",
@@ -3226,7 +3392,8 @@
         "2"
       ]
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrandmember command",
@@ -3238,7 +3405,8 @@
       1,
       "a"
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrandmember with COUNT",
@@ -3253,7 +3421,8 @@
         "a"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrandmember with WITHSCORES",
@@ -3268,7 +3437,8 @@
         "0"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrange command",
@@ -3288,7 +3458,8 @@
         "three"
       ]
     ],
-    "since": "1.2.0"
+    "since": "1.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrange with WITHSCORES",
@@ -3311,7 +3482,8 @@
         "3"
       ]
     ],
-    "since": "1.2.0"
+    "since": "1.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrange with BYSCORE / BYLEX",
@@ -3334,7 +3506,8 @@
         "b"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrange with REV",
@@ -3353,7 +3526,8 @@
         "two"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrange with LIMIT",
@@ -3371,7 +3545,8 @@
         "one"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrangebylex command",
@@ -3387,7 +3562,8 @@
         "c"
       ]
     ],
-    "since": "2.8.9"
+    "since": "2.8.9",
+    "category": "sorted_set"
   },
   {
     "name": "zrangebylex with LIMIT",
@@ -3403,7 +3579,8 @@
         "c"
       ]
     ],
-    "since": "2.8.9"
+    "since": "2.8.9",
+    "category": "sorted_set"
   },
   {
     "name": "zrangebyscore command",
@@ -3423,7 +3600,8 @@
         "three"
       ]
     ],
-    "since": "1.0.5"
+    "since": "1.0.5",
+    "category": "sorted_set"
   },
   {
     "name": "zrangebyscore with LIMIT",
@@ -3442,7 +3620,8 @@
         "two"
       ]
     ],
-    "since": "1.0.5"
+    "since": "1.0.5",
+    "category": "sorted_set"
   },
   {
     "name": "zrangebyscore with WITHSCORES",
@@ -3465,7 +3644,8 @@
         "3"
       ]
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrangestore command",
@@ -3482,7 +3662,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zrangestore command",
@@ -3499,7 +3680,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zrangestore with BYSCORE / BYLEX",
@@ -3518,7 +3700,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zrangestore with BYSCORE / BYLEX",
@@ -3537,7 +3720,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zrangestore with REV",
@@ -3554,7 +3738,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zrangestore with REV",
@@ -3571,7 +3756,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zrangestore with LIMIT",
@@ -3588,7 +3774,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zrangestore with LIMIT",
@@ -3605,7 +3792,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zrank command",
@@ -3619,7 +3807,8 @@
       1,
       1
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrank with WITHSCORE",
@@ -3636,7 +3825,8 @@
         "2"
       ]
     ],
-    "since": "7.2.0"
+    "since": "7.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrem command",
@@ -3650,7 +3840,8 @@
       1,
       1
     ],
-    "since": "1.2.0"
+    "since": "1.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrem with multiple elements",
@@ -3664,7 +3855,8 @@
       1,
       2
     ],
-    "since": "2.4.0"
+    "since": "2.4.0",
+    "category": "sorted_set"
   },
   {
     "name": "zremrangebylex command",
@@ -3676,7 +3868,8 @@
       5,
       2
     ],
-    "since": "2.8.9"
+    "since": "2.8.9",
+    "category": "sorted_set"
   },
   {
     "name": "zremrangebyrank command",
@@ -3688,7 +3881,8 @@
       5,
       2
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "zremrangebyscore command",
@@ -3700,7 +3894,8 @@
       5,
       2
     ],
-    "since": "1.2.0"
+    "since": "1.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrevrange command",
@@ -3720,7 +3915,8 @@
         "one"
       ]
     ],
-    "since": "1.2.0"
+    "since": "1.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrevrange with WITHSCORES",
@@ -3743,7 +3939,8 @@
         "1"
       ]
     ],
-    "since": "1.2.0"
+    "since": "1.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrevrangebylex command",
@@ -3759,7 +3956,8 @@
         "a"
       ]
     ],
-    "since": "2.8.9"
+    "since": "2.8.9",
+    "category": "sorted_set"
   },
   {
     "name": "zrevrangebylex with LIMIT",
@@ -3773,7 +3971,8 @@
         "a"
       ]
     ],
-    "since": "2.8.9"
+    "since": "2.8.9",
+    "category": "sorted_set"
   },
   {
     "name": "zrevrangebyscore command",
@@ -3790,7 +3989,8 @@
         "one"
       ]
     ],
-    "since": "2.2.0"
+    "since": "2.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrevrangebyscore with WITHSCORES",
@@ -3809,7 +4009,8 @@
         "1"
       ]
     ],
-    "since": "2.2.0"
+    "since": "2.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrevrangebyscore with LIMIT",
@@ -3825,24 +4026,8 @@
         "one"
       ]
     ],
-    "since": "2.2.0"
-  },
-  {
-    "name": "zrevrangebyscore command",
-    "command": [
-      "zadd myzset 1 one",
-      "zadd myzset 2 two",
-      "zrevrangebyscore myzset +inf -inf"
-    ],
-    "result": [
-      1,
-      1,
-      [
-        "two",
-        "one"
-      ]
-    ],
-    "since": "2.2.0"
+    "since": "2.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrevrank command",
@@ -3856,7 +4041,8 @@
       1,
       1
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "sorted_set"
   },
   {
     "name": "zrevrank with WITHSCORE",
@@ -3873,7 +4059,8 @@
         "1"
       ]
     ],
-    "since": "7.2.0"
+    "since": "7.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zscan command",
@@ -3895,7 +4082,8 @@
         ]
       ]
     ],
-    "since": "2.8.0"
+    "since": "2.8.0",
+    "category": "sorted_set"
   },
   {
     "name": "zscan with MATCH and COUNT",
@@ -3917,7 +4105,8 @@
         ]
       ]
     ],
-    "since": "2.8.0"
+    "since": "2.8.0",
+    "category": "sorted_set"
   },
   {
     "name": "zscore command",
@@ -3929,7 +4118,8 @@
       1,
       "1"
     ],
-    "since": "1.2.0"
+    "since": "1.2.0",
+    "category": "sorted_set"
   },
   {
     "name": "zunion command",
@@ -3952,7 +4142,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zunion command",
@@ -3975,7 +4166,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zunion with WEIGHTS and AGGREGATE",
@@ -3998,7 +4190,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zunion with WEIGHTS and AGGREGATE",
@@ -4021,7 +4214,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zunion with WITHSCORES",
@@ -4047,7 +4241,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zunion with WITHSCORES",
@@ -4073,7 +4268,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zunionstore command",
@@ -4092,7 +4288,8 @@
       3
     ],
     "since": "2.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zunionstore command",
@@ -4111,7 +4308,8 @@
       3
     ],
     "since": "2.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "zunionstore with WEIGHTS and AGGREGATE",
@@ -4130,7 +4328,8 @@
       3
     ],
     "since": "2.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "sorted_set"
   },
   {
     "name": "zunionstore with WEIGHTS and AGGREGATE",
@@ -4149,7 +4348,8 @@
       3
     ],
     "since": "2.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "sorted_set"
   },
   {
     "name": "append command",
@@ -4163,7 +4363,8 @@
       7,
       "realdaz"
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "string"
   },
   {
     "name": "decr command",
@@ -4175,7 +4376,8 @@
       "OK",
       9
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "string"
   },
   {
     "name": "decrby command",
@@ -4187,7 +4389,8 @@
       "OK",
       7
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "string"
   },
   {
     "name": "get command",
@@ -4199,7 +4402,8 @@
       "OK",
       "10"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "string"
   },
   {
     "name": "getdel command",
@@ -4213,7 +4417,8 @@
       "10",
       null
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "string"
   },
   {
     "name": "getex command",
@@ -4227,7 +4432,8 @@
       "hello",
       -1
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "string"
   },
   {
     "name": "getex with EX",
@@ -4239,7 +4445,8 @@
       "OK",
       "hello"
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "string"
   },
   {
     "name": "getex with PX",
@@ -4251,7 +4458,8 @@
       "OK",
       "hello"
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "string"
   },
   {
     "name": "getex with EXAT",
@@ -4265,7 +4473,8 @@
       "hello",
       -2
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "string"
   },
   {
     "name": "getex with PXAT",
@@ -4279,7 +4488,8 @@
       "hello",
       -2
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "string"
   },
   {
     "name": "getex with PERSIST",
@@ -4293,7 +4503,8 @@
       "hello",
       -1
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "string"
   },
   {
     "name": "getrange command",
@@ -4305,7 +4516,8 @@
       "OK",
       "abcd"
     ],
-    "since": "2.4.0"
+    "since": "2.4.0",
+    "category": "string"
   },
   {
     "name": "getset command",
@@ -4319,7 +4531,8 @@
       "abcd",
       "bcde"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "string"
   },
   {
     "name": "incr command",
@@ -4333,7 +4546,8 @@
       11,
       "11"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "string"
   },
   {
     "name": "incrby command",
@@ -4347,7 +4561,8 @@
       15,
       "15"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "string"
   },
   {
     "name": "incrbyfloat command",
@@ -4363,7 +4578,8 @@
       "1.623",
       1
     ],
-    "since": "2.6.0"
+    "since": "2.6.0",
+    "category": "string"
   },
   {
     "name": "lcs command",
@@ -4376,7 +4592,8 @@
       "mytext"
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "string"
   },
   {
     "name": "lcs command",
@@ -4389,7 +4606,8 @@
       "mytext"
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "string"
   },
   {
     "name": "lcs with LEN",
@@ -4402,7 +4620,8 @@
       6
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "string"
   },
   {
     "name": "lcs with LEN",
@@ -4415,7 +4634,8 @@
       6
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "string"
   },
   {
     "name": "lcs with IDX",
@@ -4454,7 +4674,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "string"
   },
   {
     "name": "lcs with IDX",
@@ -4493,7 +4714,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "string"
   },
   {
     "name": "lcs with MINMATCHLEN",
@@ -4532,7 +4754,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "string"
   },
   {
     "name": "lcs with MINMATCHLEN",
@@ -4571,7 +4794,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "string"
   },
   {
     "name": "lcs with WITHMATCHLEN",
@@ -4612,7 +4836,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "string"
   },
   {
     "name": "lcs with WITHMATCHLEN",
@@ -4653,7 +4878,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "string"
   },
   {
     "name": "mget command",
@@ -4672,7 +4898,8 @@
       ]
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "string"
   },
   {
     "name": "mget command",
@@ -4691,7 +4918,8 @@
       ]
     ],
     "since": "1.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "string"
   },
   {
     "name": "mset command",
@@ -4706,7 +4934,8 @@
       "1"
     ],
     "since": "1.0.1",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "string"
   },
   {
     "name": "mset command",
@@ -4721,7 +4950,8 @@
       "1"
     ],
     "since": "1.0.1",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "string"
   },
   {
     "name": "msetnx command",
@@ -4740,7 +4970,8 @@
       ]
     ],
     "since": "1.0.1",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "string"
   },
   {
     "name": "msetnx command",
@@ -4759,7 +4990,8 @@
       ]
     ],
     "since": "1.0.1",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "string"
   },
   {
     "name": "psetex command",
@@ -4769,10 +5001,11 @@
     "result": [
       "OK"
     ],
-    "since": "2.6.0"
+    "since": "2.6.0",
+    "category": "string"
   },
   {
-    "name": "set command",
+    "name": "set and get command",
     "command": [
       "set mykey 0",
       "get mykey"
@@ -4781,7 +5014,8 @@
       "OK",
       "0"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "string"
   },
   {
     "name": "set with EX / PX",
@@ -4793,7 +5027,8 @@
       "OK",
       "OK"
     ],
-    "since": "2.6.12"
+    "since": "2.6.12",
+    "category": "string"
   },
   {
     "name": "set with NX / XX",
@@ -4805,7 +5040,8 @@
       "OK",
       "OK"
     ],
-    "since": "2.6.12"
+    "since": "2.6.12",
+    "category": "string"
   },
   {
     "name": "set with KEEPTTL",
@@ -4815,7 +5051,8 @@
     "result": [
       "OK"
     ],
-    "since": "6.0.0"
+    "since": "6.0.0",
+    "category": "string"
   },
   {
     "name": "set with GET",
@@ -4827,7 +5064,8 @@
       "OK",
       "0"
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "string"
   },
   {
     "name": "set with EXAT / PXAT",
@@ -4839,7 +5077,8 @@
       "OK",
       "OK"
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "string"
   },
   {
     "name": "set with NX and GET",
@@ -4849,7 +5088,8 @@
     "result": [
       null
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "string"
   },
   {
     "name": "setex command",
@@ -4859,7 +5099,8 @@
     "result": [
       "OK"
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "string"
   },
   {
     "name": "setnx command",
@@ -4871,7 +5112,8 @@
       1,
       0
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "string"
   },
   {
     "name": "setrange command",
@@ -4885,7 +5127,8 @@
       3,
       "012"
     ],
-    "since": "2.2.0"
+    "since": "2.2.0",
+    "category": "string"
   },
   {
     "name": "strlen command",
@@ -4897,7 +5140,8 @@
       "OK",
       3
     ],
-    "since": "2.2.0"
+    "since": "2.2.0",
+    "category": "string"
   },
   {
     "name": "substr command",
@@ -4909,7 +5153,8 @@
       "OK",
       "012"
     ],
-    "since": "1.0.0"
+    "since": "1.0.0",
+    "category": "string"
   },
   {
     "name": "hdel command",
@@ -4923,7 +5168,8 @@
       1,
       0
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "hash"
   },
   {
     "name": "hdel with multiple field",
@@ -4933,10 +5179,10 @@
     ],
     "result": [
       1,
-      1,
-      0
+      1
     ],
-    "since": "2.4.0"
+    "since": "2.4.0",
+    "category": "hash"
   },
   {
     "name": "hexists command",
@@ -4950,7 +5196,8 @@
       1,
       0
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "hash"
   },
   {
     "name": "hget command",
@@ -4964,7 +5211,8 @@
       "foo",
       null
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "hash"
   },
   {
     "name": "hgetall command",
@@ -4984,7 +5232,8 @@
       ]
     ],
     "since": "2.0.0",
-    "sort_result": true
+    "sort_result": true,
+    "category": "hash"
   },
   {
     "name": "hincrby command",
@@ -4996,7 +5245,8 @@
       1,
       1
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "hash"
   },
   {
     "name": "hincrbyfloat command",
@@ -5008,7 +5258,8 @@
       1,
       "1.623"
     ],
-    "since": "2.6.0"
+    "since": "2.6.0",
+    "category": "hash"
   },
   {
     "name": "hkeys command",
@@ -5025,7 +5276,8 @@
         "field1"
       ]
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "hash"
   },
   {
     "name": "hlen command",
@@ -5039,7 +5291,8 @@
       1,
       2
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "hash"
   },
   {
     "name": "hmget command",
@@ -5057,7 +5310,8 @@
         null
       ]
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "hash"
   },
   {
     "name": "hmset command",
@@ -5071,7 +5325,8 @@
       "0",
       "1"
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "hash"
   },
   {
     "name": "hrandfield command",
@@ -5083,7 +5338,8 @@
       1,
       "field0"
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "hash"
   },
   {
     "name": "hrandfield with COUNT",
@@ -5098,7 +5354,8 @@
         "field0"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "hash"
   },
   {
     "name": "hrandfield with WITHVALUES",
@@ -5115,7 +5372,8 @@
         "0"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "hash"
   },
   {
     "name": "hscan command",
@@ -5136,7 +5394,8 @@
       ]
     ],
     "since": "2.8.0",
-    "sort_result": true
+    "sort_result": true,
+    "category": "hash"
   },
   {
     "name": "hscan with MATCH and COUNT",
@@ -5157,7 +5416,8 @@
       ]
     ],
     "since": "2.8.0",
-    "sort_result": true
+    "sort_result": true,
+    "category": "hash"
   },
   {
     "name": "hset command",
@@ -5169,7 +5429,8 @@
       1,
       "0"
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "hash"
   },
   {
     "name": "hset command with multiple field and value",
@@ -5189,7 +5450,8 @@
       ]
     ],
     "since": "4.0.0",
-    "sort_result": true
+    "sort_result": true,
+    "category": "hash"
   },
   {
     "name": "hsetnx command",
@@ -5203,7 +5465,8 @@
       0,
       "0"
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "hash"
   },
   {
     "name": "hstrlen command",
@@ -5217,7 +5480,8 @@
       4,
       6
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "hash"
   },
   {
     "name": "hvals command",
@@ -5234,7 +5498,8 @@
         "1"
       ]
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "hash"
   },
   {
     "name": "bitcount command",
@@ -5248,7 +5513,8 @@
       26,
       4
     ],
-    "since": "2.6.0"
+    "since": "2.6.0",
+    "category": "bitmap"
   },
   {
     "name": "bitcount with BYTE / BIT",
@@ -5262,7 +5528,8 @@
       6,
       17
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "bitmap"
   },
   {
     "name": "bitfield command",
@@ -5280,7 +5547,8 @@
         2
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "bitmap"
   },
   {
     "name": "bitfield_ro command",
@@ -5292,7 +5560,8 @@
         0
       ]
     ],
-    "since": "6.0.0"
+    "since": "6.0.0",
+    "category": "bitmap"
   },
   {
     "name": "bitop command",
@@ -5311,7 +5580,8 @@
       6
     ],
     "since": "2.6.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "bitmap"
   },
   {
     "name": "bitop command",
@@ -5330,7 +5600,8 @@
       6
     ],
     "since": "2.6.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "bitmap"
   },
   {
     "name": "bitpos command",
@@ -5342,7 +5613,8 @@
       "OK",
       0
     ],
-    "since": "2.8.7"
+    "since": "2.8.7",
+    "category": "bitmap"
   },
   {
     "name": "bitpos with BYTE / BIT",
@@ -5356,7 +5628,8 @@
       18,
       9
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "bitmap"
   },
   {
     "name": "getbit command",
@@ -5368,7 +5641,8 @@
       0,
       0
     ],
-    "since": "2.2.0"
+    "since": "2.2.0",
+    "category": "bitmap"
   },
   {
     "name": "setbit command",
@@ -5380,7 +5654,8 @@
       0,
       1
     ],
-    "since": "2.2.0"
+    "since": "2.2.0",
+    "category": "bitmap"
   },
   {
     "name": "pfadd command",
@@ -5392,7 +5667,8 @@
       1,
       5
     ],
-    "since": "2.8.9"
+    "since": "2.8.9",
+    "category": "hyperloglog"
   },
   {
     "name": "pfcount command",
@@ -5404,7 +5680,8 @@
       1,
       5
     ],
-    "since": "2.8.9"
+    "since": "2.8.9",
+    "category": "hyperloglog"
   },
   {
     "name": "pfmerge command",
@@ -5421,7 +5698,8 @@
       4
     ],
     "since": "2.8.9",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "hyperloglog"
   },
   {
     "name": "pfmerge command",
@@ -5438,7 +5716,8 @@
       4
     ],
     "since": "2.8.9",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "hyperloglog"
   },
   {
     "name": "geoadd command",
@@ -5448,7 +5727,8 @@
     "result": [
       2
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "geoadd with CH / NX / XX",
@@ -5460,7 +5740,8 @@
       2,
       0
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "geo"
   },
   {
     "name": "geodist command",
@@ -5472,7 +5753,8 @@
       2,
       "166274.1516"
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "geodist with M / KM / FT / MI",
@@ -5488,10 +5770,10 @@
       "166274.1516",
       "166.2742",
       "545518.8700",
-      "103.3182",
       "103.3182"
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "geohash command",
@@ -5506,7 +5788,8 @@
         "sqdtr74hyu0"
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "geopos command",
@@ -5529,7 +5812,8 @@
       ]
     ],
     "since": "3.2.0",
-    "float_result": true
+    "float_result": true,
+    "category": "geo"
   },
   {
     "name": "georadius command",
@@ -5553,7 +5837,8 @@
         "Catania"
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "georadius with WITHCOORD / WITHDIST / WITHHASH",
@@ -5603,7 +5888,8 @@
       ]
     ],
     "since": "3.2.0",
-    "float_result": true
+    "float_result": true,
+    "category": "geo"
   },
   {
     "name": "georadius with COUNT",
@@ -5617,7 +5903,8 @@
         "Catania"
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "georadius with ASC / DESC",
@@ -5637,7 +5924,8 @@
         "Catania"
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "georadius with STORE / STOREDIST",
@@ -5652,7 +5940,8 @@
       2
     ],
     "since": "3.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "geo"
   },
   {
     "name": "georadius with STORE / STOREDIST",
@@ -5667,7 +5956,8 @@
       2
     ],
     "since": "3.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "geo"
   },
   {
     "name": "georadius with ANY option for COUNT",
@@ -5681,7 +5971,8 @@
         "Palermo"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "geo"
   },
   {
     "name": "georadius with support for uppercase unit names",
@@ -5695,7 +5986,8 @@
         "Catania"
       ]
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "geo"
   },
   {
     "name": "georadius_ro command",
@@ -5719,7 +6011,8 @@
         "Catania"
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "georadius_ro with WITHCOORD / WITHDIST / WITHHASH",
@@ -5769,7 +6062,8 @@
       ]
     ],
     "since": "3.2.0",
-    "float_result": true
+    "float_result": true,
+    "category": "geo"
   },
   {
     "name": "georadius_ro with COUNT",
@@ -5783,7 +6077,8 @@
         "Catania"
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "georadius_ro with ASC / DESC",
@@ -5803,7 +6098,8 @@
         "Catania"
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "georadius_ro with ANY option for COUNT",
@@ -5817,7 +6113,8 @@
         "Palermo"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "geo"
   },
   {
     "name": "georadiusbymember command",
@@ -5848,7 +6145,8 @@
         "Catania"
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "georadiusbymember with WITHCOORD / WITHDIST / WITHHASH",
@@ -5900,7 +6198,8 @@
       ]
     ],
     "since": "3.2.0",
-    "float_result": true
+    "float_result": true,
+    "category": "geo"
   },
   {
     "name": "georadiusbymember with COUNT",
@@ -5916,7 +6215,8 @@
         "Agrigento"
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "georadiusbymember with ASC / DESC",
@@ -5938,7 +6238,8 @@
         "Agrigento"
       ]
     ],
-    "since": "3.2.0"
+    "since": "3.2.0",
+    "category": "geo"
   },
   {
     "name": "georadiusbymember with STORE / STOREDIST",
@@ -5955,7 +6256,8 @@
       2
     ],
     "since": "3.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "geo"
   },
   {
     "name": "georadiusbymember with STORE / STOREDIST",
@@ -5972,7 +6274,8 @@
       2
     ],
     "since": "3.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "geo"
   },
   {
     "name": "georadiusbymember with ANY option for COUNT",
@@ -5988,7 +6291,8 @@
         "Agrigento"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "geo"
   },
   {
     "name": "georadiusbymember with support for uppercase unit names",
@@ -6005,7 +6309,8 @@
         "Palermo"
       ]
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "geo"
   },
   {
     "name": "georadiusbymember_ro command",
@@ -6036,7 +6341,8 @@
         "Catania"
       ]
     ],
-    "since": "3.2.10"
+    "since": "3.2.10",
+    "category": "geo"
   },
   {
     "name": "georadiusbymember_ro with WITHCOORD / WITHDIST / WITHHASH",
@@ -6088,7 +6394,8 @@
       ]
     ],
     "since": "3.2.10",
-    "float_result": true
+    "float_result": true,
+    "category": "geo"
   },
   {
     "name": "georadiusbymember_ro with COUNT",
@@ -6104,7 +6411,8 @@
         "Agrigento"
       ]
     ],
-    "since": "3.2.10"
+    "since": "3.2.10",
+    "category": "geo"
   },
   {
     "name": "georadiusbymember_ro with ASC / DESC",
@@ -6126,7 +6434,8 @@
         "Agrigento"
       ]
     ],
-    "since": "3.2.10"
+    "since": "3.2.10",
+    "category": "geo"
   },
   {
     "name": "georadiusbymember_ro with ANY option for COUNT",
@@ -6142,7 +6451,8 @@
         "Agrigento"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "geo"
   },
   {
     "name": "geosearch command",
@@ -6228,7 +6538,8 @@
         "Catania"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "geo"
   },
   {
     "name": "geosearch with ASC / DESC",
@@ -6248,7 +6559,8 @@
         "Catania"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "geo"
   },
   {
     "name": "geosearch with COUNT",
@@ -6266,7 +6578,8 @@
         "Palermo"
       ]
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "geo"
   },
   {
     "name": "geosearch with WITHCOORD / WITHDIST / WITHHASH",
@@ -6316,7 +6629,8 @@
       ]
     ],
     "since": "6.2.0",
-    "float_result": true
+    "float_result": true,
+    "category": "geo"
   },
   {
     "name": "geosearch with support for uppercase unit names",
@@ -6331,7 +6645,8 @@
         "Catania"
       ]
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "geo"
   },
   {
     "name": "geosearchstore command",
@@ -6376,7 +6691,8 @@
       3
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "geo"
   },
   {
     "name": "geosearchstore command",
@@ -6421,7 +6737,8 @@
       3
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "geo"
   },
   {
     "name": "geosearchstore with ASC / DESC",
@@ -6436,7 +6753,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "geo"
   },
   {
     "name": "geosearchstore with ASC / DESC",
@@ -6451,7 +6769,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "geo"
   },
   {
     "name": "geosearchstore with COUNT",
@@ -6466,7 +6785,8 @@
       1
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "geo"
   },
   {
     "name": "geosearchstore with COUNT",
@@ -6481,7 +6801,8 @@
       1
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "geo"
   },
   {
     "name": "geosearchstore with STOREDIST",
@@ -6494,7 +6815,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "geo"
   },
   {
     "name": "geosearchstore with STOREDIST",
@@ -6507,7 +6829,8 @@
       2
     ],
     "since": "6.2.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "geo"
   },
   {
     "name": "geosearchstore with support for uppercase unit names",
@@ -6520,7 +6843,8 @@
       2
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "geo"
   },
   {
     "name": "geosearchstore with support for uppercase unit names",
@@ -6533,7 +6857,8 @@
       2
     ],
     "since": "7.0.0",
-    "tags": "cluster"
+    "tags": "cluster",
+    "category": "geo"
   },
   {
     "name": "dbsize command",
@@ -6544,7 +6869,8 @@
       0
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "server"
   },
   {
     "name": "flushall command",
@@ -6555,7 +6881,8 @@
       "OK"
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "server"
   },
   {
     "name": "flushall with async",
@@ -6566,7 +6893,8 @@
       "OK"
     ],
     "since": "4.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "server"
   },
   {
     "name": "flushall with sync",
@@ -6577,7 +6905,8 @@
       "OK"
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "server"
   },
   {
     "name": "flushdb command",
@@ -6588,7 +6917,8 @@
       "OK"
     ],
     "since": "1.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "server"
   },
   {
     "name": "flushdb with async",
@@ -6599,7 +6929,8 @@
       "OK"
     ],
     "since": "4.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "server"
   },
   {
     "name": "flushdb with sync",
@@ -6610,7 +6941,8 @@
       "OK"
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "server"
   },
   {
     "name": "swapdb command",
@@ -6621,7 +6953,8 @@
       "OK"
     ],
     "since": "4.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "server"
   },
   {
     "name": "discard command",
@@ -6636,7 +6969,8 @@
       "OK"
     ],
     "since": "2.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "transaction"
   },
   {
     "name": "exec command",
@@ -6653,7 +6987,8 @@
       ]
     ],
     "since": "1.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "transaction"
   },
   {
     "name": "multi command",
@@ -6668,7 +7003,8 @@
       "OK"
     ],
     "since": "1.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "transaction"
   },
   {
     "name": "unwatch command",
@@ -6681,7 +7017,8 @@
       "OK"
     ],
     "since": "2.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "transaction"
   },
   {
     "name": "watch command",
@@ -6694,7 +7031,8 @@
       "OK"
     ],
     "since": "2.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "transaction"
   },
   {
     "name": "eval command",
@@ -6705,7 +7043,8 @@
       null
     ],
     "since": "2.6.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "eval_ro command",
@@ -6716,7 +7055,8 @@
       null
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "evalsha command",
@@ -6731,7 +7071,8 @@
       "OK"
     ],
     "since": "2.6.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "evalsha_ro command",
@@ -6746,7 +7087,8 @@
       "OK"
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "fcall command",
@@ -6763,7 +7105,8 @@
       "OK"
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "fcall_ro command",
@@ -6780,7 +7123,8 @@
       "OK"
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "function delete command",
@@ -6797,7 +7141,8 @@
       "OK"
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "function flush command",
@@ -6808,7 +7153,8 @@
       "OK"
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "function flush with SYNC",
@@ -6819,7 +7165,8 @@
       "OK"
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "function flush with ASYNC",
@@ -6830,7 +7177,8 @@
       "OK"
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "function list command",
@@ -6865,7 +7213,8 @@
       "OK"
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "function load command",
@@ -6882,7 +7231,8 @@
       "OK"
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "function restore command",
@@ -6896,7 +7246,8 @@
     ],
     "since": "7.0.0",
     "command_binary": true,
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "function stats command",
@@ -6922,7 +7273,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "script exists command",
@@ -6939,7 +7291,8 @@
       "OK"
     ],
     "since": "2.6.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "script flush command",
@@ -6952,7 +7305,8 @@
       "OK"
     ],
     "since": "2.6.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "script flush with SYNC",
@@ -6965,7 +7319,8 @@
       "OK"
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "script flush with ASYNC",
@@ -6978,7 +7333,8 @@
       "OK"
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "script load command",
@@ -6991,7 +7347,8 @@
       "OK"
     ],
     "since": "2.6.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "scripting"
   },
   {
     "name": "xack command",
@@ -7001,7 +7358,8 @@
     "result": [
       0
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xadd command",
@@ -7011,7 +7369,8 @@
     "result": [
       "1-0"
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xadd with NOMKSTREAM/MINID/LIMIT",
@@ -7025,7 +7384,8 @@
       "1-0",
       "2-0"
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "stream"
   },
   {
     "name": "xadd with EXPLICIT ID",
@@ -7037,7 +7397,8 @@
       "1526919030474-0",
       "1526919030474-1"
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "stream"
   },
   {
     "name": "xclaim command",
@@ -7051,7 +7412,8 @@
       "OK",
       []
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xdel command",
@@ -7063,7 +7425,8 @@
       "1-0",
       1
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xgroup create command",
@@ -7075,7 +7438,8 @@
       "1-0",
       "OK"
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xgroup create with MKSTREAM",
@@ -7085,7 +7449,8 @@
     "result": [
       "OK"
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xgroup create with ENTRIESREAD",
@@ -7097,7 +7462,8 @@
       "1-0",
       "OK"
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "stream"
   },
   {
     "name": "xgroup createconsumer command",
@@ -7111,7 +7477,8 @@
       "OK",
       1
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "stream"
   },
   {
     "name": "xgroup delconsumer command",
@@ -7125,7 +7492,8 @@
       "OK",
       0
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xgroup destroy command",
@@ -7139,7 +7507,8 @@
       "OK",
       1
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xgroup setid command",
@@ -7153,7 +7522,8 @@
       "OK",
       "OK"
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xgroup setid with ENTRIESREAD",
@@ -7167,7 +7537,8 @@
       "OK",
       "OK"
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "stream"
   },
   {
     "name": "xlen command",
@@ -7179,7 +7550,8 @@
       "1-0",
       1
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xpending command",
@@ -7218,7 +7590,8 @@
         ]
       ]
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xrange command",
@@ -7238,7 +7611,8 @@
         ]
       ]
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xread command",
@@ -7250,7 +7624,8 @@
       "1-0",
       null
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xreadgroup command",
@@ -7277,7 +7652,8 @@
         ]
       ]
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xrevrange command",
@@ -7287,7 +7663,8 @@
     "result": [
       []
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xrevrange command with EXCLUSIVE RANGES",
@@ -7297,7 +7674,8 @@
     "result": [
       []
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "stream"
   },
   {
     "name": "xtrim command",
@@ -7307,7 +7685,8 @@
     "result": [
       0
     ],
-    "since": "5.0.0"
+    "since": "5.0.0",
+    "category": "stream"
   },
   {
     "name": "xtrim command with MINID/LIMIT",
@@ -7319,7 +7698,8 @@
       0,
       0
     ],
-    "since": "6.2.0"
+    "since": "6.2.0",
+    "category": "stream"
   },
   {
     "name": "psubscribe command",
@@ -7336,7 +7716,8 @@
       "OK"
     ],
     "since": "2.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "pubsub"
   },
   {
     "name": "psubscribe with RESET",
@@ -7351,7 +7732,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "pubsub"
   },
   {
     "name": "publish command",
@@ -7361,7 +7743,8 @@
     "result": [
       0
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "pubsub"
   },
   {
     "name": "pubsub channels command",
@@ -7371,7 +7754,8 @@
     "result": [
       []
     ],
-    "since": "2.8.0"
+    "since": "2.8.0",
+    "category": "pubsub"
   },
   {
     "name": "pubsub numpat command",
@@ -7381,7 +7765,8 @@
     "result": [
       0
     ],
-    "since": "2.8.0"
+    "since": "2.8.0",
+    "category": "pubsub"
   },
   {
     "name": "pubsub numsub command",
@@ -7394,7 +7779,8 @@
         0
       ]
     ],
-    "since": "2.8.0"
+    "since": "2.8.0",
+    "category": "pubsub"
   },
   {
     "name": "pubsub shardchannels command",
@@ -7404,7 +7790,8 @@
     "result": [
       []
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "pubsub"
   },
   {
     "name": "pubsub shardnumsub command",
@@ -7417,7 +7804,8 @@
         0
       ]
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "pubsub"
   },
   {
     "name": "punsubscribe command",
@@ -7431,7 +7819,8 @@
         0
       ]
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "pubsub"
   },
   {
     "name": "spublish command",
@@ -7441,7 +7830,8 @@
     "result": [
       0
     ],
-    "since": "7.0.0"
+    "since": "7.0.0",
+    "category": "pubsub"
   },
   {
     "name": "ssubscribe command",
@@ -7458,7 +7848,8 @@
       "OK"
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "pubsub"
   },
   {
     "name": "subscribe command",
@@ -7475,7 +7866,8 @@
       "OK"
     ],
     "since": "2.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "pubsub"
   },
   {
     "name": "subscribe with RESET",
@@ -7490,7 +7882,8 @@
       ]
     ],
     "since": "6.2.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "pubsub"
   },
   {
     "name": "sunsubscribe command",
@@ -7505,7 +7898,8 @@
       ]
     ],
     "since": "7.0.0",
-    "tags": "standalone"
+    "tags": "standalone",
+    "category": "pubsub"
   },
   {
     "name": "unsubscribe command",
@@ -7519,6 +7913,2139 @@
         0
       ]
     ],
-    "since": "2.0.0"
+    "since": "2.0.0",
+    "category": "pubsub"
+  },
+  {
+    "name": "ping command",
+    "category": "connection",
+    "command": [
+      "ping",
+      "ping hello"
+    ],
+    "result": [
+      "PONG",
+      "hello"
+    ],
+    "since": "1.0.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "echo command",
+    "category": "connection",
+    "command": [
+      "echo \"hello resp\""
+    ],
+    "result": [
+      "hello resp"
+    ],
+    "since": "1.0.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "client setname and getname",
+    "category": "connection",
+    "command": [
+      "client setname resp_compat_test",
+      "client getname"
+    ],
+    "result": [
+      "OK",
+      "resp_compat_test"
+    ],
+    "since": "2.6.9",
+    "tags": "standalone"
+  },
+  {
+    "name": "client id command",
+    "category": "connection",
+    "command": [
+      "client id"
+    ],
+    "result": [
+      {
+        "$range": [
+          1,
+          999999999999
+        ]
+      }
+    ],
+    "since": "5.0.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "time command",
+    "category": "server",
+    "command": [
+      "time"
+    ],
+    "result": [
+      {
+        "$len": 2
+      }
+    ],
+    "since": "2.6.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "command count",
+    "category": "server",
+    "command": [
+      "command count"
+    ],
+    "result": [
+      {
+        "$range": [
+          50,
+          10000
+        ]
+      }
+    ],
+    "since": "2.8.13",
+    "tags": "standalone"
+  },
+  {
+    "name": "object encoding command",
+    "category": "generic",
+    "command": [
+      "set k 12345",
+      "object encoding k"
+    ],
+    "result": [
+      "OK",
+      {
+        "$type": "str"
+      }
+    ],
+    "since": "2.2.3"
+  },
+  {
+    "name": "multi exec transaction",
+    "category": "transaction",
+    "command": [
+      "multi",
+      "set txk 1",
+      "incr txk",
+      "get txk",
+      "exec"
+    ],
+    "result": [
+      "OK",
+      "QUEUED",
+      "QUEUED",
+      "QUEUED",
+      [
+        "OK",
+        2,
+        "2"
+      ]
+    ],
+    "since": "1.2.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "multi discard transaction",
+    "category": "transaction",
+    "command": [
+      "multi",
+      "set txk 1",
+      "discard",
+      "get txk"
+    ],
+    "result": [
+      "OK",
+      "QUEUED",
+      "OK",
+      null
+    ],
+    "since": "2.0.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "watch unwatch transaction",
+    "category": "transaction",
+    "command": [
+      "set wk 1",
+      "watch wk",
+      "unwatch",
+      "get wk"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      "OK",
+      "1"
+    ],
+    "since": "2.2.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "wrongtype error semantics",
+    "category": "generic",
+    "command": [
+      "lpush mylist a",
+      "get mylist"
+    ],
+    "result": [
+      1,
+      {
+        "$error": "WRONGTYPE"
+      }
+    ],
+    "since": "1.0.0"
+  },
+  {
+    "name": "incr non-integer error semantics",
+    "category": "string",
+    "command": [
+      "set k notanumber",
+      "incr k"
+    ],
+    "result": [
+      "OK",
+      {
+        "$error": "integer"
+      }
+    ],
+    "since": "1.0.0"
+  },
+  {
+    "name": "hello 2 handshake",
+    "category": "connection",
+    "command": [
+      "hello 2"
+    ],
+    "result": [
+      {
+        "$kv": {
+          "proto": 2
+        }
+      }
+    ],
+    "since": "6.0.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "resp3 hello 3 handshake",
+    "category": "resp3",
+    "command": [
+      "hello 3"
+    ],
+    "result": [
+      {
+        "$dict": {
+          "proto": 3
+        }
+      }
+    ],
+    "since": "6.0.0",
+    "tags": "standalone",
+    "resp3": true
+  },
+  {
+    "name": "resp3 hgetall returns map",
+    "category": "resp3",
+    "command": [
+      "hset myhash f1 v1 f2 v2",
+      "hgetall myhash"
+    ],
+    "result": [
+      2,
+      {
+        "f1": "v1",
+        "f2": "v2"
+      }
+    ],
+    "since": "6.0.0",
+    "resp3": true
+  },
+  {
+    "name": "resp3 smembers returns set",
+    "category": "resp3",
+    "command": [
+      "sadd myset a b c",
+      "smembers myset"
+    ],
+    "result": [
+      3,
+      {
+        "$set": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    ],
+    "since": "6.0.0",
+    "resp3": true
+  },
+  {
+    "name": "resp3 zscore returns double",
+    "category": "resp3",
+    "command": [
+      "zadd myzset 1.5 one",
+      "zscore myzset one"
+    ],
+    "result": [
+      1,
+      {
+        "$float": 1.5,
+        "tol": 0.001
+      }
+    ],
+    "since": "6.0.0",
+    "resp3": true
+  },
+  {
+    "name": "resp3 get missing key returns null",
+    "category": "resp3",
+    "command": [
+      "get nonexistent_resp3_key"
+    ],
+    "result": [
+      null
+    ],
+    "since": "6.0.0",
+    "resp3": true
+  },
+  {
+    "name": "resp3 zrange withscores returns nested pairs",
+    "category": "resp3",
+    "command": [
+      "zadd myzset 1 a 2 b",
+      "zrange myzset 0 -1 withscores"
+    ],
+    "result": [
+      2,
+      [
+        [
+          "a",
+          1.0
+        ],
+        [
+          "b",
+          2.0
+        ]
+      ]
+    ],
+    "since": "6.0.0",
+    "resp3": true
+  },
+  {
+    "name": "client setinfo lib-name and lib-ver",
+    "category": "connection",
+    "command": [
+      "client setinfo lib-name resp-compat",
+      "client setinfo lib-ver 2.0.0"
+    ],
+    "result": [
+      "OK",
+      "OK"
+    ],
+    "since": "7.2.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "client no-touch on and off",
+    "category": "connection",
+    "command": [
+      "client no-touch on",
+      "client no-touch off"
+    ],
+    "result": [
+      "OK",
+      "OK"
+    ],
+    "since": "7.2.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "waitaof command",
+    "category": "generic",
+    "command": [
+      "waitaof 0 0 10"
+    ],
+    "result": [
+      [
+        0,
+        0
+      ]
+    ],
+    "since": "7.2.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "cluster myshardid command",
+    "category": "cluster",
+    "command": [
+      "cluster myshardid"
+    ],
+    "result": [
+      {
+        "$regex": "^[0-9a-f]{40}$"
+      }
+    ],
+    "since": "7.2.0",
+    "tags": "cluster"
+  },
+  {
+    "name": "xinfo consumers inactive field",
+    "category": "stream",
+    "command": [
+      "xgroup create mystream mygroup 0 MKSTREAM",
+      "xgroup createconsumer mystream mygroup c1",
+      "xinfo consumers mystream mygroup"
+    ],
+    "result": [
+      "OK",
+      1,
+      [
+        {
+          "$kv": {
+            "name": "c1",
+            "inactive": {
+              "$type": "int"
+            }
+          }
+        }
+      ]
+    ],
+    "since": "7.2.0"
+  },
+  {
+    "name": "hexpire basic and missing fields",
+    "category": "hash",
+    "command": [
+      "hset myhash f1 v1 f2 v2",
+      "hexpire myhash 60 fields 3 f1 f2 missing",
+      "httl myhash fields 3 f1 f2 missing"
+    ],
+    "result": [
+      2,
+      [
+        1,
+        1,
+        -2
+      ],
+      [
+        {
+          "$range": [
+            1,
+            60
+          ]
+        },
+        {
+          "$range": [
+            1,
+            60
+          ]
+        },
+        -2
+      ]
+    ],
+    "since": "7.4.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hexpire with NX and XX",
+    "category": "hash",
+    "command": [
+      "hset myhash f1 v1 f2 v2",
+      "hexpire myhash 60 XX fields 1 f1",
+      "hexpire myhash 60 NX fields 1 f1",
+      "hexpire myhash 120 NX fields 1 f1",
+      "hexpire myhash 120 XX fields 1 f1"
+    ],
+    "result": [
+      2,
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ],
+    "since": "7.4.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hexpire with GT and LT",
+    "category": "hash",
+    "command": [
+      "hset myhash f1 v1",
+      "hexpire myhash 100 fields 1 f1",
+      "hexpire myhash 50 GT fields 1 f1",
+      "hexpire myhash 200 GT fields 1 f1",
+      "hexpire myhash 300 LT fields 1 f1",
+      "hexpire myhash 60 LT fields 1 f1"
+    ],
+    "result": [
+      1,
+      [
+        1
+      ],
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        0
+      ],
+      [
+        1
+      ]
+    ],
+    "since": "7.4.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hexpire immediate deletion with 0",
+    "category": "hash",
+    "command": [
+      "hset myhash f1 v1 f2 v2",
+      "hexpire myhash 0 fields 1 f1",
+      "hexists myhash f1",
+      "hexists myhash f2"
+    ],
+    "result": [
+      2,
+      [
+        2
+      ],
+      0,
+      1
+    ],
+    "since": "7.4.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hpexpire and hpttl commands",
+    "category": "hash",
+    "command": [
+      "hset myhash f1 v1 f2 v2",
+      "hpexpire myhash 60000 fields 1 f1",
+      "hpttl myhash fields 3 f1 f2 missing"
+    ],
+    "result": [
+      2,
+      [
+        1
+      ],
+      [
+        {
+          "$range": [
+            1,
+            60000
+          ]
+        },
+        -1,
+        -2
+      ]
+    ],
+    "since": "7.4.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hexpireat and hexpiretime commands",
+    "category": "hash",
+    "command": [
+      "hset myhash f1 v1 f2 v2",
+      "hexpireat myhash 33197904000 fields 1 f1",
+      "hexpiretime myhash fields 3 f1 f2 missing"
+    ],
+    "result": [
+      2,
+      [
+        1
+      ],
+      [
+        33197904000,
+        -1,
+        -2
+      ]
+    ],
+    "since": "7.4.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hpexpireat and hpexpiretime commands",
+    "category": "hash",
+    "command": [
+      "hset myhash f1 v1 f2 v2",
+      "hpexpireat myhash 33197904000000 fields 1 f1",
+      "hpexpiretime myhash fields 3 f1 f2 missing"
+    ],
+    "result": [
+      2,
+      [
+        1
+      ],
+      [
+        33197904000000,
+        -1,
+        -2
+      ]
+    ],
+    "since": "7.4.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hpersist command",
+    "category": "hash",
+    "command": [
+      "hset myhash f1 v1 f2 v2",
+      "hexpire myhash 60 fields 1 f1",
+      "hpersist myhash fields 3 f1 f2 missing",
+      "httl myhash fields 1 f1"
+    ],
+    "result": [
+      2,
+      [
+        1
+      ],
+      [
+        1,
+        -1,
+        -2
+      ],
+      [
+        -1
+      ]
+    ],
+    "since": "7.4.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hsetex basic with EX",
+    "category": "hash",
+    "command": [
+      "hsetex myhash EX 60 fields 2 f1 v1 f2 v2",
+      "hget myhash f1",
+      "httl myhash fields 2 f1 f2"
+    ],
+    "result": [
+      1,
+      "v1",
+      [
+        {
+          "$range": [
+            1,
+            60
+          ]
+        },
+        {
+          "$range": [
+            1,
+            60
+          ]
+        }
+      ]
+    ],
+    "since": "8.0.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hsetex with FNX and FXX",
+    "category": "hash",
+    "command": [
+      "hsetex myhash FXX fields 1 f1 v1",
+      "hsetex myhash FNX fields 2 f1 v1 f2 v2",
+      "hsetex myhash FNX fields 2 f1 new1 f3 v3",
+      "hsetex myhash FXX fields 2 f1 updated1 f2 updated2",
+      "hmget myhash f1 f2 f3"
+    ],
+    "result": [
+      0,
+      1,
+      0,
+      1,
+      [
+        "updated1",
+        "updated2",
+        null
+      ]
+    ],
+    "since": "8.0.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hsetex with PX and KEEPTTL",
+    "category": "hash",
+    "command": [
+      "hsetex myhash PX 60000 fields 1 f1 v1",
+      "hsetex myhash KEEPTTL fields 1 f1 v2",
+      "hget myhash f1",
+      "hpttl myhash fields 1 f1"
+    ],
+    "result": [
+      1,
+      1,
+      "v2",
+      [
+        {
+          "$range": [
+            1,
+            60000
+          ]
+        }
+      ]
+    ],
+    "since": "8.0.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hgetex with EX and PERSIST",
+    "category": "hash",
+    "command": [
+      "hset myhash f1 v1 f2 v2",
+      "hgetex myhash EX 60 fields 2 f1 missing",
+      "httl myhash fields 1 f1",
+      "hgetex myhash PERSIST fields 1 f1",
+      "httl myhash fields 1 f1"
+    ],
+    "result": [
+      2,
+      [
+        "v1",
+        null
+      ],
+      [
+        {
+          "$range": [
+            1,
+            60
+          ]
+        }
+      ],
+      [
+        "v1"
+      ],
+      [
+        -1
+      ]
+    ],
+    "since": "8.0.0",
+    "valkey_since": "9.0.0"
+  },
+  {
+    "name": "hgetdel command",
+    "category": "hash",
+    "command": [
+      "hset myhash f1 v1 f2 v2",
+      "hgetdel myhash fields 2 f1 missing",
+      "hexists myhash f1",
+      "hgetdel myhash fields 1 f2",
+      "exists myhash"
+    ],
+    "result": [
+      2,
+      [
+        "v1",
+        null
+      ],
+      0,
+      [
+        "v2"
+      ],
+      0
+    ],
+    "since": "8.0.0",
+    "valkey_since": "9.1.0"
+  },
+  {
+    "name": "bitop DIFF command",
+    "category": "bitmap",
+    "command": [
+      "setbit b1 0 1",
+      "setbit b1 1 1",
+      "setbit b1 2 1",
+      "setbit b2 1 1",
+      "bitop DIFF dest b1 b2",
+      "getbit dest 0",
+      "getbit dest 1",
+      "getbit dest 2"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1
+    ],
+    "since": "8.2.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bitop DIFF command",
+    "category": "bitmap",
+    "command": [
+      "setbit {b}1 0 1",
+      "setbit {b}1 1 1",
+      "setbit {b}1 2 1",
+      "setbit {b}2 1 1",
+      "bitop DIFF {b}dest {b}1 {b}2",
+      "getbit {b}dest 0",
+      "getbit {b}dest 1",
+      "getbit {b}dest 2"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1
+    ],
+    "since": "8.2.0",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "bitop DIFF1 command",
+    "category": "bitmap",
+    "command": [
+      "setbit b1 0 1",
+      "setbit b2 0 1",
+      "setbit b2 1 1",
+      "bitop DIFF1 dest b1 b2",
+      "getbit dest 0",
+      "getbit dest 1"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      1
+    ],
+    "since": "8.2.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bitop ANDOR command",
+    "category": "bitmap",
+    "command": [
+      "setbit b1 0 1",
+      "setbit b1 1 1",
+      "setbit b2 0 1",
+      "setbit b3 1 1",
+      "bitop ANDOR dest b1 b2 b3",
+      "getbit dest 0",
+      "getbit dest 1"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1
+    ],
+    "since": "8.2.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bitop ONE command",
+    "category": "bitmap",
+    "command": [
+      "setbit b1 0 1",
+      "setbit b1 1 1",
+      "setbit b2 1 1",
+      "setbit b2 2 1",
+      "bitop ONE dest b1 b2",
+      "getbit dest 0",
+      "getbit dest 1",
+      "getbit dest 2"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1
+    ],
+    "since": "8.2.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "xdelex with KEEPREF and DELREF",
+    "category": "stream",
+    "command": [
+      "xadd mystream 1-0 f v1",
+      "xadd mystream 2-0 f v2",
+      "xdelex mystream KEEPREF IDS 2 1-0 99-0",
+      "xdelex mystream DELREF IDS 1 2-0",
+      "xlen mystream"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      [
+        1,
+        -1
+      ],
+      [
+        1
+      ],
+      0
+    ],
+    "since": "8.2.0",
+    "valkey_since": "9.2.0"
+  },
+  {
+    "name": "xackdel with DELREF and ACKED",
+    "category": "stream",
+    "command": [
+      "xadd mystream 1-0 f v1",
+      "xadd mystream 2-0 f v2",
+      "xgroup create mystream g1 0",
+      "xreadgroup GROUP g1 c1 STREAMS mystream >",
+      "xackdel mystream g1 DELREF IDS 1 1-0",
+      "xackdel mystream g1 ACKED IDS 1 2-0",
+      "xlen mystream"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      "OK",
+      {
+        "$len": 1
+      },
+      [
+        1
+      ],
+      [
+        1
+      ],
+      0
+    ],
+    "since": "8.2.0",
+    "valkey_since": "9.2.0"
+  },
+  {
+    "name": "xadd with KEEPREF and DELREF trim",
+    "category": "stream",
+    "command": [
+      "xadd mystream 1-0 f v1",
+      "xadd mystream 2-0 f v2",
+      "xadd mystream KEEPREF MAXLEN 1 3-0 f v3",
+      "xlen mystream"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      "3-0",
+      1
+    ],
+    "since": "8.2.0",
+    "spec": "redis"
+  },
+  {
+    "name": "xtrim with DELREF",
+    "category": "stream",
+    "command": [
+      "xadd mystream 1-0 f v1",
+      "xadd mystream 2-0 f v2",
+      "xadd mystream 3-0 f v3",
+      "xtrim mystream MAXLEN 1 DELREF",
+      "xlen mystream"
+    ],
+    "result": [
+      "1-0",
+      "2-0",
+      "3-0",
+      2,
+      1
+    ],
+    "since": "8.2.0",
+    "spec": "redis"
+  },
+  {
+    "name": "cluster slot-stats command",
+    "category": "cluster",
+    "command": [
+      "cluster slot-stats orderby key-count limit 5"
+    ],
+    "result": [
+      {
+        "$type": "list"
+      }
+    ],
+    "since": "8.2.0",
+    "valkey_since": "8.0.0",
+    "tags": "cluster"
+  },
+  {
+    "name": "digest command",
+    "category": "string",
+    "command": [
+      "digest missing_key",
+      "set k hello",
+      "digest k"
+    ],
+    "result": [
+      null,
+      "OK",
+      {
+        "$regex": "^[0-9a-f]{16}$"
+      }
+    ],
+    "since": "8.4.0",
+    "spec": "redis"
+  },
+  {
+    "name": "delex with IFEQ and IFNE",
+    "category": "string",
+    "command": [
+      "set k hello",
+      "delex k IFEQ world",
+      "delex k IFEQ hello",
+      "get k",
+      "set k hello",
+      "delex k IFNE hello",
+      "delex k IFNE world",
+      "get k"
+    ],
+    "result": [
+      "OK",
+      0,
+      1,
+      null,
+      "OK",
+      0,
+      1,
+      null
+    ],
+    "since": "8.4.0",
+    "valkey_since": "9.2.0"
+  },
+  {
+    "name": "delex with IFDEQ and IFDNE",
+    "category": "string",
+    "command": [
+      "set k hello",
+      "delex k IFDEQ 0000000000000000",
+      "exists k",
+      "delex k IFDNE 0000000000000000",
+      "exists k"
+    ],
+    "result": [
+      "OK",
+      0,
+      1,
+      1,
+      0
+    ],
+    "since": "8.4.0",
+    "spec": "redis"
+  },
+  {
+    "name": "set with IFEQ condition",
+    "category": "string",
+    "command": [
+      "set k v1",
+      "set k v2 IFEQ wrong",
+      "get k",
+      "set k v2 IFEQ v1",
+      "get k"
+    ],
+    "result": [
+      "OK",
+      null,
+      "v1",
+      "OK",
+      "v2"
+    ],
+    "since": "8.4.0",
+    "valkey_since": "8.1.0"
+  },
+  {
+    "name": "set with IFNE condition",
+    "category": "string",
+    "command": [
+      "set k v1",
+      "set k v2 IFNE v1",
+      "get k",
+      "set k v2 IFNE other",
+      "get k"
+    ],
+    "result": [
+      "OK",
+      null,
+      "v1",
+      "OK",
+      "v2"
+    ],
+    "since": "8.4.0",
+    "valkey_since": "9.2.0"
+  },
+  {
+    "name": "set with IFDNE condition",
+    "category": "string",
+    "command": [
+      "set k v1",
+      "set k v2 IFDNE 0000000000000000",
+      "get k"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      "v2"
+    ],
+    "since": "8.4.0",
+    "spec": "redis"
+  },
+  {
+    "name": "msetex basic with EX",
+    "category": "string",
+    "command": [
+      "msetex 2 k1 v1 k2 v2 EX 60",
+      "mget k1 k2",
+      "ttl k1",
+      "ttl k2"
+    ],
+    "result": [
+      1,
+      [
+        "v1",
+        "v2"
+      ],
+      {
+        "$range": [
+          1,
+          60
+        ]
+      },
+      {
+        "$range": [
+          1,
+          60
+        ]
+      }
+    ],
+    "since": "8.4.0",
+    "valkey_since": "9.1.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "msetex basic with EX",
+    "category": "string",
+    "command": [
+      "msetex 2 {m}k1 v1 {m}k2 v2 EX 60",
+      "mget {m}k1 {m}k2",
+      "ttl {m}k1",
+      "ttl {m}k2"
+    ],
+    "result": [
+      1,
+      [
+        "v1",
+        "v2"
+      ],
+      {
+        "$range": [
+          1,
+          60
+        ]
+      },
+      {
+        "$range": [
+          1,
+          60
+        ]
+      }
+    ],
+    "since": "8.4.0",
+    "valkey_since": "9.1.0",
+    "tags": "cluster"
+  },
+  {
+    "name": "msetex with NX and XX",
+    "category": "string",
+    "command": [
+      "msetex 2 k1 v1 k2 v2 XX EX 60",
+      "msetex 2 k1 v1 k2 v2 NX EX 60",
+      "msetex 2 k1 n1 k3 n3 NX EX 60",
+      "msetex 2 k1 u1 k2 u2 XX PX 60000",
+      "mget k1 k2 k3"
+    ],
+    "result": [
+      0,
+      1,
+      0,
+      1,
+      [
+        "u1",
+        "u2",
+        null
+      ]
+    ],
+    "since": "8.4.0",
+    "valkey_since": "9.1.0",
+    "tags": "standalone"
+  },
+  {
+    "name": "msetex with NX and XX",
+    "category": "string",
+    "command": [
+      "msetex 2 {m}k1 v1 {m}k2 v2 XX EX 60",
+      "msetex 2 {m}k1 v1 {m}k2 v2 NX EX 60",
+      "msetex 2 {m}k1 n1 {m}k3 n3 NX EX 60",
+      "msetex 2 {m}k1 u1 {m}k2 u2 XX PX 60000",
+      "mget {m}k1 {m}k2 {m}k3"
+    ],
+    "result": [
+      0,
+      1,
+      0,
+      1,
+      [
+        "u1",
+        "u2",
+        null
+      ]
+    ],
+    "since": "8.4.0",
+    "valkey_since": "9.1.0",
+    "tags": "cluster"
+  },
+  {
+    "name": "xreadgroup with CLAIM option",
+    "category": "stream",
+    "command": [
+      "xadd mystream 1-0 f v1",
+      "xgroup create mystream g1 0",
+      "xreadgroup GROUP g1 c1 STREAMS mystream >",
+      "xreadgroup GROUP g1 c2 CLAIM 0 STREAMS mystream >"
+    ],
+    "result": [
+      "1-0",
+      "OK",
+      {
+        "$len": 1
+      },
+      {
+        "$len": 1
+      }
+    ],
+    "since": "8.4.0",
+    "spec": "redis"
+  },
+  {
+    "name": "xadd with IDMP idempotency",
+    "category": "stream",
+    "command": [
+      "xadd mystream IDMP prod1 iid1 * f v1",
+      "xadd mystream IDMP prod1 iid1 * f v1",
+      "xlen mystream"
+    ],
+    "result": [
+      {
+        "$regex": "^[0-9]+-[0-9]+$"
+      },
+      {
+        "$regex": "^[0-9]+-[0-9]+$"
+      },
+      1
+    ],
+    "since": "8.6.0",
+    "spec": "redis"
+  },
+  {
+    "name": "xadd with IDMPAUTO idempotency",
+    "category": "stream",
+    "command": [
+      "xadd mystream IDMPAUTO prod1 * f v1",
+      "xadd mystream IDMPAUTO prod1 * f v1",
+      "xlen mystream"
+    ],
+    "result": [
+      {
+        "$regex": "^[0-9]+-[0-9]+$"
+      },
+      {
+        "$regex": "^[0-9]+-[0-9]+$"
+      },
+      1
+    ],
+    "since": "8.6.0",
+    "spec": "redis"
+  },
+  {
+    "name": "xcfgset command",
+    "category": "stream",
+    "command": [
+      "xadd mystream 1-0 f v1",
+      "xcfgset mystream IDMP-DURATION 120 IDMP-MAXSIZE 100"
+    ],
+    "result": [
+      "1-0",
+      "OK"
+    ],
+    "since": "8.6.0",
+    "spec": "redis"
+  },
+  {
+    "name": "hotkeys start get stop reset",
+    "category": "server",
+    "command": [
+      "hotkeys start metrics 1 cpu",
+      "set hotkey1 val1",
+      "get hotkey1",
+      "hotkeys get",
+      "hotkeys stop",
+      "hotkeys reset"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      "val1",
+      {
+        "$type": "list"
+      },
+      "OK",
+      "OK"
+    ],
+    "since": "8.6.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "increx basic with EX and BYINT",
+    "category": "string",
+    "command": [
+      "increx mycnt BYINT 5 EX 60",
+      "increx mycnt BYINT 3 EX 60",
+      "ttl mycnt"
+    ],
+    "result": [
+      [
+        5,
+        5
+      ],
+      [
+        8,
+        3
+      ],
+      {
+        "$range": [
+          1,
+          60
+        ]
+      }
+    ],
+    "since": "8.8.0",
+    "valkey_since": "9.2.0"
+  },
+  {
+    "name": "increx with LBOUND UBOUND and SATURATE",
+    "category": "string",
+    "command": [
+      "increx mycnt BYINT 5 UBOUND 10",
+      "increx mycnt BYINT 8 UBOUND 10",
+      "increx mycnt BYINT 8 UBOUND 10 SATURATE"
+    ],
+    "result": [
+      [
+        5,
+        5
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        10,
+        5
+      ]
+    ],
+    "since": "8.8.0",
+    "valkey_since": "9.2.0"
+  },
+  {
+    "name": "zinter with AGGREGATE COUNT",
+    "category": "sorted_set",
+    "command": [
+      "zadd z1 1 a 2 b",
+      "zadd z2 10 a 20 c",
+      "zinter 2 z1 z2 AGGREGATE COUNT WITHSCORES"
+    ],
+    "result": [
+      2,
+      2,
+      [
+        "a",
+        "2"
+      ]
+    ],
+    "since": "8.8.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "zunion with AGGREGATE COUNT",
+    "category": "sorted_set",
+    "command": [
+      "zadd z1 1 a 2 b",
+      "zadd z2 10 a 20 c",
+      "zunion 2 z1 z2 AGGREGATE COUNT WITHSCORES"
+    ],
+    "result": [
+      2,
+      2,
+      [
+        "b",
+        "1",
+        "c",
+        "1",
+        "a",
+        "2"
+      ]
+    ],
+    "since": "8.8.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "arset arget arlen arcount commands",
+    "category": "array",
+    "command": [
+      "arset myarr 0 alpha beta",
+      "arget myarr 0",
+      "arget myarr 1",
+      "arlen myarr",
+      "arcount myarr"
+    ],
+    "result": [
+      2,
+      "alpha",
+      "beta",
+      2,
+      2
+    ],
+    "since": "8.8.0",
+    "spec": "redis"
+  },
+  {
+    "name": "armset armget argetrange ardel commands",
+    "category": "array",
+    "command": [
+      "armset myarr 0 a 2 c 4 e",
+      "armget myarr 0 1 2",
+      "argetrange myarr 0 4",
+      "ardel myarr 2",
+      "arcount myarr"
+    ],
+    "result": [
+      3,
+      [
+        "a",
+        null,
+        "c"
+      ],
+      [
+        "a",
+        null,
+        "c",
+        null,
+        "e"
+      ],
+      1,
+      2
+    ],
+    "since": "8.8.0",
+    "spec": "redis"
+  },
+  {
+    "name": "arinsert and arring commands",
+    "category": "array",
+    "command": [
+      "arinsert myarr x y",
+      "arget myarr 0",
+      "arget myarr 1",
+      "arring myring 2 r1 r2 r3",
+      "arcount myring"
+    ],
+    "result": [
+      2,
+      "x",
+      "y",
+      3,
+      2
+    ],
+    "since": "8.8.0",
+    "spec": "redis"
+  },
+  {
+    "name": "sunioncard command",
+    "category": "set",
+    "command": [
+      "sadd s1 a b c",
+      "sadd s2 b c d",
+      "sunioncard 2 s1 s2",
+      "sunioncard 2 s1 s2 LIMIT 2"
+    ],
+    "result": [
+      3,
+      3,
+      4,
+      2
+    ],
+    "since": "8.10.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "sunioncard command",
+    "category": "set",
+    "command": [
+      "sadd {s}1 a b c",
+      "sadd {s}2 b c d",
+      "sunioncard 2 {s}1 {s}2",
+      "sunioncard 2 {s}1 {s}2 LIMIT 2"
+    ],
+    "result": [
+      3,
+      3,
+      4,
+      2
+    ],
+    "since": "8.10.0",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "sdiffcard command",
+    "category": "set",
+    "command": [
+      "sadd s1 a b c d",
+      "sadd s2 b d",
+      "sdiffcard 2 s1 s2",
+      "sdiffcard 2 s1 s2 LIMIT 1"
+    ],
+    "result": [
+      4,
+      2,
+      2,
+      1
+    ],
+    "since": "8.10.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "sdiffcard command",
+    "category": "set",
+    "command": [
+      "sadd {s}1 a b c d",
+      "sadd {s}2 b d",
+      "sdiffcard 2 {s}1 {s}2",
+      "sdiffcard 2 {s}1 {s}2 LIMIT 1"
+    ],
+    "result": [
+      4,
+      2,
+      2,
+      1
+    ],
+    "since": "8.10.0",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "lmovem command",
+    "category": "list",
+    "command": [
+      "rpush src a b c d",
+      "lmovem src dst LEFT RIGHT COUNT 2",
+      "lrange src 0 -1",
+      "lrange dst 0 -1"
+    ],
+    "result": [
+      4,
+      [
+        "a",
+        "b"
+      ],
+      [
+        "c",
+        "d"
+      ],
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "since": "8.10.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "lmovem command",
+    "category": "list",
+    "command": [
+      "rpush {l}src a b c d",
+      "lmovem {l}src {l}dst LEFT RIGHT COUNT 2",
+      "lrange {l}src 0 -1",
+      "lrange {l}dst 0 -1"
+    ],
+    "result": [
+      4,
+      [
+        "a",
+        "b"
+      ],
+      [
+        "c",
+        "d"
+      ],
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "since": "8.10.0",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "blmovem command",
+    "category": "list",
+    "command": [
+      "rpush src a b c",
+      "blmovem src dst LEFT RIGHT 1 COUNT 2",
+      "lrange dst 0 -1"
+    ],
+    "result": [
+      3,
+      [
+        "a",
+        "b"
+      ],
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "since": "8.10.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "sexpire and sttl commands",
+    "category": "set",
+    "command": [
+      "sadd myset m1 m2",
+      "sexpire myset 60 MEMBERS 3 m1 m2 missing",
+      "sttl myset MEMBERS 3 m1 m2 missing"
+    ],
+    "result": [
+      2,
+      [
+        1,
+        1,
+        -2
+      ],
+      [
+        {
+          "$range": [
+            1,
+            60
+          ]
+        },
+        {
+          "$range": [
+            1,
+            60
+          ]
+        },
+        -2
+      ]
+    ],
+    "since": "8.12.0",
+    "spec": "redis"
+  },
+  {
+    "name": "spexpire spttl and spersist commands",
+    "category": "set",
+    "command": [
+      "sadd myset m1 m2",
+      "spexpire myset 60000 MEMBERS 1 m1",
+      "spttl myset MEMBERS 2 m1 m2",
+      "spersist myset MEMBERS 3 m1 m2 missing",
+      "sttl myset MEMBERS 1 m1"
+    ],
+    "result": [
+      2,
+      [
+        1
+      ],
+      [
+        {
+          "$range": [
+            1,
+            60000
+          ]
+        },
+        -1
+      ],
+      [
+        1,
+        -1,
+        -2
+      ],
+      [
+        -1
+      ]
+    ],
+    "since": "8.12.0",
+    "spec": "redis"
+  },
+  {
+    "name": "sexpireat and sexpiretime commands",
+    "category": "set",
+    "command": [
+      "sadd myset m1 m2",
+      "sexpireat myset 33197904000 MEMBERS 1 m1",
+      "sexpiretime myset MEMBERS 3 m1 m2 missing"
+    ],
+    "result": [
+      2,
+      [
+        1
+      ],
+      [
+        33197904000,
+        -1,
+        -2
+      ]
+    ],
+    "since": "8.12.0",
+    "spec": "redis"
+  },
+  {
+    "name": "zmove command",
+    "category": "sorted_set",
+    "command": [
+      "zadd zsrc 1 a 2 b 3 c",
+      "zmove zsrc zdst MIN COUNT 2",
+      "zrange zsrc 0 -1",
+      "zrange zdst 0 -1"
+    ],
+    "result": [
+      3,
+      [
+        [
+          "a",
+          "1"
+        ],
+        [
+          "b",
+          "2"
+        ]
+      ],
+      [
+        "c"
+      ],
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "since": "8.12.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "zmove command",
+    "category": "sorted_set",
+    "command": [
+      "zadd {z}src 1 a 2 b 3 c",
+      "zmove {z}src {z}dst MIN COUNT 2",
+      "zrange {z}src 0 -1",
+      "zrange {z}dst 0 -1"
+    ],
+    "result": [
+      3,
+      [
+        [
+          "a",
+          "1"
+        ],
+        [
+          "b",
+          "2"
+        ]
+      ],
+      [
+        "c"
+      ],
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "since": "8.12.0",
+    "spec": "redis",
+    "tags": "cluster"
+  },
+  {
+    "name": "zmovemember command",
+    "category": "sorted_set",
+    "command": [
+      "zadd zsrc 1 a 2 b 3 c",
+      "zmovemember zsrc zdst MEMBERS 2 a c",
+      "zrange zsrc 0 -1",
+      "zrange zdst 0 -1"
+    ],
+    "result": [
+      3,
+      [
+        [
+          "a",
+          "1"
+        ],
+        [
+          "c",
+          "3"
+        ]
+      ],
+      [
+        "b"
+      ],
+      [
+        "a",
+        "c"
+      ]
+    ],
+    "since": "8.12.0",
+    "spec": "redis",
+    "tags": "standalone"
+  },
+  {
+    "name": "bitrangeintarray command",
+    "category": "bitmap",
+    "command": [
+      "setbit bm 1 1",
+      "setbit bm 5 1",
+      "setbit bm 9 1",
+      "bitrangeintarray bm 0 15 BIT"
+    ],
+    "result": [
+      0,
+      0,
+      0,
+      [
+        1,
+        5,
+        9
+      ]
+    ],
+    "since": "8.12.0",
+    "spec": "redis"
+  },
+  {
+    "name": "client capa command",
+    "category": "connection",
+    "command": [
+      "client capa redirect"
+    ],
+    "result": [
+      "OK"
+    ],
+    "since": "8.0.0",
+    "valkey_since": "8.0.0",
+    "spec": "valkey",
+    "tags": "standalone"
+  },
+  {
+    "name": "script show command",
+    "category": "scripting",
+    "command": [
+      "script load \"return 42\"",
+      "script show 1fa00e76656cc152ad327c13fe365858fd7be306"
+    ],
+    "result": [
+      "1fa00e76656cc152ad327c13fe365858fd7be306",
+      "return 42"
+    ],
+    "since": "8.0.0",
+    "valkey_since": "8.0.0",
+    "spec": "valkey",
+    "tags": "standalone"
+  },
+  {
+    "name": "bitcount with optional end",
+    "category": "bitmap",
+    "command": [
+      "set mykey foobar",
+      "bitcount mykey 0"
+    ],
+    "result": [
+      "OK",
+      26
+    ],
+    "since": "8.0.0",
+    "valkey_since": "8.0.0",
+    "spec": "valkey"
+  },
+  {
+    "name": "zscan with NOSCORES option",
+    "category": "sorted_set",
+    "command": [
+      "zadd myzset 1 one 2 two",
+      "zscan myzset 0 NOSCORES"
+    ],
+    "result": [
+      2,
+      [
+        "0",
+        {
+          "$set": [
+            "one",
+            "two"
+          ]
+        }
+      ]
+    ],
+    "since": "8.0.0",
+    "valkey_since": "8.0.0",
+    "spec": "valkey"
+  },
+  {
+    "name": "commandlog len and reset",
+    "category": "server",
+    "command": [
+      "commandlog reset slow",
+      "commandlog len slow"
+    ],
+    "result": [
+      "OK",
+      0
+    ],
+    "since": "8.1.0",
+    "valkey_since": "8.1.0",
+    "spec": "valkey",
+    "tags": "standalone"
+  },
+  {
+    "name": "delifeq command",
+    "category": "string",
+    "command": [
+      "set k hello",
+      "delifeq k world",
+      "delifeq k hello",
+      "get k"
+    ],
+    "result": [
+      "OK",
+      0,
+      1,
+      null
+    ],
+    "since": "9.0.0",
+    "valkey_since": "9.0.0",
+    "spec": "valkey"
+  },
+  {
+    "name": "geosearch with BYPOLYGON",
+    "category": "geo",
+    "command": [
+      "geoadd Sicily 13.361389 38.115556 Palermo 15.087269 37.502669 Catania",
+      "geosearch Sicily BYPOLYGON 5 13 38 14 38 14 39 13 39 13 38"
+    ],
+    "result": [
+      2,
+      [
+        "Palermo"
+      ]
+    ],
+    "since": "9.0.0",
+    "valkey_since": "9.0.0",
+    "spec": "valkey"
+  },
+  {
+    "name": "clusterscan command",
+    "category": "cluster",
+    "command": [
+      "set csk1 v1",
+      "clusterscan 0"
+    ],
+    "result": [
+      "OK",
+      {
+        "$len": 2
+      }
+    ],
+    "since": "9.1.0",
+    "valkey_since": "9.1.0",
+    "spec": "valkey",
+    "tags": "cluster"
+  },
+  {
+    "name": "move with REPLACE option",
+    "category": "generic",
+    "command": [
+      "select 1",
+      "set mk oldval",
+      "select 0",
+      "set mk newval",
+      "move mk 1 REPLACE",
+      "select 1",
+      "get mk",
+      "select 0"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      "OK",
+      "OK",
+      1,
+      "OK",
+      "newval",
+      "OK"
+    ],
+    "since": "9.2.0",
+    "valkey_since": "9.2.0",
+    "spec": "valkey",
+    "tags": "standalone"
+  },
+  {
+    "name": "sismember with XX option",
+    "category": "set",
+    "command": [
+      "sismember missing_set a XX",
+      "sadd myset a",
+      "sismember myset a XX",
+      "sismember myset b XX"
+    ],
+    "result": [
+      -1,
+      1,
+      1,
+      0
+    ],
+    "since": "9.2.0",
+    "valkey_since": "9.2.0",
+    "spec": "valkey"
+  },
+  {
+    "name": "zrange with XX option",
+    "category": "sorted_set",
+    "command": [
+      "zrange missing_zset 0 -1 XX",
+      "zadd myzset 1 a 2 b",
+      "zrange myzset 0 -1 XX"
+    ],
+    "result": [
+      null,
+      2,
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "since": "9.2.0",
+    "valkey_since": "9.2.0",
+    "spec": "valkey"
+  },
+  {
+    "name": "phset phget phgetall commands",
+    "category": "pathhash",
+    "command": [
+      "phset myph /users/1 FIELDS 2 name alice role admin",
+      "phget myph /users/1 name role",
+      "phgetall myph /users/1"
+    ],
+    "result": [
+      "OK",
+      [
+        "alice",
+        "admin"
+      ],
+      {
+        "$kv": {
+          "name": "alice",
+          "role": "admin"
+        }
+      }
+    ],
+    "since": "9.2.0",
+    "valkey_since": "9.2.0",
+    "spec": "valkey"
+  },
+  {
+    "name": "phpathexists phpathcount phprefixes phdel phpathdel",
+    "category": "pathhash",
+    "command": [
+      "phset myph /a FIELDS 1 k 1",
+      "phset myph /a/b FIELDS 1 k 2",
+      "phpathexists myph /a/b",
+      "phpathcount myph",
+      "phprefixes myph /a/b/c",
+      "phpathdel myph /a WITHSUBPATHS",
+      "exists myph"
+    ],
+    "result": [
+      "OK",
+      "OK",
+      1,
+      2,
+      [
+        "/a/b",
+        "/a"
+      ],
+      2,
+      0
+    ],
+    "since": "9.2.0",
+    "valkey_since": "9.2.0",
+    "spec": "valkey"
+  },
+  {
+    "name": "acl setrole getrole roles delrole",
+    "category": "server",
+    "command": [
+      "acl setrole test_compat_role +get +set",
+      "acl roles",
+      "acl getrole test_compat_role",
+      "acl delrole test_compat_role"
+    ],
+    "result": [
+      "OK",
+      {
+        "$contains": "test_compat_role"
+      },
+      {
+        "$type": "list"
+      },
+      1
+    ],
+    "since": "9.2.0",
+    "valkey_since": "9.2.0",
+    "spec": "valkey",
+    "tags": "standalone"
   }
 ]

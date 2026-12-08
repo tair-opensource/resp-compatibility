@@ -1,117 +1,121 @@
 # resp-compatibility
 
-[![4.0](https://github.com/tair-opensource/resp-compatibility/actions/workflows/4.0.yaml/badge.svg)](https://github.com/tair-opensource/resp-compatibility/actions/workflows/4.0.yaml) [![5.0](https://github.com/tair-opensource/resp-compatibility/actions/workflows/5.0.yaml/badge.svg)](https://github.com/tair-opensource/resp-compatibility/actions/workflows/5.0.yaml) [![6.0](https://github.com/tair-opensource/resp-compatibility/actions/workflows/6.0.yaml/badge.svg)](https://github.com/tair-opensource/resp-compatibility/actions/workflows/6.0.yaml) [![6.2](https://github.com/tair-opensource/resp-compatibility/actions/workflows/6.2.yaml/badge.svg)](https://github.com/tair-opensource/resp-compatibility/actions/workflows/6.2.yaml) [![7.0](https://github.com/tair-opensource/resp-compatibility/actions/workflows/7.0.yaml/badge.svg)](https://github.com/tair-opensource/resp-compatibility/actions/workflows/7.0.yaml) [![7.2](https://github.com/tair-opensource/resp-compatibility/actions/workflows/7.2.yaml/badge.svg)](https://github.com/tair-opensource/resp-compatibility/actions/workflows/7.2.yaml) [![unstable](https://github.com/tair-opensource/resp-compatibility/actions/workflows/unstable.yaml/badge.svg)](https://github.com/tair-opensource/resp-compatibility/actions/workflows/unstable.yaml)
+[![CI — Redis & Valkey Compatibility Suite](https://github.com/tair-opensource/resp-compatibility/actions/workflows/ci.yaml/badge.svg)](https://github.com/tair-opensource/resp-compatibility/actions/workflows/ci.yaml)
+[![Daily Compatibility Report](https://github.com/tair-opensource/resp-compatibility/actions/workflows/daily-report.yaml/badge.svg)](https://github.com/tair-opensource/resp-compatibility/actions/workflows/daily-report.yaml)
+[![Live Report](https://img.shields.io/badge/Live%20Report-GitHub%20Pages-38bdf8?logo=github)](https://tair-opensource.github.io/resp-compatibility/)
 
- resp-compatibility is used to test whether your redis-like database is compatible with Redis versions (such as
-6.0, 7.0, etc.)  [中文文档](README-CN.md)
+[中文文档](README-CN.md) | [Live Compatibility Matrix](https://tair-opensource.github.io/resp-compatibility/) | [Supported Commands (`cts_refer.md`)](cts_refer.md) | [Upgrade Compatibility Guide](compatibility_report_en_US.md)
 
-# Install
+**resp-compatibility** is an automated RESP2 & RESP3 compatibility test suite (CTS) and daily benchmark platform for Redis-compatible and Valkey-compatible databases — covering both **open-source engines** and **managed cloud services**.
 
-requires `Python 3.7` or later.
+## Highlights
 
-```
-pip3 install -r requirements.txt
-```
+- **Aligned to Latest Redis & Valkey**: 512+ active test cases spanning **Redis 1.0 – 8.12** (`HEXPIRE`, `HSETEX`/`HGETEX`/`HGETDEL`, `BITOP DIFF/ANDOR/ONE`, `XDELEX`/`XACKDEL`, `DIGEST`, `DELEX`, `SET IFEQ/IFNE/IFDEQ/IFDNE`, `MSETEX`, `XADD IDMP/IDMPAUTO`, `HOTKEYS`, `INCREX`, `AR*` Arrays, `SUNIONCARD`/`SDIFFCARD`, `LMOVEM`/`BLMOVEM`, `SEXPIRE`/`STTL`/`SPERSIST`, `ZMOVE`/`ZMOVEMEMBER`, `BITRANGEINTARRAY`) and **Valkey 7.2 – 9.2** (`CLIENT CAPA`, `SCRIPT SHOW`, `ZSCAN NOSCORES`, `COMMANDLOG`, `DELIFEQ`, `GEOSEARCH BYPOLYGON`, `CLUSTERSCAN`, `MOVE REPLACE`, `SISMEMBER XX`, `ZRANGE XX`, `PH*` PathHash, `ACL SETROLE`), plus **RESP3** protocol checks.
+- **Single-Pass Fast Execution Engine**: Runs every test case once per database and calculates cumulative pass rates across all Redis versions, Valkey versions, and 19 command categories in milliseconds — with automatic server version detection (`INFO server`).
+- **Automated Daily Report (02:00 CST / 18:00 UTC)**:
+  - **Open-Source Engines** (Redis, Valkey, Dragonfly, Microsoft Garnet, Apache Kvrocks, KeyDB, Pika, Redict, Redis Cluster, Valkey Cluster) run **directly on GitHub Actions CI runners** via Docker.
+  - **Cloud-Managed Services** (Alibaba Cloud Redis/Tair, AWS ElastiCache Valkey/Redis, Azure Cache for Redis, Google Cloud Memorystore, plus Terraform modules for Tencent Cloud & Huawei Cloud) are provisioned on-demand via Terraform using GitHub Secrets with guaranteed `if: always()` teardown.
+- **Interactive Dashboard**: Published automatically to **[https://tair-opensource.github.io/resp-compatibility/](https://tair-opensource.github.io/resp-compatibility/)** with Redis/Valkey spec switcher, category heatmaps, side-by-side product diff comparator, case-level diagnostics, daily trend charts, JSON API (`data.json`), and Shields.io endpoint badges (`badges/<Product>.json`).
 
-# Testable Commands
+## Quick Start
 
-Refer to [this table](cts_refer.md) for the commands that CTS can test and their corresponding version information.
+Requires **Python 3.9+**.
 
-# How to use
-
-```
-optional arguments:
-  -h, --help            show this help message and exit
-  --host HOST           the redis host
-  --port PORT           the redis port
-  --password PASSWORD   the redis password
-  --testfile TESTFILE   the redis compatibility test cases
-  --specific-version {1.0.0,2.8.0,3.2.0,4.0.0,5.0.0,6.0.0,6.2.0,7.0.0,7.2.0}
-                        the redis version
-  --show-failed         show details of failed tests
-  --cluster             server is a node of the Redis cluster
-  --ssl                 open ssl connection
-  --genhtml             generate test report in html format
-```
-e.g. Test whether host:port is compatible with redis 6.2.0 and display failure case: 
-```
-$ python3  resp_compatibility.py -h host -p port --testfile cts.json --specific-version 6.2.0 --show-failed
-Connecting to 127.0.0.1:6379 use standalone client
-test: del command passed
-test: unlink command passed
-...
-test: xtrim command with MINID/LIMIT passed
--------- The result of tests --------
-Summary: version: 6.2.0, total tests: 285, passed: 285, rate: 100.00%
-```
-More examples are shown `python3  resp_compatibility.py -h`.
-
-## cluster
-Redis has two modes from the API level, namely `Standalone` (Sentinel has no API restrictions like Standalone) and `Cluster`, where the command support of Standalone does not require Cross slot, but Cluster restricts multi-key commands to be executed in the same slot (e.g. mset/mget ), therefore, we support `--cluster` to test the compatibility of cluster mode, you can test your Redis Cluster cluster compatibility as follows:
-```
-$ python3.9  resp_compatibility.py --testfile cts.json --host 127.0.0.1 --port 30001 --cluster --specific-version 6.2.0
-connecting to 127.0.0.1:30001 use cluster client
-test: del command passed
-test: unlink command passed
-...
-test: xtrim command with MINID/LIMIT passed
--------- The result of tests --------
-Summary: version: 6.2.0, total tests: 260, passed: 260, rate: 100.00%
+```bash
+pip install -r requirements.txt
 ```
 
-## genhtml
-You can use `--genhtml` to generate a test report similar to the html of this [website](https://tair-opensource.github.io/resp-compatibility/). It should be noted that this option will read the configuration in [config.yaml](config.yaml) for testing. Special attention needs to be paid, at this time the `specific-version` specified in your command line will be overwritten by the one in the configuration file.
+### Run against a Standalone Server
+
+```bash
+# Test Redis 8.12 compatibility
+python3 resp_compatibility.py --host 127.0.0.1 --port 6379 \
+  --testfile cts.json --spec redis --specific-version 8.12.0 --show-failed
+
+# Test Valkey 9.2 compatibility
+python3 resp_compatibility.py --host 127.0.0.1 --port 6379 \
+  --testfile cts.json --spec valkey --specific-version 9.2.0 --show-failed
 ```
-$ python3.9  resp_compatibility.py --testfile cts.json --genhtml --show-failed
-directory html already exists, will be deleted and renewed.
-start test Redis for version 4.0.0
-connecting to 127.0.0.1:6379 using standalone client
-start test Redis for version 5.0.0
-connecting to 127.0.0.1:6379 using standalone client
-start test Redis for version 6.0.0
-connecting to 127.0.0.1:6379 using standalone client
-start test Redis for version 7.0.0
-connecting to 127.0.0.1:6379 using standalone client
-...
-Visit http://localhost:8000 for the report.
+
+### Run against a Cluster
+
+```bash
+# Direct Redis/Valkey Cluster (uses RedisCluster client)
+python3 resp_compatibility.py --host 127.0.0.1 --port 30001 --cluster \
+  --testfile cts.json --spec redis --specific-version 8.12.0 --show-failed
+
+# Cloud Proxy-Mode Cluster (single proxy endpoint with cluster hash-tag rules)
+python3 resp_compatibility.py --host my-cluster.example.com --port 6379 --password secret \
+  --cluster-proxy --testfile cts.json --spec all --output-json results/my-cluster.json
 ```
-Then, a Http Server will be started on http://localhost:8000 by default, and you can access it to get reports.
 
-## More uses
+### Generate the Interactive HTML Dashboard Locally
 
-### Verify before migrating your database
-When you need to migrate the business system from A database to B, in order to prevent the incompatibility of B, you can write your own `cts.json` (compatibility-test-suite) to verify the compatibility of B database system, the format example is as follows :
+```bash
+# Option 1: Test all databases configured in config.yaml and start a local preview server
+python3 resp_compatibility.py --testfile cts.json --genhtml --webserver
+
+# Option 2: Aggregate JSON result files from multiple runs into a static site
+python3 resp_compatibility.py --report-from-dir results/ --output-dir html/ --webserver
 ```
-[
-   {
-     "name": "del command",
-     "command": [
-       "set k v",
-       "del k"
-     ],
-     "result": [
-       "OK",
-       1
-     ],
-     "since": "1.0.0"
-   }
-]
+
+## Cloud Provider GitHub Secrets
+
+Cloud jobs in [`.github/workflows/daily-report.yaml`](.github/workflows/daily-report.yaml) automatically activate when their secrets are configured and cleanly skip when unset (never blocking open-source or other cloud reports). See [`terraform/README.md`](terraform/README.md) for details.
+
+| Cloud Provider | Required GitHub Secrets | Optional Secrets | Mode |
+|---|---|---|---|
+| **Alibaba Cloud** (Tair & Redis) | `ALI_ACCESS_KEY`, `ALI_SECRET_KEY` | `ALI_REGION` (`cn-hongkong`), `ALI_ZONE` (`cn-hongkong-b`) | Direct Public Endpoint (no ECS) |
+| **AWS** (ElastiCache Valkey & Redis) | `AWS_ACCESS_KEY` (or `AWS_ACCESS_KEY_ID`), `AWS_SECRET_KEY` (or `AWS_SECRET_ACCESS_KEY`) | `AWS_REGION` (`us-east-1`) | Ephemeral VPC Bastion |
+| **Azure** (Azure Cache for Redis) | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | — | Direct TLS + Firewall (no VM) |
+| **GCP** (Cloud Memorystore) | `GCP_CREDENTIALS_JSON`, `GCP_PROJECT_ID` | — | Ephemeral GCE Bastion |
+
+## CTS Case Format (`cts.json`)
+
+Each entry in `cts.json` is a JSON object:
+
+```json
+{
+  "name": "hexpire basic and missing fields",
+  "category": "hash",
+  "command": [
+    "hset myhash f1 v1 f2 v2",
+    "hexpire myhash 60 fields 3 f1 f2 missing",
+    "httl myhash fields 3 f1 f2 missing"
+  ],
+  "result": [
+    2,
+    [1, 1, -2],
+    [{"$range": [1, 60]}, {"$range": [1, 60]}, -2]
+  ],
+  "since": "7.4.0",
+  "valkey_since": "9.0.0"
+}
 ```
-Overall, it is a JSON array, containing multiple test cases, each of which is a JSON Object, and `command` and `result` are in one-to-one correspondence. In addition to the fields in the example, there are some as follows:
 
-| name           | value                 | meaning                                                                                  |
-|----------------|-----------------------|------------------------------------------------------------------------------------------|
-| tags           | standalone or cluster | This case is only allowed in the mode specified by tags                                  |
-| skipped        | true                  | skip this case                                                                           |
-| command_binary | true                  | Convert the command to binary, such as the command contains non-visible ascii characters |
-| sort_result    | true                  | Sort the returned results                                                                |
+Supported fields & matchers:
 
-### Test with another programming language
-The main work of this project is that we have added more than 7000 lines of tests in `cts.json`, if you want to implement tests in other programming languages (such as Java, Go, Rust, etc.), then you only need to parse `cts.json ` format, and execute the tests sequentially, have fun.
+| Field / Matcher | Meaning |
+|---|---|
+| `tags` | `"standalone"` or `"cluster"` (omit for both) |
+| `spec` | `"both"` (default), `"redis"`, or `"valkey"` |
+| `valkey_since` | Valkey version where the feature landed when different from Redis `since` |
+| `resp3` | `true` to execute on a RESP3 (`protocol=3`) connection |
+| `command_binary` | `true` to decode `\xHH` binary escapes |
+| `sort_result` | `true` to compare nested lists order-independently |
+| `float_result` | `true` to compare numeric strings/floats within tolerance |
+| `$regex`, `$range`, `$type`, `$set`, `$kv`, `$dict`, `$contains`, `$error`, `$any` | Structured reply matchers for dynamic outputs and error semantics |
 
-## Upgrade Compatibility Guide
+## Development & Testing
 
-Planning a major version upgrade? To prevent unexpected issues, please check our **[Compatibility Report](compatibility_report_en_US.md)** for a list of breaking changes and important bug fixes.
+```bash
+# Run unit tests & CTS schema validation
+pytest -v
+
+# Regenerate cts_refer.md after editing cts.json
+python3 scripts/generate_cts_refer.py
+```
 
 ## License
+
 [MIT](LICENSE)

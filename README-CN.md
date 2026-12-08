@@ -1,114 +1,76 @@
-#  resp-compatibility
+# resp-compatibility
 
-` resp-compatibility`是一个用来检测你的`Redis-Like`系统兼容到开源`Redis`哪个版本的工具（6.0还是7.0等）。
+[![CI — Redis & Valkey Compatibility Suite](https://github.com/tair-opensource/resp-compatibility/actions/workflows/ci.yaml/badge.svg)](https://github.com/tair-opensource/resp-compatibility/actions/workflows/ci.yaml)
+[![Daily Compatibility Report](https://github.com/tair-opensource/resp-compatibility/actions/workflows/daily-report.yaml/badge.svg)](https://github.com/tair-opensource/resp-compatibility/actions/workflows/daily-report.yaml)
+[![在线报告](https://img.shields.io/badge/在线兼容性报告-GitHub%20Pages-38bdf8?logo=github)](https://tair-opensource.github.io/resp-compatibility/)
 
-# 安装
+[English](README.md) | [在线兼容性矩阵报告](https://tair-opensource.github.io/resp-compatibility/) | [支持命令列表 (`cts_refer.md`)](cts_refer.md) | [版本升级兼容性报告](compatibility_report_zh_CN.md)
 
-要求`Python 3.7`及以上版本。
-```
-pip3 install -r requirements.txt
-```
+**resp-compatibility** 是一款面向 Redis / Valkey 生态的自动化 RESP2 & RESP3 兼容性测试套件（CTS）与每日自动化评测平台，同时覆盖**开源数据库**与**主流云厂商托管服务**。
 
-# 可测试命令
+## 核心特性
 
-CTS 可以测试的命令及其对应的版本信息可参考[此表](cts_refer.md)
+- **全面对齐最新 Redis & Valkey 版本**：内置 **512+ 精选测试用例**，覆盖 **Redis 1.0 – 8.12**（Hash 字段过期 `HEXPIRE`/`HSETEX`/`HGETEX`/`HGETDEL`、扩展位图 `BITOP DIFF/ANDOR/ONE`、Stream `XDELEX`/`XACKDEL`/`IDMP`/`CLAIM`、`DIGEST`/`DELEX`/`SET IFEQ/IFNE`/`MSETEX`、`HOTKEYS`、`INCREX`、`AR*` 数组类型、`SUNIONCARD`/`SDIFFCARD`、`LMOVEM`/`BLMOVEM`、Set 成员过期 `SEXPIRE`/`STTL`/`SPERSIST`、`ZMOVE`/`ZMOVEMEMBER`、`BITRANGEINTARRAY`）与 **Valkey 7.2 – 9.2**（`CLIENT CAPA`、`SCRIPT SHOW`、`ZSCAN NOSCORES`、`COMMANDLOG`、`DELIFEQ`、`GEOSEARCH BYPOLYGON`、`CLUSTERSCAN`、`MOVE REPLACE`、`SISMEMBER XX`、`ZRANGE XX`、`PH*` PathHash、`ACL SETROLE`），以及 **RESP3** 协议测试。
+- **单趟极速执行引擎**：对每个目标实例仅执行一轮测试即可同时计算出所有 Redis 版本、Valkey 版本及 19 个命令分类的通过率，并通过 `INFO server` 自动探测真实服务端版本。
+- **每日凌晨自动化评测（北京时间 02:00 / UTC 18:00）**：
+  - **开源服务直接在 CI 机器运行**：使用 Docker 直接在 GitHub Actions Runner 启动并测试 Redis、Valkey、Dragonfly、Microsoft Garnet、Apache Kvrocks、KeyDB、Pika、Redict 以及 Redis Cluster / Valkey Cluster（3 节点集群）。
+  - **云厂商通过 AK/SK 按需购买与自动销毁**：从 GitHub Secrets 读取各云厂商凭证（如 `ALI_ACCESS_KEY`、`AWS_ACCESS_KEY` 等），通过模块化 Terraform 按需创建实例、执行测试，并在 `if: always()` 中确保 100% 清理释放，各云厂商互相隔离互不阻塞。
+- **新一代交互式在线看板**：自动发布至 **[https://tair-opensource.github.io/resp-compatibility/](https://tair-opensource.github.io/resp-compatibility/)**，支持 Redis / Valkey 规范切换、按命令分类热力图、双产品 Diff 对比、单用例详情弹窗排查、历史趋势曲线、JSON API（`data.json`）及 Shields.io 徽章（`badges/<Product>.json`）。
 
-# 如何使用
+## 快速开始
 
-一些命令行支持的参数如下所示：
+需要 **Python 3.9+**。
 
-```
-optional arguments:
-  -h, --help            show this help message and exit
-  --host HOST           the redis host
-  --port PORT           the redis port
-  --password PASSWORD   the redis password
-  --testfile TESTFILE   the redis compatibility test cases
-  --specific-version {1.0.0,2.8.0,3.2.0,4.0.0,5.0.0,6.0.0,6.2.0,7.0.0,7.2.0}
-                        the redis version
-  --show-failed         show details of failed tests
-  --cluster             server is a node of the Redis cluster
-  --ssl                 open ssl connection
-  --genhtml             generate test report in html format
-```
-例如，测试 host:port 对应的服务是否兼容 Redis 6.2.0 版本并显示失败的测试。
-```
-$ python3  resp_compatibility.py -h host -p port --testfile cts.json --specific-version 6.2.0 --show-failed
-Connecting to 127.0.0.1:6379 use standalone client
-test: del command passed
-test: unlink command passed
-...
-test: xtrim command with MINID/LIMIT passed
--------- The result of tests --------
-Summary: version: 6.2.0, total tests: 285, passed: 285, rate: 100.00%
-```
-更多的示例请参考 `python3  resp_compatibility.py -h`。
-
-## cluster
-Redis 在 API 层面有两种模式，一个是`Standalone`（Sentinel 模式的 API 兼容性和 Standalone 是一样的），一个是`Cluster`。命令在`Standalone`模式下没有跨 Slot 的限制，但是在集群模式下，要求多 key 的命令（例如 mset/mget命令）必须在同一 Slot 中。因此，我们支持了`--cluster`这个选项来测试系统对于 `Redis Cluster` 模式的兼容性，用法如下：
-```
-$ python3.9  resp_compatibility.py --testfile cts.json --host 127.0.0.1 --port 30001 --cluster --specific-version 6.2.0
-connecting to 127.0.0.1:30001 use cluster client
-test: del command passed
-test: unlink command passed
-...
-test: xtrim command with MINID/LIMIT passed
--------- The result of tests --------
-Summary: version: 6.2.0, total tests: 260, passed: 260, rate: 100.00%
+```bash
+pip install -r requirements.txt
 ```
 
-## genhtml
-您可以使用 `--genhtml` 选项来生成和此[网站](https://tair-opensource.github.io/resp-compatibility/)相同的 html 报告。 请注意，当使用此选项时候，将会读取 [config.yaml](config.yaml) 文件中的配置进行测试，此时命令行中的 `specific-version` 将会被文件中的覆盖。
+### 测试单机实例
+
+```bash
+# 检测 Redis 8.12 兼容性
+python3 resp_compatibility.py --host 127.0.0.1 --port 6379 \
+  --testfile cts.json --spec redis --specific-version 8.12.0 --show-failed
+
+# 检测 Valkey 9.2 兼容性
+python3 resp_compatibility.py --host 127.0.0.1 --port 6379 \
+  --testfile cts.json --spec valkey --specific-version 9.2.0 --show-failed
 ```
-$ python3.9  resp_compatibility.py --testfile cts.json --genhtml --show-failed
-directory html already exists, will be deleted and renewed.
-start test Redis for version 4.0.0
-connecting to 127.0.0.1:6379 using standalone client
-start test Redis for version 5.0.0
-connecting to 127.0.0.1:6379 using standalone client
-start test Redis for version 6.0.0
-connecting to 127.0.0.1:6379 using standalone client
-start test Redis for version 7.0.0
-connecting to 127.0.0.1:6379 using standalone client
-...
-Visit http://localhost:8000 for the report.
+
+### 测试集群实例
+
+```bash
+# 直连集群（Redis Cluster / Valkey Cluster）
+python3 resp_compatibility.py --host 127.0.0.1 --port 30001 --cluster \
+  --testfile cts.json --spec redis --specific-version 8.12.0 --show-failed
+
+# 代理模式云集群（单接入点 + 集群 hash-tag 用例规则，如阿里云 Redis/Tair 代理集群）
+python3 resp_compatibility.py --host my-cluster.redis.rds.aliyuncs.com --port 6379 \
+  --password secret --cluster-proxy --testfile cts.json --spec all \
+  --output-json results/aliyun-cluster.json
 ```
-结束之后，一个 HTTP 服务器将会被启动在 http://localhost:8000 ，您可以访问此网站获得 html 报告。
 
-## 更多用法
+### 本地生成交互式 HTML 报告
 
-### 在迁移您的业务之前验证数据库的支持
-当您需要将业务系统从 A 数据库迁移到 B 时，为了防止 B 的不兼容，您可以编写自己的 `cts.json` (compatibility-test-suite) 来验证 B 数据库系统兼容性，其格式示例如下：
+```bash
+# 根据 config.yaml 测试多实例并启动本地预览服务
+python3 resp_compatibility.py --testfile cts.json --genhtml --webserver
+
+# 从多个 JSON 测试结果汇总生成静态站点
+python3 resp_compatibility.py --report-from-dir results/ --output-dir html/ --webserver
 ```
-[
-  {
-    "name": "del command",
-    "command": [
-      "set k v",
-      "del k"
-    ],
-    "result": [
-      "OK",
-      1
-    ],
-    "since": "1.0.0"
-  }
-]
-```
-整体上是一个 JSON数组，包含多条测试 case，每一个都是 JSON Object，`command`和`result`是一一对应的。除过上述示例中的字段，还有一些字段如下：
 
-| name           | value              | 含义                          |
-|----------------|--------------------|-----------------------------|
-| tags           | standalone,cluster | 只在tags指定的模式下才允许此case        |
-| skipped        | true               | 跳过此case                     |
-| command_binary | true               | 将命令转为二进制，例如命令中包含非可见的ascii字符 |
-| sort_result    | true               | 对返回结果进行排序                   |
+## 云厂商 GitHub Secrets 配置说明
 
-### 使用别的编程语言使用此工具
-本项目的主要工作是我们在 `cts.json`中增加了超过 7000 行测试，如果您希望用别的编程语言（例如 Java, Go, Rust等）实现相同功能的测试工具，那么您只需要解析 `cts.json` 的格式，并且将测试依次执行即可，玩的愉快。
+[`.github/workflows/daily-report.yaml`](.github/workflows/daily-report.yaml) 会自动检测各云厂商 Secret 是否已配置：配置了则自动购买并测试、测试完毕立即销毁；未配置则自动跳过，绝不阻塞开源报告和其他云厂商报告。详见 [`terraform/README.md`](terraform/README.md)。
 
-## 版本升级兼容性指南
-如果您正在计划升级 Redis 版本，我们建议您查阅这份 **[兼容性报告](compatibility_report_zh_CN.md)**。该报告梳理了 Redis 大版本之间的破坏性改动以及一些重要 Bug 的修复情况，旨在帮助您快速评估版本升级的风险，并提前规避已知问题。
+| 云厂商 | 必填 GitHub Secrets | 可选 Secrets | 接入方式 |
+|---|---|---|---|
+| **阿里云** (Tair & Redis) | `ALI_ACCESS_KEY`, `ALI_SECRET_KEY` | `ALI_REGION` (`cn-hongkong`), `ALI_ZONE` (`cn-hongkong-b`) | 公网直连（无需购买 ECS） |
+| **AWS** (ElastiCache Valkey & Redis) | `AWS_ACCESS_KEY`（或 `AWS_ACCESS_KEY_ID`）, `AWS_SECRET_KEY`（或 `AWS_SECRET_ACCESS_KEY`） | `AWS_REGION` (`us-east-1`) | 临时 VPC 跳板机（动态密钥） |
+| **Azure** (Azure Cache for Redis) | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | — | 公网 TLS + 防火墙白名单（无需 VM） |
+| **GCP** (Cloud Memorystore) | `GCP_CREDENTIALS_JSON`, `GCP_PROJECT_ID` | — | 临时 GCE 跳板机 |
 
-## License
+## 开源许可
+
 [MIT](LICENSE)

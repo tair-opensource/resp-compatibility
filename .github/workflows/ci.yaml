@@ -1,0 +1,154 @@
+name: CI — Redis & Valkey Compatibility Suite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-schema:
+    name: Unit Tests & CTS Schema
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest
+      - name: Run unit tests
+        run: pytest -v
+      - name: Validate cts.json and cts_refer.md
+        run: |
+          python3 scripts/generate_cts_refer.py
+          git diff --exit-code cts_refer.md || (echo "cts_refer.md is out of sync with cts.json! Run scripts/generate_cts_refer.py" && exit 1)
+
+  redis-matrix:
+    name: Redis ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["6.2", "7.0", "7.2", "7.4", "8.0", "8.2", "8.4", "8.6", "8.8", "8.10", "8.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Start Redis ${{ matrix.version }} standalone & 3-node cluster
+        run: |
+          IMAGE="redis:${{ matrix.version }}"
+          docker pull "$IMAGE"
+          docker run -d --name redis-standalone -p 6379:6379 "$IMAGE" redis-server --save "" --appendonly no
+
+          for p in 30001 30002 30003; do
+            docker run -d --name "redis-c-${p}" --network host "$IMAGE" \
+              redis-server --port "$p" --cluster-enabled yes --cluster-config-file "nodes-${p}.conf" \
+              --cluster-node-timeout 2000 --save "" --appendonly no --protected-mode no
+          done
+
+          for p in 6379 30001 30002 30003; do
+            for _ in $(seq 1 30); do
+              if python3 -c "import socket; s=socket.create_connection(('127.0.0.1', $p), 1); s.close()" 2>/dev/null; then
+                break
+              fi
+              sleep 1
+            done
+          done
+
+          docker exec redis-c-30001 redis-cli --cluster create \
+            127.0.0.1:30001 127.0.0.1:30002 127.0.0.1:30003 \
+            --cluster-replicas 0 --cluster-yes
+
+          for _ in $(seq 1 30); do
+            if docker exec redis-c-30001 redis-cli -p 30001 cluster info | grep -q "cluster_state:ok"; then
+              break
+            fi
+            sleep 1
+          done
+      - name: Run standalone CTS (Redis ${{ matrix.version }}.0)
+        run: |
+          python3 resp_compatibility.py \
+            --host 127.0.0.1 --port 6379 \
+            --testfile cts.json \
+            --spec redis \
+            --specific-version "${{ matrix.version }}.0" \
+            --show-failed --fail-on-error
+      - name: Run cluster CTS (Redis ${{ matrix.version }}.0)
+        run: |
+          python3 resp_compatibility.py \
+            --host 127.0.0.1 --port 30001 --cluster \
+            --testfile cts.json \
+            --spec redis \
+            --specific-version "${{ matrix.version }}.0" \
+            --show-failed --fail-on-error
+
+  valkey-matrix:
+    name: Valkey ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["7.2", "8.0", "8.1", "9.0", "9.1", "9.2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Start Valkey ${{ matrix.version }} standalone & 3-node cluster
+        run: |
+          IMAGE="valkey/valkey:${{ matrix.version }}"
+          docker pull "$IMAGE"
+          docker run -d --name valkey-standalone -p 6379:6379 "$IMAGE" valkey-server --save "" --appendonly no
+
+          for p in 30001 30002 30003; do
+            docker run -d --name "valkey-c-${p}" --network host "$IMAGE" \
+              valkey-server --port "$p" --cluster-enabled yes --cluster-config-file "nodes-${p}.conf" \
+              --cluster-node-timeout 2000 --save "" --appendonly no --protected-mode no
+          done
+
+          for p in 6379 30001 30002 30003; do
+            for _ in $(seq 1 30); do
+              if python3 -c "import socket; s=socket.create_connection(('127.0.0.1', $p), 1); s.close()" 2>/dev/null; then
+                break
+              fi
+              sleep 1
+            done
+          done
+
+          docker exec valkey-c-30001 valkey-cli --cluster create \
+            127.0.0.1:30001 127.0.0.1:30002 127.0.0.1:30003 \
+            --cluster-replicas 0 --cluster-yes
+
+          for _ in $(seq 1 30); do
+            if docker exec valkey-c-30001 valkey-cli -p 30001 cluster info | grep -q "cluster_state:ok"; then
+              break
+            fi
+            sleep 1
+          done
+      - name: Run standalone CTS (Valkey ${{ matrix.version }}.0)
+        run: |
+          python3 resp_compatibility.py \
+            --host 127.0.0.1 --port 6379 \
+            --testfile cts.json \
+            --spec valkey \
+            --specific-version "${{ matrix.version }}.0" \
+            --show-failed --fail-on-error
+      - name: Run cluster CTS (Valkey ${{ matrix.version }}.0)
+        run: |
+          python3 resp_compatibility.py \
+            --host 127.0.0.1 --port 30001 --cluster \
+            --testfile cts.json \
+            --spec valkey \
+            --specific-version "${{ matrix.version }}.0" \
+            --show-failed --fail-on-error

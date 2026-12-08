@@ -1,0 +1,218 @@
+"""Redis/Valkey connection management, server info auto-detection, and safe cleanup."""
+
+from __future__ import annotations
+
+import time
+from typing import Any, Dict, Optional
+
+import redis
+from redis.cluster import RedisCluster
+
+
+class RespClientManager:
+    """Manages standalone, cluster, and RESP3 connections with retry & server probing."""
+
+    def __init__(
+        self,
+        host: str = "127.0.0.1",
+        port: int = 6379,
+        password: Optional[str] = None,
+        username: Optional[str] = None,
+        ssl: bool = False,
+        cluster: bool = False,
+        cluster_proxy: bool = False,
+        socket_timeout: float = 10.0,
+        socket_connect_timeout: float = 10.0,
+        retries: int = 3,
+    ) -> None:
+        self.host = host
+        self.port = int(port)
+        self.password = password or None
+        self.username = username or None
+        self.ssl = bool(ssl)
+        # cluster=True means cluster test rules apply; cluster_proxy=True connects via single proxy endpoint
+        self.cluster = bool(cluster or cluster_proxy)
+        self.cluster_proxy = bool(cluster_proxy)
+        self.use_cluster_client = bool(cluster and not cluster_proxy)
+        self.socket_timeout = socket_timeout
+        self.socket_connect_timeout = socket_connect_timeout
+        self.retries = retries
+        self.client: Any = None
+        self.resp3_client: Any = None
+
+    def connect(self, protocol: int = 2) -> Any:
+        last_err: Optional[Exception] = None
+        for attempt in range(1, self.retries + 1):
+            try:
+                client = self._build_client(protocol=protocol)
+                if not client.ping():
+                    raise RuntimeError("PING did not return truthy response")
+                if protocol == 2:
+                    self.client = client
+                else:
+                    self.resp3_client = client
+                return client
+            except Exception as exc:
+                last_err = exc
+                if attempt < self.retries:
+                    time.sleep(min(2 * attempt, 5))
+        raise ConnectionError(
+            f"Failed to connect to {self.host}:{self.port} (cluster={self.cluster}, protocol={protocol}): {last_err}"
+        ) from last_err
+
+    def _build_client(self, protocol: int = 2) -> Any:
+        common_kwargs: Dict[str, Any] = {
+            "host": self.host,
+            "port": self.port,
+            "password": self.password,
+            "username": self.username,
+            "ssl": self.ssl,
+            "decode_responses": True,
+            "protocol": protocol,
+            "socket_timeout": self.socket_timeout,
+            "socket_connect_timeout": self.socket_connect_timeout,
+        }
+        if self.ssl:
+            common_kwargs["ssl_cert_reqs"] = None
+
+        if self.use_cluster_client:
+            client = RedisCluster(**common_kwargs)
+            self._clear_cluster_callbacks(client)
+            return client
+        else:
+            client = redis.Redis(**common_kwargs)
+            client.response_callbacks = {}
+            return client
+
+    @staticmethod
+    def _clear_cluster_callbacks(client: RedisCluster) -> None:
+        client.response_callbacks = {}
+        try:
+            for _, nodes in dict(client.nodes_manager.slots_cache).items():
+                for node in nodes:
+                    if getattr(node, "redis_connection", None) is not None:
+                        node.redis_connection.response_callbacks = {}
+        except Exception:
+            pass
+        try:
+            for node in client.get_nodes():
+                if getattr(node, "redis_connection", None) is not None:
+                    node.redis_connection.response_callbacks = {}
+        except Exception:
+            pass
+
+    def get_client(self, protocol: int = 2) -> Any:
+        if protocol == 3:
+            if self.resp3_client is None:
+                return self.connect(protocol=3)
+            return self.resp3_client
+        if self.client is None:
+            return self.connect(protocol=2)
+        return self.client
+
+    def reset_connection(self, protocol: int = 2) -> Any:
+        """Close and recreate connection (needed after QUIT, SUBSCRIBE, RESET, etc.)."""
+        if protocol == 3 and self.resp3_client is not None:
+            try:
+                self.resp3_client.close()
+            except Exception:
+                pass
+            self.resp3_client = None
+        elif protocol == 2 and self.client is not None:
+            try:
+                self.client.close()
+            except Exception:
+                pass
+            self.client = None
+        return self.connect(protocol=protocol)
+
+    def safe_flush(self) -> None:
+        """Clear database state between tests, handling cluster & restricted cloud servers."""
+        client = self.get_client(protocol=2)
+        try:
+            client.flushall()
+            return
+        except Exception:
+            pass
+        try:
+            client.flushdb()
+            return
+        except Exception:
+            pass
+        # Reconnect once if previous command (e.g. QUIT/SUBSCRIBE) left connection closed/subscribed
+        client = self.reset_connection(protocol=2)
+        try:
+            client.flushall()
+        except Exception:
+            try:
+                client.flushdb()
+            except Exception:
+                pass
+
+    def probe_server_info(self) -> Dict[str, Any]:
+        """Auto-detect server engine, version, and deployment mode via INFO server."""
+        info: Dict[str, Any] = {
+            "host": self.host,
+            "port": self.port,
+            "cluster": self.cluster,
+            "ssl": self.ssl,
+            "server_name": None,
+            "detected_version": None,
+            "redis_version": None,
+            "valkey_version": None,
+            "os": None,
+        }
+        try:
+            # Use a fresh temporary client with default callbacks to parse INFO cleanly
+            raw = self.get_client(protocol=2).execute_command("INFO", "server")
+            if isinstance(raw, dict):
+                # Cluster mode may return {node: info_str}
+                raw = next(iter(raw.values()), "")
+            if isinstance(raw, bytes):
+                raw = raw.decode("utf-8", errors="replace")
+            if isinstance(raw, str):
+                kv: Dict[str, str] = {}
+                for line in raw.splitlines():
+                    line = line.strip()
+                    if not line or line.startswith("#") or ":" not in line:
+                        continue
+                    k, v = line.split(":", 1)
+                    kv[k.strip()] = v.strip()
+                info["redis_version"] = kv.get("redis_version")
+                info["valkey_version"] = kv.get("valkey_version")
+                info["server_name"] = kv.get("server_name")
+                info["os"] = kv.get("os")
+                if kv.get("valkey_version"):
+                    info["detected_version"] = kv["valkey_version"]
+                    info["server_name"] = info["server_name"] or "valkey"
+                elif kv.get("dragonfly_version"):
+                    info["detected_version"] = kv["dragonfly_version"]
+                    info["server_name"] = "dragonfly"
+                elif kv.get("garnet_version"):
+                    info["detected_version"] = kv["garnet_version"]
+                    info["server_name"] = "garnet"
+                elif kv.get("kvrocks_version"):
+                    info["detected_version"] = kv["kvrocks_version"]
+                    info["server_name"] = "kvrocks"
+                elif kv.get("pika_version"):
+                    info["detected_version"] = kv["pika_version"]
+                    info["server_name"] = "pika"
+                elif kv.get("keydb_version"):
+                    info["detected_version"] = kv["keydb_version"]
+                    info["server_name"] = "keydb"
+                elif kv.get("redis_version"):
+                    info["detected_version"] = kv["redis_version"]
+                    info["server_name"] = info["server_name"] or "redis"
+        except Exception:
+            pass
+        return info
+
+    def close(self) -> None:
+        for c in (self.client, self.resp3_client):
+            if c is not None:
+                try:
+                    c.close()
+                except Exception:
+                    pass
+        self.client = None
+        self.resp3_client = None

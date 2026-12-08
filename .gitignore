@@ -1,5 +1,16 @@
 .idea
-test.json
+.venv
 venv
 html
+dist
+results
 __pycache__
+*.pyc
+.pytest_cache
+test.json
+*.result
+.DS_Store
+terraform/**/.terraform
+terraform/**/.terraform.lock.hcl
+terraform/**/terraform.tfstate*
+terraform/**/tfplan
