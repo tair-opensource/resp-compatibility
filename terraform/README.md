@@ -7,8 +7,8 @@ Each subdirectory provisions ephemeral, pay-as-you-go managed Redis/Valkey insta
 1. **Zero Cloud Resource Leaks**: Every CI job runs `terraform destroy -auto-approve` in an `if: always()` step (with retry) regardless of whether `apply` or tests succeeded.
 2. **No Hardcoded Stale AMIs or Passwords**: Passwords are generated per-run via `random_password`, and VM images/availability zones are resolved dynamically via provider `data` sources.
 3. **Minimal Cost & Latency**:
-   - **Alibaba Cloud (`terraform/aliyun`)** and **Azure (`terraform/azure`)** allocate temporary public endpoints locked down to the CI runner's single `/32` IPv4 — requiring **no cloud VM / ECS** at all.
-   - **AWS (`terraform/aws`)** and **GCP (`terraform/gcp`)** provision a tiny ephemeral bastion with a freshly generated CI SSH key, run tests directly via `scripts/run_bastion_tests.sh`, collect JSON results immediately, and destroy immediately (no blind `sleep`).
+   - **Azure (`terraform/azure`)** allocates a temporary TLS endpoint locked down to the CI runner's `/32` IPv4 (no VM needed).
+   - **Alibaba Cloud (`terraform/aliyun`)**, **AWS (`terraform/aws`)**, and **GCP (`terraform/gcp`)** dynamically select an in-stock VM image & instance type in the same VPC with a freshly generated ephemeral SSH key (`<1ms` private VPC latency, ~10s CTS run, zero `Zone.NotOnSale`, zero blind `sleep`), and always destroy everything on exit (with an additional orphan sweep script for Alibaba Cloud).
 4. **Extensible Modules**: `terraform/tencent` (TencentDB for Redis) and `terraform/huawei` (Huawei Cloud DCS) are also provided as ready-to-wire Terraform templates.
 
 ## Secret Mapping

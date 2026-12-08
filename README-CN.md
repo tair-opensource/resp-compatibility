@@ -66,7 +66,7 @@ python3 resp_compatibility.py --report-from-dir results/ --output-dir html/ --we
 
 | 云厂商 | 必填 GitHub Secrets | 可选 Secrets | 接入方式 |
 |---|---|---|---|
-| **阿里云** (Tair & Redis) | `ALI_ACCESS_KEY`, `ALI_SECRET_KEY` | `ALI_REGION` (`cn-hongkong`), `ALI_ZONE` (`cn-hongkong-b`) | 公网直连（无需购买 ECS） |
+| **阿里云** (Tair & Redis) | `ALI_ACCESS_KEY`, `ALI_SECRET_KEY` | `ALI_REGION` (`cn-hongkong`), `ALI_ZONE` (`cn-hongkong-b`) | 动态选型 VPC 跳板机（<1ms 内网直测 + 自动清理） |
 | **AWS** (ElastiCache Valkey & Redis) | `AWS_ACCESS_KEY`（或 `AWS_ACCESS_KEY_ID`）, `AWS_SECRET_KEY`（或 `AWS_SECRET_ACCESS_KEY`） | `AWS_REGION` (`us-east-1`) | 临时 VPC 跳板机（动态密钥） |
 | **Azure** (Azure Cache for Redis) | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | — | 公网 TLS + 防火墙白名单（无需 VM） |
 | **GCP** (Cloud Memorystore) | `GCP_CREDENTIALS_JSON`, `GCP_PROJECT_ID` | — | 临时 GCE 跳板机 |

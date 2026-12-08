@@ -65,7 +65,7 @@ Cloud jobs in [`.github/workflows/daily-report.yaml`](.github/workflows/daily-re
 
 | Cloud Provider | Required GitHub Secrets | Optional Secrets | Mode |
 |---|---|---|---|
-| **Alibaba Cloud** (Tair & Redis) | `ALI_ACCESS_KEY`, `ALI_SECRET_KEY` | `ALI_REGION` (`cn-hongkong`), `ALI_ZONE` (`cn-hongkong-b`) | Direct Public Endpoint (no ECS) |
+| **Alibaba Cloud** (Tair & Redis) | `ALI_ACCESS_KEY`, `ALI_SECRET_KEY` | `ALI_REGION` (`cn-hongkong`), `ALI_ZONE` (`cn-hongkong-b`) | Dynamic in-stock VPC Bastion + orphan sweep |
 | **AWS** (ElastiCache Valkey & Redis) | `AWS_ACCESS_KEY` (or `AWS_ACCESS_KEY_ID`), `AWS_SECRET_KEY` (or `AWS_SECRET_ACCESS_KEY`) | `AWS_REGION` (`us-east-1`) | Ephemeral VPC Bastion |
 | **Azure** (Azure Cache for Redis) | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | — | Direct TLS + Firewall (no VM) |
 | **GCP** (Cloud Memorystore) | `GCP_CREDENTIALS_JSON`, `GCP_PROJECT_ID` | — | Ephemeral GCE Bastion |

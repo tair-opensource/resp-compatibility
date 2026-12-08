@@ -31,18 +31,23 @@ variable "region" {
 }
 
 variable "zone_id" {
-  description = "Alibaba Cloud zone ID (leave empty for automatic selection)"
+  description = "Alibaba Cloud zone ID"
   type        = string
   default     = "cn-hongkong-b"
 }
 
 variable "runner_ip" {
-  description = "Public IPv4 of the GitHub Actions runner allowed in KVStore security_ips"
+  description = "Public IPv4 of the GitHub Actions runner allowed to SSH into the ephemeral bastion"
+  type        = string
+}
+
+variable "ssh_public_key" {
+  description = "Ephemeral SSH public key generated in CI"
   type        = string
 }
 
 variable "run_id" {
-  description = "Unique identifier for this CI run to avoid name/domain collisions"
+  description = "Unique identifier for this CI run"
   type        = string
   default     = "daily"
 }
@@ -68,9 +73,27 @@ resource "random_password" "db_password" {
   override_special = "@#%*_+-="
 }
 
+# Dynamically resolve the cheapest in-stock 2C4G PostPaid ECS in the target zone (never hits Zone.NotOnSale)
+data "alicloud_instance_types" "bastion" {
+  availability_zone    = var.zone_id
+  instance_charge_type = "PostPaid"
+  system_disk_category = "cloud_essd"
+  cpu_core_count       = 2
+  memory_size          = 4
+  sorted_by            = "Price"
+}
+
+# Dynamically resolve latest official Ubuntu 24.04 image
+data "alicloud_images" "ubuntu" {
+  owners      = "system"
+  name_regex  = "^ubuntu_24_04_x64_20G_alibase_.*"
+  most_recent = true
+}
+
 locals {
   suffix     = lower(random_string.suffix.result)
   zone_id    = var.zone_id
+  bastion_ip = "172.16.0.10"
   common_tags = {
     managed_by = "resp-compatibility"
     run_id     = var.run_id
@@ -91,6 +114,47 @@ resource "alicloud_vswitch" "this" {
   tags         = local.common_tags
 }
 
+resource "alicloud_security_group" "this" {
+  security_group_name = "resp-compat-sg-${local.suffix}"
+  vpc_id              = alicloud_vpc.this.id
+  description         = "Ephemeral security group for resp-compatibility CI bastion"
+  tags                = local.common_tags
+}
+
+resource "alicloud_security_group_rule" "allow_ssh_runner" {
+  security_group_id = alicloud_security_group.this.id
+  type              = "ingress"
+  ip_protocol       = "tcp"
+  nic_type          = "intranet"
+  policy            = "accept"
+  port_range        = "22/22"
+  priority          = 1
+  cidr_ip           = "${var.runner_ip}/32"
+}
+
+resource "alicloud_ecs_key_pair" "runner" {
+  key_pair_name = "resp-compat-kp-${local.suffix}"
+  public_key    = var.ssh_public_key
+  tags          = local.common_tags
+}
+
+# Ephemeral VPC Bastion (same zone as KVStore => <1ms latency, ~10s total CTS run)
+resource "alicloud_instance" "bastion" {
+  instance_name              = "resp-compat-bastion-${local.suffix}"
+  availability_zone          = local.zone_id
+  vswitch_id                 = alicloud_vswitch.this.id
+  private_ip                 = local.bastion_ip
+  security_groups            = [alicloud_security_group.this.id]
+  instance_type              = data.alicloud_instance_types.bastion.instance_types[0].id
+  image_id                   = data.alicloud_images.ubuntu.images[0].id
+  system_disk_category       = "cloud_essd"
+  instance_charge_type       = "PostPaid"
+  internet_charge_type       = "PayByTraffic"
+  internet_max_bandwidth_out = 10
+  key_name                   = alicloud_ecs_key_pair.runner.key_pair_name
+  tags                       = local.common_tags
+}
+
 # 1. Alibaba Cloud Tair (Enterprise DRAM) 7.0 Standalone
 resource "alicloud_kvstore_instance" "tair_standard" {
   db_instance_name = "resp-tair-std-${local.suffix}"
@@ -101,14 +165,8 @@ resource "alicloud_kvstore_instance" "tair_standard" {
   vswitch_id       = alicloud_vswitch.this.id
   payment_type     = "PostPaid"
   password         = random_password.db_password.result
-  security_ips     = [var.runner_ip]
+  security_ips     = [local.bastion_ip]
   tags             = local.common_tags
-}
-
-resource "alicloud_kvstore_connection" "tair_standard" {
-  instance_id              = alicloud_kvstore_instance.tair_standard.id
-  connection_string_prefix = "resptairstd${local.suffix}"
-  port                     = "6379"
 }
 
 # 2. Alibaba Cloud Tair (Enterprise DRAM) 7.0 Proxy Cluster
@@ -122,14 +180,8 @@ resource "alicloud_kvstore_instance" "tair_cluster" {
   vswitch_id       = alicloud_vswitch.this.id
   payment_type     = "PostPaid"
   password         = random_password.db_password.result
-  security_ips     = [var.runner_ip]
+  security_ips     = [local.bastion_ip]
   tags             = local.common_tags
-}
-
-resource "alicloud_kvstore_connection" "tair_cluster" {
-  instance_id              = alicloud_kvstore_instance.tair_cluster.id
-  connection_string_prefix = "resptaircls${local.suffix}"
-  port                     = "6379"
 }
 
 # 3. Alibaba Cloud Redis Community Edition 7.0 Standalone
@@ -142,14 +194,8 @@ resource "alicloud_kvstore_instance" "redis_standard" {
   vswitch_id       = alicloud_vswitch.this.id
   payment_type     = "PostPaid"
   password         = random_password.db_password.result
-  security_ips     = [var.runner_ip]
+  security_ips     = [local.bastion_ip]
   tags             = local.common_tags
-}
-
-resource "alicloud_kvstore_connection" "redis_standard" {
-  instance_id              = alicloud_kvstore_instance.redis_standard.id
-  connection_string_prefix = "respredisstd${local.suffix}"
-  port                     = "6379"
 }
 
 # 4. Alibaba Cloud Redis Community Edition 7.0 Proxy Cluster
@@ -163,26 +209,24 @@ resource "alicloud_kvstore_instance" "redis_cluster" {
   vswitch_id       = alicloud_vswitch.this.id
   payment_type     = "PostPaid"
   password         = random_password.db_password.result
-  security_ips     = [var.runner_ip]
+  security_ips     = [local.bastion_ip]
   tags             = local.common_tags
 }
 
-resource "alicloud_kvstore_connection" "redis_cluster" {
-  instance_id              = alicloud_kvstore_instance.redis_cluster.id
-  connection_string_prefix = "resprediscls${local.suffix}"
-  port                     = "6379"
+output "bastion_ip" {
+  value = alicloud_instance.bastion.public_ip
 }
 
 output "endpoints" {
-  description = "Provisioned Alibaba Cloud Redis/Tair public test endpoints"
+  description = "Provisioned Alibaba Cloud Redis/Tair private VPC endpoints"
   sensitive   = true
   value = [
     {
       product       = "AliyunTair"
       display_name  = "Alibaba Cloud Tair"
       provider      = "aliyun"
-      host          = alicloud_kvstore_connection.tair_standard.connection_string
-      port          = 6379
+      host          = alicloud_kvstore_instance.tair_standard.connection_domain
+      port          = tonumber(alicloud_kvstore_instance.tair_standard.private_connection_port)
       password      = random_password.db_password.result
       ssl           = false
       cluster       = false
@@ -193,8 +237,8 @@ output "endpoints" {
       product       = "AliyunTairCluster"
       display_name  = "Alibaba Cloud Tair Cluster"
       provider      = "aliyun"
-      host          = alicloud_kvstore_connection.tair_cluster.connection_string
-      port          = 6379
+      host          = alicloud_kvstore_instance.tair_cluster.connection_domain
+      port          = tonumber(alicloud_kvstore_instance.tair_cluster.private_connection_port)
       password      = random_password.db_password.result
       ssl           = false
       cluster       = true
@@ -205,8 +249,8 @@ output "endpoints" {
       product       = "AliyunRedis"
       display_name  = "Alibaba Cloud Redis"
       provider      = "aliyun"
-      host          = alicloud_kvstore_connection.redis_standard.connection_string
-      port          = 6379
+      host          = alicloud_kvstore_instance.redis_standard.connection_domain
+      port          = tonumber(alicloud_kvstore_instance.redis_standard.private_connection_port)
       password      = random_password.db_password.result
       ssl           = false
       cluster       = false
@@ -217,8 +261,8 @@ output "endpoints" {
       product       = "AliyunRedisCluster"
       display_name  = "Alibaba Cloud Redis Cluster"
       provider      = "aliyun"
-      host          = alicloud_kvstore_connection.redis_cluster.connection_string
-      port          = 6379
+      host          = alicloud_kvstore_instance.redis_cluster.connection_domain
+      port          = tonumber(alicloud_kvstore_instance.redis_cluster.private_connection_port)
       password      = random_password.db_password.result
       ssl           = false
       cluster       = true
