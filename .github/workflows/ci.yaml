@@ -49,10 +49,19 @@ jobs:
           docker pull "$IMAGE"
           docker run -d --name redis-standalone -p 6379:6379 "$IMAGE" redis-server --save "" --appendonly no
 
+          EXTRA_CLUSTER_ARGS=""
+          VER=$(docker run --rm --entrypoint redis-server "$IMAGE" --version | grep -oE 'v=[0-9]+\.[0-9]+' | head -n1 | cut -d= -f2)
+          MAJOR=${VER%%.*}
+          MINOR=${VER#*.}
+          if [ "${MAJOR:-0}" -gt 8 ] || { [ "${MAJOR:-0}" -eq 8 ] && [ "${MINOR:-0}" -ge 12 ]; }; then
+            EXTRA_CLUSTER_ARGS="--cluster-bus-port-protected-mode no"
+          fi
+
           for p in 30001 30002 30003; do
+            # shellcheck disable=SC2086
             docker run -d --name "redis-c-${p}" --network host --entrypoint redis-server "$IMAGE" \
               --port "$p" --dir /tmp --cluster-enabled yes --cluster-config-file "nodes-${p}.conf" \
-              --cluster-node-timeout 2000 --save "" --appendonly no --protected-mode no
+              --cluster-node-timeout 2000 --save "" --appendonly no --protected-mode no $EXTRA_CLUSTER_ARGS
           done
 
           for p in 6379 30001 30002 30003; do

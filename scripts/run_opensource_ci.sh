@@ -66,12 +66,24 @@ run_cluster_3node() {
     return 0
   fi
 
+  local extra_cluster_args=""
+  if [ "$server_bin" = "redis-server" ]; then
+    local ver major minor
+    ver=$(docker run --rm --entrypoint redis-server "$image" --version | grep -oE 'v=[0-9]+\.[0-9]+' | head -n1 | cut -d= -f2 || true)
+    major=${ver%%.*}
+    minor=${ver#*.}
+    if [ "${major:-0}" -gt 8 ] || { [ "${major:-0}" -eq 8 ] && [ "${minor:-0}" -ge 12 ]; }; then
+      extra_cluster_args="--cluster-bus-port-protected-mode no"
+    fi
+  fi
+
   local p1=$base_port p2=$((base_port+1)) p3=$((base_port+2))
   for p in $p1 $p2 $p3; do
     docker rm -f "resp-${product}-${p}" >/dev/null 2>&1 || true
+    # shellcheck disable=SC2086
     docker run -d --name "resp-${product}-${p}" --network host --entrypoint "$server_bin" "$image" \
       --port "$p" --dir /tmp --cluster-enabled yes --cluster-config-file "nodes-${p}.conf" \
-      --cluster-node-timeout 2000 --save "" --appendonly no --protected-mode no >/dev/null
+      --cluster-node-timeout 2000 --save "" --appendonly no --protected-mode no $extra_cluster_args >/dev/null
   done
 
   local ready=1
