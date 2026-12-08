@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "RESP (Redis)",
-  "message": "R7.2 100.0% | R8.12 99.3% | V9.2 96.8%",
+  "message": "R7.2 100.0% | R8.12 100.0% | V9.2 96.8%",
   "color": "brightgreen"
 }

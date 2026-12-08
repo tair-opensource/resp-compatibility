@@ -2,7 +2,7 @@
   "entries": [
     {
       "date": "2026-12-08",
-      "timestamp_utc": "2026-12-08T10:39:30Z",
+      "timestamp_utc": "2026-12-08T10:59:20Z",
       "products": {
         "Redis": {
           "provider": "opensource",
@@ -10,10 +10,10 @@
           "version": "8.12.1",
           "redis_7_2": 100.0,
           "redis_8_0": 100.0,
-          "redis_8_12": 99.29,
+          "redis_8_12": 100.0,
           "valkey_8_1": 98.68,
           "valkey_9_2": 96.82,
-          "overall": 96.35
+          "overall": 97.03
         },
         "Valkey": {
           "provider": "opensource",
@@ -91,6 +91,72 @@
           "valkey_8_1": 98.42,
           "valkey_9_2": 91.44,
           "overall": 85.39
+        },
+        "AliyunRedis": {
+          "provider": "aliyun",
+          "mode": "standalone",
+          "version": "7.0.15",
+          "redis_7_2": 98.4,
+          "redis_8_0": 95.09,
+          "redis_8_12": 86.59,
+          "valkey_8_1": 97.63,
+          "valkey_9_2": 90.71,
+          "overall": 84.7
+        },
+        "AliyunTair": {
+          "provider": "aliyun",
+          "mode": "standalone",
+          "version": "7.0.0",
+          "redis_7_2": 98.4,
+          "redis_8_0": 95.09,
+          "redis_8_12": 86.59,
+          "valkey_8_1": 97.37,
+          "valkey_9_2": 90.46,
+          "overall": 84.47
+        },
+        "RedisCluster": {
+          "provider": "opensource",
+          "mode": "cluster",
+          "version": "8.12.1",
+          "redis_7_2": 100.0,
+          "redis_8_0": 100.0,
+          "redis_8_12": 100.0,
+          "valkey_8_1": 99.38,
+          "valkey_9_2": 97.43,
+          "overall": 97.57
+        },
+        "ValkeyCluster": {
+          "provider": "opensource",
+          "mode": "cluster",
+          "version": "9.2.1",
+          "redis_7_2": 100.0,
+          "redis_8_0": 100.0,
+          "redis_8_12": 94.2,
+          "valkey_8_1": 100.0,
+          "valkey_9_2": 100.0,
+          "overall": 94.34
+        },
+        "AliyunRedisCluster": {
+          "provider": "aliyun",
+          "mode": "cluster",
+          "version": "7.0.15",
+          "redis_7_2": 97.17,
+          "redis_8_0": 93.35,
+          "redis_8_12": 85.36,
+          "valkey_8_1": 95.96,
+          "valkey_9_2": 88.29,
+          "overall": 83.29
+        },
+        "AliyunTairCluster": {
+          "provider": "aliyun",
+          "mode": "cluster",
+          "version": "7.0.0",
+          "redis_7_2": 97.17,
+          "redis_8_0": 93.35,
+          "redis_8_12": 85.36,
+          "valkey_8_1": 95.96,
+          "valkey_9_2": 88.29,
+          "overall": 83.29
         }
       }
     }
