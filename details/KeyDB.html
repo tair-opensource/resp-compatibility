@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KeyDB — RESP Compatibility Details</title>
 <style>
-  :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --pass:#238636; --fail:#da3633; --accent:#58a6ff; }
+  :root { --bg:#f5f7fb; --card:#ffffff; --border:#dce3ee; --text:#0f172a; --muted:#64748b; --pass:#15803d; --fail:#b91c1c; --accent:#0284c7; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
   .wrap { max-width:1400px; margin:0 auto; padding:24px; }
@@ -13,16 +13,16 @@
   .top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--border); }
   .meta { color:var(--muted); font-size:14px; }
   .controls { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
-  input, select, button { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 12px; font-size:14px; }
-  button.active { border-color:var(--accent); background:#1f3a5f; }
+  input, select, button { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 12px; font-size:14px; cursor:pointer; }
+  button.active { border-color:var(--accent); background:rgba(2,132,199,.12); color:var(--accent); font-weight:600; }
   table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); border-radius:8px; overflow:hidden; font-size:13px; }
-  th, td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
-  th { background:#1c2128; color:var(--muted); font-weight:600; }
+  th, td { padding:9px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+  th { background:#f1f5f9; color:var(--muted); font-weight:600; }
   .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
-  .pill.pass { background:rgba(35,134,54,.2); color:#3fb950; border:1px solid rgba(63,185,80,.4); }
-  .pill.fail { background:rgba(218,54,51,.2); color:#f85149; border:1px solid rgba(248,81,73,.4); }
+  .pill.pass { background:#dcfce7; color:#15803d; border:1px solid #86efac; }
+  .pill.fail { background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; }
   code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; word-break:break-word; }
-  .err-box { background:rgba(218,54,51,.1); border:1px solid rgba(248,81,73,.3); padding:8px; border-radius:6px; font-size:12px; }
+  .err-box { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:8px; border-radius:6px; font-size:12px; }
   .detail-cell { max-width:460px; }
 </style>
 </head>
@@ -32,7 +32,7 @@
     <div>
       <div><a href="../index.html">&larr; Back to Compatibility Matrix</a></div>
       <h1 style="margin:6px 0 4px">KeyDB <span style="font-size:16px;color:var(--muted)">(6.3.4)</span></h1>
-      <div class="meta">Provider: <strong>opensource</strong> &middot; Mode: <strong>standalone</strong> &middot; Executed: <strong>438</strong> &middot; Passed: <strong style="color:#3fb950">313</strong> &middot; Failed: <strong style="color:#f85149">125</strong> &middot; Tested: 2026-12-08T10:44:32Z</div>
+      <div class="meta">Provider: <strong>opensource</strong> &middot; Mode: <strong>standalone</strong> &middot; Executed: <strong>438</strong> &middot; Passed: <strong style="color:#15803d">313</strong> &middot; Failed: <strong style="color:#b91c1c">125</strong> &middot; Tested: 2026-12-08T10:44:32Z</div>
     </div>
   </div>
   <div class="controls">

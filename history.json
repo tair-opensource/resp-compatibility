@@ -2,19 +2,8 @@
   "entries": [
     {
       "date": "2026-12-08",
-      "timestamp_utc": "2026-12-08T10:59:20Z",
+      "timestamp_utc": "2026-12-08T11:09:25Z",
       "products": {
-        "Redis": {
-          "provider": "opensource",
-          "mode": "standalone",
-          "version": "8.12.1",
-          "redis_7_2": 100.0,
-          "redis_8_0": 100.0,
-          "redis_8_12": 100.0,
-          "valkey_8_1": 98.68,
-          "valkey_9_2": 96.82,
-          "overall": 97.03
-        },
         "Valkey": {
           "provider": "opensource",
           "mode": "standalone",
@@ -25,6 +14,17 @@
           "valkey_8_1": 100.0,
           "valkey_9_2": 100.0,
           "overall": 93.38
+        },
+        "Redis": {
+          "provider": "opensource",
+          "mode": "standalone",
+          "version": "8.12.1",
+          "redis_7_2": 100.0,
+          "redis_8_0": 100.0,
+          "redis_8_12": 100.0,
+          "valkey_8_1": 98.68,
+          "valkey_9_2": 96.82,
+          "overall": 97.03
         },
         "Dragonfly": {
           "provider": "opensource",
@@ -114,17 +114,6 @@
           "valkey_9_2": 90.46,
           "overall": 84.47
         },
-        "RedisCluster": {
-          "provider": "opensource",
-          "mode": "cluster",
-          "version": "8.12.1",
-          "redis_7_2": 100.0,
-          "redis_8_0": 100.0,
-          "redis_8_12": 100.0,
-          "valkey_8_1": 99.38,
-          "valkey_9_2": 97.43,
-          "overall": 97.57
-        },
         "ValkeyCluster": {
           "provider": "opensource",
           "mode": "cluster",
@@ -135,6 +124,17 @@
           "valkey_8_1": 100.0,
           "valkey_9_2": 100.0,
           "overall": 94.34
+        },
+        "RedisCluster": {
+          "provider": "opensource",
+          "mode": "cluster",
+          "version": "8.12.1",
+          "redis_7_2": 100.0,
+          "redis_8_0": 100.0,
+          "redis_8_12": 100.0,
+          "valkey_8_1": 99.38,
+          "valkey_9_2": 97.43,
+          "overall": 97.57
         },
         "AliyunRedisCluster": {
           "provider": "aliyun",
