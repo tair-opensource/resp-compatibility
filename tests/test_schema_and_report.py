@@ -14,7 +14,7 @@ def test_cts_json_schema_is_valid():
         tests = json.load(f)
     errors = validate_cts(tests)
     assert errors == [], f"cts.json validation failed: {errors}"
-    assert len(tests) >= 500
+    assert len(tests) >= 1500
 
 
 def test_dashboard_generation(tmp_path):

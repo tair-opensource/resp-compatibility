@@ -10,7 +10,7 @@
 
 ## 核心特性
 
-- **全面对齐最新 Redis & Valkey 版本**：内置 **512+ 精选测试用例**，覆盖 **Redis 1.0 – 8.12**（Hash 字段过期 `HEXPIRE`/`HSETEX`/`HGETEX`/`HGETDEL`、扩展位图 `BITOP DIFF/ANDOR/ONE`、Stream `XDELEX`/`XACKDEL`/`IDMP`/`CLAIM`、`DIGEST`/`DELEX`/`SET IFEQ/IFNE`/`MSETEX`、`HOTKEYS`、`INCREX`、`AR*` 数组类型、`SUNIONCARD`/`SDIFFCARD`、`LMOVEM`/`BLMOVEM`、Set 成员过期 `SEXPIRE`/`STTL`/`SPERSIST`、`ZMOVE`/`ZMOVEMEMBER`、`BITRANGEINTARRAY`）与 **Valkey 7.2 – 9.2**（`CLIENT CAPA`、`SCRIPT SHOW`、`ZSCAN NOSCORES`、`COMMANDLOG`、`DELIFEQ`、`GEOSEARCH BYPOLYGON`、`CLUSTERSCAN`、`MOVE REPLACE`、`SISMEMBER XX`、`ZRANGE XX`、`PH*` PathHash、`ACL SETROLE`），以及 **RESP3** 协议测试。
+- **全面对齐最新 Valkey & Redis 全数据结构**：内置 **1,570+ 高质量精选测试用例**（扩容 3 倍以上），覆盖全部 19 类结构与协议——**Valkey 7.2 – 9.2**（`CLIENT CAPA`、`SCRIPT SHOW`、`ZSCAN NOSCORES`、`COMMANDLOG`、`DELIFEQ`、`GEOSEARCH BYPOLYGON`、`CLUSTERSCAN`、`MOVE REPLACE`、`SISMEMBER XX`、`ZRANGE XX`、条件事务 `EXEC IFEQ/IFNE/NX/XX`、`PH*` PathHash、`ACL SETROLE`/DB 权限规则）与 **Redis 1.0 – 8.12**（Hash 字段过期 `HEXPIRE`/`HSETEX`/`HGETEX`/`HGETDEL`、扩展位图 `BITOP DIFF/ANDOR/ONE`、Stream `XDELEX`/`XACKDEL`/`IDMP`/`CLAIM`、`DIGEST`/`DELEX`/`SET IFEQ/IFNE`/`MSETEX`、`HOTKEYS`、`INCREX`、`AR*` 数组、`SUNIONCARD`/`SDIFFCARD`、`LMOVEM`/`BLMOVEM`、Set 成员过期 `SEXPIRE`/`STTL`/`SPERSIST`、`ZMOVE`/`ZMOVEMEMBER`、`BITRANGEINTARRAY`），并深度检验 **RESP3**、TTL 保持不变量、编码升级、空集合生命周期、二进制/UTF-8 安全及错误语义。
 - **单趟极速执行引擎**：对每个目标实例仅执行一轮测试即可同时计算出所有 Redis 版本、Valkey 版本及 19 个命令分类的通过率，并通过 `INFO server` 自动探测真实服务端版本。
 - **每日凌晨自动化评测（北京时间 02:00 / UTC 18:00）**：
   - **开源服务直接在 CI 机器运行**：使用 Docker 直接在 GitHub Actions Runner 启动并测试 Redis、Valkey、Dragonfly、Microsoft Garnet、Apache Kvrocks、KeyDB、Pika、Redict 以及 Redis Cluster / Valkey Cluster（3 节点集群）。
