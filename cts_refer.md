@@ -40,7 +40,7 @@
 |---|---|---|---|---|---|
 | `ardel missing index returns 0` | both | redis | 8.8.0 | — | RESP2 |
 | `ardelrange deletes range of elements` | both | redis | 8.8.0 | — | RESP2 |
-| `argrep prefix substring match` | both | redis | 8.8.0 | — | RESP2 |
+| `argrep glob match with WITHVALUES` | both | redis | 8.8.0 | — | RESP2 |
 | `arinfo returns array metadata` | both | redis | 8.8.0 | — | RESP2 |
 | `arinsert and arring commands` | both | redis | 8.8.0 | — | RESP2 |
 | `arlastitems returns most recently inserted elements` | both | redis | 8.8.0 | — | RESP2 |
@@ -528,7 +528,7 @@
 | `hsetex with PX and KEEPTTL` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hsetex without ttl sets persistent fields` | both | both | 8.0.0 | 9.0.0 | RESP2 |
 | `hsetex wrongtype error` | both | both | 8.0.0 | 9.0.0 | RESP2 |
-| `hsetex key-level NX and XX (valkey 9.0)` | both | valkey | — | 9.0.0 | RESP2 |
+| `hsetex key-level NX and XX (valkey 9.1)` | both | valkey | — | 9.1.0 | RESP2 |
 
 ### Hyperloglog (20 cases)
 
@@ -1078,7 +1078,6 @@
 | `ttl preserved after zadd zincrby zrem` | both | both | 1.2.0 | 1.2.0 | RESP2 |
 | `zadd NaN score rejected error` | both | both | 1.2.0 | 1.2.0 | RESP2 |
 | `zadd command` | both | both | 1.2.0 | 1.2.0 | RESP2 |
-| `zadd negative zero score normalizes to 0` | both | both | 1.2.0 | 1.2.0 | RESP2 |
 | `zcard command` | both | both | 1.2.0 | 1.2.0 | RESP2 |
 | `zcard missing key returns 0` | both | both | 1.2.0 | 1.2.0 | RESP2 |
 | `zincrby command` | both | both | 1.2.0 | 1.2.0 | RESP2 |
@@ -1272,6 +1271,7 @@
 | `bzmpop immediate MIN and MAX` | both | both | 7.0.0 | 7.0.0 | RESP2 |
 | `bzmpop with COUNT` | cluster | both | 7.0.0 | 7.0.0 | RESP2 |
 | `bzmpop with COUNT` | standalone | both | 7.0.0 | 7.0.0 | RESP2 |
+| `zadd negative zero score normalizes to 0` | both | both | 7.0.0 | 7.0.0 | RESP2 |
 | `zintercard cluster with LIMIT` | cluster | both | 7.0.0 | 7.0.0 | RESP2 |
 | `zintercard command` | cluster | both | 7.0.0 | 7.0.0 | RESP2 |
 | `zintercard command` | standalone | both | 7.0.0 | 7.0.0 | RESP2 |

@@ -16767,7 +16767,7 @@
     "result": [
       1,
       2,
-      "OK",
+      1,
       5,
       5,
       "z"
@@ -16785,10 +16785,14 @@
     "result": [
       2,
       [
-        "0",
-        "v0",
-        "3",
-        "v3"
+        [
+          0,
+          "v0"
+        ],
+        [
+          3,
+          "v3"
+        ]
       ]
     ],
     "since": "8.8.0",
@@ -18240,11 +18244,13 @@
         "k1",
         "k2"
       ],
-      [
-        "dst",
-        "z1",
-        "z2"
-      ]
+      {
+        "$set": [
+          "dst",
+          "z1",
+          "z2"
+        ]
+      }
     ],
     "since": "2.8.13",
     "tags": "standalone"
@@ -21533,7 +21539,7 @@
       1,
       "0"
     ],
-    "since": "1.2.0"
+    "since": "7.0.0"
   },
   {
     "name": "zadd NaN score rejected error",
@@ -24296,7 +24302,8 @@
       {
         "$error": [
           "not compatible",
-          "Multiple condition flags"
+          "Multiple condition flags",
+          "Mandatory argument FIELDS"
         ]
       }
     ],
@@ -24315,7 +24322,8 @@
       {
         "$error": [
           "not compatible",
-          "Multiple condition flags"
+          "Multiple condition flags",
+          "Mandatory argument FIELDS"
         ]
       }
     ],
@@ -24462,7 +24470,7 @@
     "valkey_since": "9.0.0"
   },
   {
-    "name": "hsetex key-level NX and XX (valkey 9.0)",
+    "name": "hsetex key-level NX and XX (valkey 9.1)",
     "category": "hash",
     "command": [
       "hsetex h XX fields 1 f1 v1",
@@ -24481,8 +24489,8 @@
         "v2"
       ]
     ],
-    "since": "9.0.0",
-    "valkey_since": "9.0.0",
+    "since": "9.1.0",
+    "valkey_since": "9.1.0",
     "spec": "valkey"
   },
   {
@@ -29030,7 +29038,7 @@
     ],
     "result": [
       1,
-      1,
+      0,
       "second",
       1
     ],
@@ -29081,19 +29089,23 @@
     "spec": "redis"
   },
   {
-    "name": "argrep prefix substring match",
+    "name": "argrep glob match with WITHVALUES",
     "category": "array",
     "command": [
       "arset a 0 apple banana apricot",
-      "argrep a 0 2 PREFIX ap"
+      "argrep a 0 2 GLOB ap* WITHVALUES"
     ],
     "result": [
       3,
       [
-        "0",
-        "apple",
-        "2",
-        "apricot"
+        [
+          0,
+          "apple"
+        ],
+        [
+          2,
+          "apricot"
+        ]
       ]
     ],
     "since": "8.8.0",
