@@ -40,9 +40,13 @@ def test_dashboard_generation(tmp_path):
     res_dir = tmp_path / "results"
     res_dir.mkdir()
     (res_dir / "Valkey.json").write_text(json.dumps(rep.to_dict()), encoding="utf-8")
+    redis_rep = dict(rep.to_dict(), product="Redis", display_name="Redis")
+    (res_dir / "Redis.json").write_text(json.dumps(redis_rep), encoding="utf-8")
 
     loaded = load_result_files(str(res_dir))
-    assert len(loaded) == 1
+    assert len(loaded) == 2
+    assert loaded[0]["product"] == "Valkey"
+    assert loaded[1]["product"] == "Redis"
     assert loaded[0]["summary"]["redis"]["7.4.0"]["rate"] == 100.0
     assert loaded[0]["summary"]["redis"]["8.4.0"]["rate"] < 100.0
     assert loaded[0]["summary"]["valkey"]["9.0.0"]["rate"] == 100.0
@@ -50,6 +54,9 @@ def test_dashboard_generation(tmp_path):
     site_dir = tmp_path / "site"
     idx = generate_dashboard(loaded, str(site_dir))
     assert os.path.exists(idx)
+    html_text = open(idx, encoding="utf-8").read()
+    assert 'data-theme="light"' in html_text
+    assert '<div class="panel active" id="panel-valkey"></div>' in html_text
     assert os.path.exists(site_dir / "data.json")
     assert os.path.exists(site_dir / "history.json")
     assert os.path.exists(site_dir / "details" / "Valkey.html")

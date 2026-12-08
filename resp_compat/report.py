@@ -62,9 +62,9 @@ def load_result_files(input_dir: str) -> List[Dict[str, Any]]:
     def sort_key(r: Dict[str, Any]):
         p_ord = provider_order.get(r.get("provider", "custom"), 9)
         m_ord = 0 if r.get("mode", "standalone") == "standalone" else 1
-        # Keep Redis and Valkey at the very top of opensource
+        # Keep Valkey first as the primary baseline, followed by Redis, then others
         name = r.get("product", "")
-        top_ord = 0 if name.startswith("Redis") else (1 if name.startswith("Valkey") else 2)
+        top_ord = 0 if name.startswith("Valkey") else (1 if name.startswith("Redis") else 2)
         return (m_ord, p_ord, top_ord, name.lower())
 
     return sorted(dedup.values(), key=sort_key)
@@ -189,7 +189,7 @@ def _write_detail_page(output_dir: str, rep: Dict[str, Any]) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{html_lib.escape(rep.get('display_name', rep['product']))} — RESP Compatibility Details</title>
 <style>
-  :root {{ --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --pass:#238636; --fail:#da3633; --accent:#58a6ff; }}
+  :root {{ --bg:#f5f7fb; --card:#ffffff; --border:#dce3ee; --text:#0f172a; --muted:#64748b; --pass:#15803d; --fail:#b91c1c; --accent:#0284c7; }}
   * {{ box-sizing:border-box; }}
   body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }}
   .wrap {{ max-width:1400px; margin:0 auto; padding:24px; }}
@@ -197,16 +197,16 @@ def _write_detail_page(output_dir: str, rep: Dict[str, Any]) -> str:
   .top {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--border); }}
   .meta {{ color:var(--muted); font-size:14px; }}
   .controls {{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }}
-  input, select, button {{ background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 12px; font-size:14px; }}
-  button.active {{ border-color:var(--accent); background:#1f3a5f; }}
+  input, select, button {{ background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 12px; font-size:14px; cursor:pointer; }}
+  button.active {{ border-color:var(--accent); background:rgba(2,132,199,.12); color:var(--accent); font-weight:600; }}
   table {{ width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); border-radius:8px; overflow:hidden; font-size:13px; }}
-  th, td {{ padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }}
-  th {{ background:#1c2128; color:var(--muted); font-weight:600; }}
+  th, td {{ padding:9px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }}
+  th {{ background:#f1f5f9; color:var(--muted); font-weight:600; }}
   .pill {{ display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }}
-  .pill.pass {{ background:rgba(35,134,54,.2); color:#3fb950; border:1px solid rgba(63,185,80,.4); }}
-  .pill.fail {{ background:rgba(218,54,51,.2); color:#f85149; border:1px solid rgba(248,81,73,.4); }}
+  .pill.pass {{ background:#dcfce7; color:#15803d; border:1px solid #86efac; }}
+  .pill.fail {{ background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; }}
   code {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; word-break:break-word; }}
-  .err-box {{ background:rgba(218,54,51,.1); border:1px solid rgba(248,81,73,.3); padding:8px; border-radius:6px; font-size:12px; }}
+  .err-box {{ background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:8px; border-radius:6px; font-size:12px; }}
   .detail-cell {{ max-width:460px; }}
 </style>
 </head>
@@ -216,7 +216,7 @@ def _write_detail_page(output_dir: str, rep: Dict[str, Any]) -> str:
     <div>
       <div><a href="../index.html">&larr; Back to Compatibility Matrix</a></div>
       <h1 style="margin:6px 0 4px">{html_lib.escape(rep.get('display_name', rep['product']))} <span style="font-size:16px;color:var(--muted)">({html_lib.escape(str(version_str))})</span></h1>
-      <div class="meta">Provider: <strong>{html_lib.escape(rep.get('provider', 'opensource'))}</strong> &middot; Mode: <strong>{html_lib.escape(rep.get('mode', 'standalone'))}</strong> &middot; Executed: <strong>{len(executed)}</strong> &middot; Passed: <strong style="color:#3fb950">{len(passed)}</strong> &middot; Failed: <strong style="color:#f85149">{len(failed)}</strong> &middot; Tested: {html_lib.escape(rep.get('timestamp_utc', ''))}</div>
+      <div class="meta">Provider: <strong>{html_lib.escape(rep.get('provider', 'opensource'))}</strong> &middot; Mode: <strong>{html_lib.escape(rep.get('mode', 'standalone'))}</strong> &middot; Executed: <strong>{len(executed)}</strong> &middot; Passed: <strong style="color:#15803d">{len(passed)}</strong> &middot; Failed: <strong style="color:#b91c1c">{len(failed)}</strong> &middot; Tested: {html_lib.escape(rep.get('timestamp_utc', ''))}</div>
     </div>
   </div>
   <div class="controls">
@@ -345,12 +345,12 @@ def generate_dashboard(
 
 def _render_index_html(embedded_json: str, generated_utc: str) -> str:
     return f"""<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RESP Compatibility Matrix — Redis &amp; Valkey Ecosystem Benchmark</title>
-<meta name="description" content="Automated daily RESP compatibility matrix testing open-source and cloud-managed Redis/Valkey-compatible databases from Redis 4.0 to 8.12 and Valkey 7.2 to 9.2.">
+<title>RESP Compatibility Matrix — Valkey &amp; Redis Ecosystem Benchmark</title>
+<meta name="description" content="Automated daily RESP compatibility matrix benchmarked against Valkey (7.2–9.2) and Redis (4.0–8.12) across open-source and cloud-managed databases.">
 <style>
   :root[data-theme="dark"] {{
     --bg: #0b0f17;
@@ -419,7 +419,7 @@ def _render_index_html(embedded_json: str, generated_utc: str) -> str:
   .section-title h2 {{ margin:0; font-size:17px; display:flex; align-items:center; gap:8px; }}
   .table-wrap {{ overflow-x:auto; background:var(--card); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); }}
   table.matrix {{ width:100%; border-collapse:collapse; font-size:13px; }}
-  table.matrix th, table.matrix td {{ padding:10px 11px; border-bottom:1px solid var(--border); text-align:center; white-space:nowrap; }}
+  table.matrix th, table.matrix td {{ padding:8px 10px; border-bottom:1px solid var(--border); text-align:center; white-space:nowrap; }}
   table.matrix th {{ background:var(--bg-elev); color:var(--muted); font-weight:700; font-size:12px; position:sticky; top:0; z-index:2; }}
   table.matrix th:first-child, table.matrix td:first-child {{ text-align:left; position:sticky; left:0; background:var(--card); z-index:1; border-right:1px solid var(--border); min-width:240px; }}
   table.matrix th:first-child {{ background:var(--bg-elev); z-index:3; }}
@@ -463,10 +463,10 @@ def _render_index_html(embedded_json: str, generated_utc: str) -> str:
   <header class="hero">
     <div>
       <h1>RESP Compatibility Matrix <span class="badge-live">Daily Automated</span></h1>
-      <p>Continuous, automated RESP2 &amp; RESP3 compatibility benchmark across open-source engines (Redis, Valkey, Dragonfly, Garnet, Kvrocks, KeyDB, Pika, Redict) and managed cloud services (Alibaba Cloud, AWS, Azure, GCP, Tencent, Huawei). Aligned up to <strong>Redis 8.12</strong> &amp; <strong>Valkey 9.2</strong>.</p>
+      <p>Continuous, automated RESP2 &amp; RESP3 compatibility benchmark with <strong>Valkey (7.2 &ndash; 9.2)</strong> as the primary baseline alongside <strong>Redis (4.0 &ndash; 8.12)</strong>, covering open-source engines (Valkey, Redis, Dragonfly, Garnet, Kvrocks, KeyDB, Pika, Redict) and managed cloud services (Alibaba Cloud, AWS, Azure, GCP, Tencent, Huawei) in both Standalone and Cluster modes.</p>
     </div>
     <div class="hero-actions">
-      <button class="btn" id="themeBtn" title="Toggle theme">Theme</button>
+      <button class="btn" id="themeBtn" title="Toggle light/dark theme">Dark Mode</button>
       <a class="btn" href="data.json" target="_blank">JSON API</a>
       <a class="btn" href="https://github.com/tair-opensource/resp-compatibility" target="_blank">GitHub Repo</a>
     </div>
@@ -476,14 +476,19 @@ def _render_index_html(embedded_json: str, generated_utc: str) -> str:
 
   <div class="toolbar">
     <div class="tabs" id="tabs">
-      <button class="tab active" data-tab="redis">Redis Spec (4.0 &ndash; 8.12)</button>
-      <button class="tab" data-tab="valkey">Valkey Spec (7.2 &ndash; 9.2)</button>
+      <button class="tab active" data-tab="valkey">Valkey Spec (7.2 &ndash; 9.2)</button>
+      <button class="tab" data-tab="redis">Redis Spec (4.0 &ndash; 8.12)</button>
       <button class="tab" data-tab="categories">By Category</button>
       <button class="tab" data-tab="diff">Compare Products</button>
       <button class="tab" data-tab="trends">Daily Trends</button>
     </div>
     <div class="filters">
       <input id="searchProd" type="search" placeholder="Filter database...">
+      <select id="modeFilter">
+        <option value="all">Standalone + Cluster</option>
+        <option value="standalone">Standalone Only</option>
+        <option value="cluster">Cluster Only</option>
+      </select>
       <select id="providerFilter">
         <option value="all">All Providers</option>
         <option value="opensource">Open-Source Only</option>
@@ -492,8 +497,8 @@ def _render_index_html(embedded_json: str, generated_utc: str) -> str:
     </div>
   </div>
 
-  <div class="panel active" id="panel-redis"></div>
-  <div class="panel" id="panel-valkey"></div>
+  <div class="panel active" id="panel-valkey"></div>
+  <div class="panel" id="panel-redis"></div>
   <div class="panel" id="panel-categories"></div>
   <div class="panel" id="panel-diff"></div>
   <div class="panel" id="panel-trends"></div>
@@ -557,8 +562,10 @@ function esc(s) {{
 
 function filteredReports() {{
   const q = document.getElementById('searchProd').value.trim().toLowerCase();
+  const mf = document.getElementById('modeFilter').value;
   const pf = document.getElementById('providerFilter').value;
   return REPORTS.filter(r => {{
+    if (mf !== 'all' && r.mode !== mf) return false;
     if (pf === 'opensource' && r.provider !== 'opensource') return false;
     if (pf === 'cloud' && r.provider === 'opensource') return false;
     if (q && !(`${{r.product}} ${{r.display_name}} ${{r.provider}} ${{r.detected_version||''}}`).toLowerCase().includes(q)) return false;
@@ -569,13 +576,15 @@ function filteredReports() {{
 function renderKPIs() {{
   const oss = REPORTS.filter(r => r.provider === 'opensource').length;
   const cloud = REPORTS.length - oss;
+  const standaloneCnt = REPORTS.filter(r => r.mode === 'standalone').length;
+  const clusterCnt = REPORTS.filter(r => r.mode === 'cluster').length;
   const maxCases = REPORTS.reduce((m, r) => Math.max(m, (r.cases||[]).length), 0);
-  const standalone100 = REPORTS.filter(r => r.mode === 'standalone' && (r.summary?.redis?.['7.2.0']?.rate || 0) >= 100).length;
+  const valkey92Pass = REPORTS.filter(r => (r.summary?.valkey?.['9.2.0']?.rate || 0) >= 100).length;
   document.getElementById('kpis').innerHTML = `
-    <div class="kpi"><div class="label">Databases Tested</div><div class="val">${{REPORTS.length}}</div><div class="sub">${{oss}} Open-Source &middot; ${{cloud}} Cloud Managed</div></div>
+    <div class="kpi"><div class="label">Databases Tested</div><div class="val">${{REPORTS.length}}</div><div class="sub">${{standaloneCnt}} Standalone &middot; ${{clusterCnt}} Cluster (${{oss}} OSS, ${{cloud}} Cloud)</div></div>
+    <div class="kpi"><div class="label">Primary Baseline</div><div class="val">Valkey 9.2</div><div class="sub">Valkey 7.2&ndash;9.2 &middot; Redis 4.0&ndash;8.12</div></div>
     <div class="kpi"><div class="label">Active CTS Cases</div><div class="val">${{maxCases}}</div><div class="sub">RESP2 + RESP3 &middot; Dual-mode</div></div>
-    <div class="kpi"><div class="label">Target Specs</div><div class="val">R8.12 / V9.2</div><div class="sub">Redis 4.0&ndash;8.12 &middot; Valkey 7.2&ndash;9.2</div></div>
-    <div class="kpi"><div class="label">100% Redis 7.2</div><div class="val">${{standalone100}}</div><div class="sub">Standalone engines passing all 7.2 tests</div></div>
+    <div class="kpi"><div class="label">100% Valkey 9.2</div><div class="val">${{valkey92Pass}}</div><div class="sub">Engines passing all Valkey 9.2 tests</div></div>
   `;
 }}
 
@@ -598,11 +607,13 @@ function renderSpecMatrix(spec, containerId) {{
         const cls = rateClass(s.rate);
         return `<td><button class="cell-btn ${{cls}}" title="${{s.passed}}/${{s.total}} passed (${{s.failed}} failed)" onclick="openCellModal('${{esc(r.product)}}','${{spec}}','${{v}}')">${{s.rate.toFixed(1)}}%</button></td>`;
       }}).join('');
+      const isBaseline = r.product === 'Valkey' || r.product === 'ValkeyCluster';
+      const baseTag = isBaseline ? `<span class="tag-prov" style="color:var(--green-fg);border-color:var(--green-fg);background:var(--green-bg);margin-left:6px">BASELINE</span>` : '';
       return `<tr>
         <td>
           <div class="prod-cell">
             <div>
-              <div class="prod-name"><a href="${{esc(r.detail_url)}}">${{esc(r.display_name)}}</a></div>
+              <div class="prod-name"><a href="${{esc(r.detail_url)}}">${{esc(r.display_name)}}</a>${{baseTag}}</div>
               <div class="prod-ver">${{esc(verLabel)}} &middot; ${{r.duration_sec}}s</div>
             </div>
             <span class="tag-prov ${{provCls}}">${{esc(r.provider)}}</span>
@@ -708,7 +719,7 @@ function renderTrendsPanel() {{
   const lines = prodNames.slice(0, 10).map((p, idx) => {{
     const pts = [];
     entries.forEach((e, i) => {{
-      const v = e.products?.[p]?.redis_7_2 ?? e.products?.[p]?.overall;
+      const v = e.products?.[p]?.valkey_9_2 ?? e.products?.[p]?.redis_7_2 ?? e.products?.[p]?.overall;
       if (typeof v === 'number') {{
         const x = P + (entries.length > 1 ? i * xStep : (W - 2*P)/2);
         const y = H - P - (Math.max(0, Math.min(100, v)) / 100) * (H - 2*P);
@@ -724,7 +735,7 @@ function renderTrendsPanel() {{
   const legend = prodNames.slice(0, 10).map((p, idx) => `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:12px"><span style="width:10px;height:10px;border-radius:50%;background:${{colors[idx%colors.length]}};display:inline-block"></span>${{esc(p)}}</span>`).join('');
   panel.innerHTML = `
     <div class="chart-card">
-      <h3 style="margin:0 0 8px;font-size:15px">Redis 7.2 Compatibility Trend (${{entries.length}} daily snapshots)</h3>
+      <h3 style="margin:0 0 8px;font-size:15px">Valkey 9.2 Compatibility Trend (${{entries.length}} daily snapshots)</h3>
       <div style="margin-bottom:10px">${{legend}}</div>
       <svg viewBox="0 0 ${{W}} ${{H}}" style="width:100%;max-height:320px;background:var(--bg-elev);border-radius:8px;border:1px solid var(--border)">
         <line x1="${{P}}" y1="${{P}}" x2="${{W-P}}" y2="${{P}}" stroke="var(--border)" stroke-dasharray="4"/>
@@ -814,16 +825,19 @@ document.querySelectorAll('#tabs .tab').forEach(btn => btn.addEventListener('cli
 
 document.getElementById('themeBtn').addEventListener('click', () => {{
   const root = document.documentElement;
-  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = next;
+  document.getElementById('themeBtn').textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
 }});
 
 function renderAll() {{
   renderKPIs();
-  renderSpecMatrix('redis', 'panel-redis');
   renderSpecMatrix('valkey', 'panel-valkey');
+  renderSpecMatrix('redis', 'panel-redis');
   renderCategoryMatrix();
 }}
 document.getElementById('searchProd').addEventListener('input', renderAll);
+document.getElementById('modeFilter').addEventListener('change', renderAll);
 document.getElementById('providerFilter').addEventListener('change', renderAll);
 
 renderAll();
