@@ -1,0 +1,98 @@
+{
+  "entries": [
+    {
+      "date": "2026-12-08",
+      "timestamp_utc": "2026-12-08T10:39:30Z",
+      "products": {
+        "Redis": {
+          "provider": "opensource",
+          "mode": "standalone",
+          "version": "8.12.1",
+          "redis_7_2": 100.0,
+          "redis_8_0": 100.0,
+          "redis_8_12": 99.29,
+          "valkey_8_1": 98.68,
+          "valkey_9_2": 96.82,
+          "overall": 96.35
+        },
+        "Valkey": {
+          "provider": "opensource",
+          "mode": "standalone",
+          "version": "9.2.1",
+          "redis_7_2": 100.0,
+          "redis_8_0": 100.0,
+          "redis_8_12": 93.18,
+          "valkey_8_1": 100.0,
+          "valkey_9_2": 100.0,
+          "overall": 93.38
+        },
+        "Dragonfly": {
+          "provider": "opensource",
+          "mode": "standalone",
+          "version": "df-v2.1",
+          "redis_7_2": 92.51,
+          "redis_8_0": 90.44,
+          "redis_8_12": 83.06,
+          "valkey_8_1": 91.05,
+          "valkey_9_2": 85.82,
+          "overall": 80.59
+        },
+        "Garnet": {
+          "provider": "opensource",
+          "mode": "standalone",
+          "version": "2.2.15",
+          "redis_7_2": 81.82,
+          "redis_8_0": 80.88,
+          "redis_8_12": 75.29,
+          "valkey_8_1": 80.79,
+          "valkey_9_2": 77.51,
+          "overall": 73.29
+        },
+        "KeyDB": {
+          "provider": "opensource",
+          "mode": "standalone",
+          "version": "6.3.4",
+          "redis_7_2": 83.69,
+          "redis_8_0": 80.88,
+          "redis_8_12": 73.65,
+          "valkey_8_1": 82.37,
+          "valkey_9_2": 76.53,
+          "overall": 71.46
+        },
+        "Kvrocks": {
+          "provider": "opensource",
+          "mode": "standalone",
+          "version": "2.17.0",
+          "redis_7_2": 87.43,
+          "redis_8_0": 84.5,
+          "redis_8_12": 79.29,
+          "valkey_8_1": 86.32,
+          "valkey_9_2": 81.17,
+          "overall": 76.94
+        },
+        "Pika": {
+          "provider": "opensource",
+          "mode": "standalone",
+          "version": "4.0.2",
+          "redis_7_2": 49.2,
+          "redis_8_0": 47.55,
+          "redis_8_12": 43.29,
+          "valkey_8_1": 48.42,
+          "valkey_9_2": 44.99,
+          "overall": 42.01
+        },
+        "Redict": {
+          "provider": "opensource",
+          "mode": "standalone",
+          "version": "7.2.4",
+          "redis_7_2": 100.0,
+          "redis_8_0": 96.64,
+          "redis_8_12": 88.0,
+          "valkey_8_1": 98.42,
+          "valkey_9_2": 91.44,
+          "overall": 85.39
+        }
+      }
+    }
+  ]
+}
