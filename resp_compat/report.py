@@ -41,6 +41,38 @@ SPEC_BASELINE_PRODUCTS = {
 }
 
 
+def filter_reports_for_spec(reports: List[Dict[str, Any]], spec: str = DEFAULT_SPEC) -> List[Dict[str, Any]]:
+    """Filter reports for a spec track.
+
+    In Valkey Spec, when a cloud provider already offers a Valkey product for
+    the same deployment mode (standalone/cluster), omit its sibling Redis
+    product (e.g. AliyunRedis, TencentRedis) while keeping open-source Redis
+    and clouds without a Valkey offering (e.g. Volcengine) for comparison.
+    """
+    if spec != "valkey":
+        return list(reports)
+    cloud_valkey_keys = {
+        (r.get("provider", "opensource"), r.get("mode", "standalone"))
+        for r in reports
+        if r.get("provider", "opensource") != "opensource"
+        and "valkey" in str(r.get("product", "")).lower()
+    }
+    out: List[Dict[str, Any]] = []
+    for r in reports:
+        prov = r.get("provider", "opensource")
+        mode = r.get("mode", "standalone")
+        prod = str(r.get("product", "")).lower()
+        if (
+            prov != "opensource"
+            and (prov, mode) in cloud_valkey_keys
+            and "redis" in prod
+            and "valkey" not in prod
+        ):
+            continue
+        out.append(r)
+    return out
+
+
 def sort_reports(reports: List[Dict[str, Any]], spec: str = DEFAULT_SPEC) -> List[Dict[str, Any]]:
     """Deterministically sort reports: standalone before cluster, OSS baseline first, then clouds."""
     provider_order = {p: idx for idx, p in enumerate(PROVIDER_ORDER)}
@@ -977,6 +1009,25 @@ function isBaselineForSpec(r, spec) {{
   return baselines.includes(r.product);
 }}
 
+function filterForSpec(items, spec) {{
+  if (spec !== 'valkey') return items;
+  const cloudValkeyKeys = new Set();
+  REPORTS.forEach(r => {{
+    if (r.provider && r.provider !== 'opensource' && String(r.product || '').toLowerCase().includes('valkey')) {{
+      cloudValkeyKeys.add(`${{r.provider}}|${{r.mode || 'standalone'}}`);
+    }}
+  }});
+  return items.filter(r => {{
+    const prov = r.provider || 'opensource';
+    const mode = r.mode || 'standalone';
+    const prod = String(r.product || '').toLowerCase();
+    if (prov !== 'opensource' && cloudValkeyKeys.has(`${{prov}}|${{mode}}`) && prod.includes('redis') && !prod.includes('valkey')) {{
+      return false;
+    }}
+    return true;
+  }});
+}}
+
 function sortForSpec(items, spec) {{
   const primary = spec === 'redis' ? 'Redis' : 'Valkey';
   const secondary = spec === 'redis' ? 'Valkey' : 'Redis';
@@ -1086,12 +1137,13 @@ function filteredReports() {{
 }}
 
 function renderKPIs(spec = activeSpec) {{
-  const oss = REPORTS.filter(r => r.provider === 'opensource').length;
-  const cloud = REPORTS.length - oss;
-  const standaloneCnt = REPORTS.filter(r => r.mode === 'standalone').length;
-  const clusterCnt = REPORTS.filter(r => r.mode === 'cluster').length;
-  const maxCases = REPORTS.reduce((m, r) => Math.max(m, (r.cases||[]).length), 0);
-  const catCnt = REPORTS.reduce((m, r) => Math.max(m, Object.keys(r.summary?.categories || {{}}).length), 0);
+  const visible = filterForSpec(REPORTS, spec);
+  const oss = visible.filter(r => r.provider === 'opensource').length;
+  const cloud = visible.length - oss;
+  const standaloneCnt = visible.filter(r => r.mode === 'standalone').length;
+  const clusterCnt = visible.filter(r => r.mode === 'cluster').length;
+  const maxCases = visible.reduce((m, r) => Math.max(m, (r.cases||[]).length), 0);
+  const catCnt = visible.reduce((m, r) => Math.max(m, Object.keys(r.summary?.categories || {{}}).length), 0);
   const isRedisSpec = spec === 'redis';
   const latestVer = isRedisSpec
     ? (DATA.redis_versions || ['8.12.0']).slice(-1)[0]
@@ -1099,9 +1151,9 @@ function renderKPIs(spec = activeSpec) {{
   const latestLabel = isRedisSpec ? `Redis ${{shortVer(latestVer)}}` : `Valkey ${{shortVer(latestVer)}}`;
   const baselineLogo = isRedisSpec ? logoSvg('redis', 24) : logoSvg('valkey', 24);
   const baselineAccent = isRedisSpec ? '#dc382d' : '#3b52d9';
-  const fullPassCnt = REPORTS.filter(r => (r.summary?.[spec]?.[latestVer]?.rate || 0) >= 100).length;
+  const fullPassCnt = visible.filter(r => (r.summary?.[spec]?.[latestVer]?.rate || 0) >= 100).length;
   document.getElementById('kpis').innerHTML = `
-    <div class="kpi" style="--kpi-accent:#3b52d9"><div class="label">Databases Tested</div><div class="val">${{REPORTS.length}}</div><div class="sub">${{standaloneCnt}} Standalone &middot; ${{clusterCnt}} Cluster (${{oss}} OSS, ${{cloud}} Cloud)</div></div>
+    <div class="kpi" style="--kpi-accent:#3b52d9"><div class="label">Databases Tested</div><div class="val">${{visible.length}}</div><div class="sub">${{standaloneCnt}} Standalone &middot; ${{clusterCnt}} Cluster (${{oss}} OSS, ${{cloud}} Cloud)</div></div>
     <div class="kpi" style="--kpi-accent:${{baselineAccent}}"><div class="label">Active Spec Baseline</div><div class="val">${{baselineLogo}}${{latestLabel}}</div><div class="sub">Valkey 7.2&ndash;9.2 &middot; Redis 4.0&ndash;8.12</div></div>
     <div class="kpi" style="--kpi-accent:#8b5cf6"><div class="label">Active CTS Cases</div><div class="val">${{maxCases.toLocaleString()}}</div><div class="sub">${{catCnt}} Categories &middot; RESP2 + RESP3</div></div>
     <div class="kpi" style="--kpi-accent:#10b981"><div class="label">100% ${{latestLabel}}</div><div class="val">${{fullPassCnt}}</div><div class="sub">Engines passing all ${{latestLabel}} tests</div></div>
@@ -1110,7 +1162,7 @@ function renderKPIs(spec = activeSpec) {{
 
 function renderSpecMatrix(spec, containerId) {{
   const versions = spec === 'redis' ? DATA.redis_versions : DATA.valkey_versions;
-  const list = filteredReports();
+  const list = filterForSpec(filteredReports(), spec);
   const standalone = sortForSpec(list.filter(r => r.mode === 'standalone'), spec);
   const cluster = sortForSpec(list.filter(r => r.mode === 'cluster'), spec);
 

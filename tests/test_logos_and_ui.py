@@ -20,6 +20,7 @@ from resp_compat.report import (
     PROVIDER_ORDER,
     REPORT_SCHEMA_VERSION,
     SPEC_BASELINE_PRODUCTS,
+    filter_reports_for_spec,
     generate_dashboard,
     load_result_files,
     sort_reports,
@@ -206,11 +207,44 @@ def test_report_layout_spec_baselines_and_determinism(tmp_path: Path):
     assert 'https://github.com/tair-opensource/resp-compatibility' in hero_top_block
     # Actions must stay inside .hero-top and NOT be pushed down by #logoStrip
     assert hero_top_block.index('class="hero-copy"') < hero_top_block.index('class="hero-actions"')
-    # JS spec-aware baseline & sorting must be present
+    # JS spec-aware baseline, filtering & sorting must be present
     assert "function isBaselineForSpec(r, spec)" in html
+    assert "function filterForSpec(items, spec)" in html
     assert "function sortForSpec(items, spec)" in html
     assert "row-baseline-redis" in html
     assert "renderKPIs(activeSpec)" in html
+
+
+def test_valkey_spec_hides_cloud_redis_when_same_provider_has_valkey():
+    """Option A: in Valkey Spec, hide cloud Redis siblings when that cloud/mode already has Valkey."""
+    reps = [
+        {"product": "Valkey", "provider": "opensource", "mode": "standalone"},
+        {"product": "Redis", "provider": "opensource", "mode": "standalone"},
+        {"product": "AliyunValkey", "provider": "aliyun", "mode": "standalone"},
+        {"product": "AliyunTair", "provider": "aliyun", "mode": "standalone"},
+        {"product": "AliyunRedis", "provider": "aliyun", "mode": "standalone"},
+        {"product": "AliyunValkeyCluster", "provider": "aliyun", "mode": "cluster"},
+        {"product": "AliyunTairCluster", "provider": "aliyun", "mode": "cluster"},
+        {"product": "AliyunRedisCluster", "provider": "aliyun", "mode": "cluster"},
+        {"product": "TencentValkey", "provider": "tencent", "mode": "standalone"},
+        {"product": "TencentRedis", "provider": "tencent", "mode": "standalone"},
+        {"product": "TencentValkeyCluster", "provider": "tencent", "mode": "cluster"},
+        {"product": "TencentRedisCluster", "provider": "tencent", "mode": "cluster"},
+        {"product": "VolcengineRedis", "provider": "volcengine", "mode": "standalone"},
+        {"product": "VolcengineRedisCluster", "provider": "volcengine", "mode": "cluster"},
+    ]
+
+    valkey_prods = [r["product"] for r in filter_reports_for_spec(reps, "valkey")]
+    assert "Redis" in valkey_prods
+    assert "AliyunValkey" in valkey_prods and "AliyunTair" in valkey_prods
+    assert "AliyunRedis" not in valkey_prods and "AliyunRedisCluster" not in valkey_prods
+    assert "TencentValkey" in valkey_prods and "TencentValkeyCluster" in valkey_prods
+    assert "TencentRedis" not in valkey_prods and "TencentRedisCluster" not in valkey_prods
+    assert "VolcengineRedis" in valkey_prods and "VolcengineRedisCluster" in valkey_prods
+
+    redis_prods = [r["product"] for r in filter_reports_for_spec(reps, "redis")]
+    assert len(redis_prods) == len(reps)
+    assert "AliyunRedis" in redis_prods and "TencentRedis" in redis_prods
 
 
 def test_load_result_files_preserves_missing_provider_from_fallback(tmp_path: Path):
