@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "RESP (TencentRedisCluster)",
-  "message": "V9.2 77.4% | R7.2 93.5% | R8.12 69.9%",
+  "message": "V9.2 77.4% | R7.2 93.6% | R8.12 70.0%",
   "color": "red"
 }

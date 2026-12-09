@@ -162,7 +162,7 @@
     },
     {
       "date": "2026-12-09",
-      "timestamp_utc": "2026-12-09T08:10:55Z",
+      "timestamp_utc": "2026-12-09T08:43:06Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
@@ -223,12 +223,12 @@
           "provider": "opensource",
           "mode": "standalone",
           "version": "2.17.0",
-          "redis_7_2": 85.6,
-          "redis_8_0": 78.15,
-          "redis_8_12": 67.43,
-          "valkey_8_1": 84.87,
-          "valkey_9_2": 73.91,
-          "overall": 63.21
+          "redis_7_2": 85.42,
+          "redis_8_0": 77.99,
+          "redis_8_12": 67.3,
+          "valkey_8_1": 84.69,
+          "valkey_9_2": 73.76,
+          "overall": 63.08
         },
         "Redict": {
           "provider": "opensource",
@@ -245,56 +245,56 @@
           "provider": "aliyun",
           "mode": "standalone",
           "version": "7.0.15",
-          "redis_7_2": 98.02,
-          "redis_8_0": 89.2,
-          "redis_8_12": 73.5,
-          "valkey_8_1": 96.81,
-          "valkey_9_2": 82.26,
-          "overall": 69.22
+          "redis_7_2": 99.36,
+          "redis_8_0": 90.24,
+          "redis_8_12": 74.11,
+          "valkey_8_1": 98.28,
+          "valkey_9_2": 83.78,
+          "overall": 70.2
         },
         "AliyunTair": {
           "provider": "aliyun",
           "mode": "standalone",
           "version": "8.1.0",
-          "redis_7_2": 98.02,
-          "redis_8_0": 95.01,
-          "redis_8_12": 78.89,
-          "valkey_8_1": 97.79,
-          "valkey_9_2": 88.27,
-          "overall": 74.72
+          "redis_7_2": 99.17,
+          "redis_8_0": 96.0,
+          "redis_8_12": 79.45,
+          "valkey_8_1": 98.91,
+          "valkey_9_2": 89.42,
+          "overall": 75.37
         },
         "AliyunValkey": {
           "provider": "aliyun",
           "mode": "standalone",
           "version": "8.1.0",
-          "redis_7_2": 98.02,
-          "redis_8_0": 95.01,
-          "redis_8_12": 78.89,
-          "valkey_8_1": 97.79,
-          "valkey_9_2": 88.27,
-          "overall": 74.72
+          "redis_7_2": 99.17,
+          "redis_8_0": 96.0,
+          "redis_8_12": 79.45,
+          "valkey_8_1": 98.91,
+          "valkey_9_2": 89.42,
+          "overall": 75.37
         },
         "TencentRedis": {
           "provider": "tencent",
           "mode": "standalone",
           "version": "7.1.13",
-          "redis_7_2": 91.27,
-          "redis_8_0": 83.06,
-          "redis_8_12": 68.44,
-          "valkey_8_1": 89.73,
-          "valkey_9_2": 76.24,
-          "overall": 64.16
+          "redis_7_2": 92.83,
+          "redis_8_0": 84.32,
+          "redis_8_12": 69.25,
+          "valkey_8_1": 91.49,
+          "valkey_9_2": 77.99,
+          "overall": 65.35
         },
         "TencentValkey": {
           "provider": "tencent",
           "mode": "standalone",
           "version": "9.0.10",
-          "redis_7_2": 91.27,
-          "redis_8_0": 88.13,
-          "redis_8_12": 73.23,
-          "valkey_8_1": 90.88,
-          "valkey_9_2": 82.03,
-          "overall": 69.34
+          "redis_7_2": 92.83,
+          "redis_8_0": 89.49,
+          "redis_8_12": 74.11,
+          "valkey_8_1": 92.66,
+          "valkey_9_2": 83.94,
+          "overall": 70.65
         },
         "VolcengineRedis": {
           "provider": "volcengine",
@@ -333,56 +333,56 @@
           "provider": "aliyun",
           "mode": "cluster",
           "version": "7.0.15",
-          "redis_7_2": 93.4,
-          "redis_8_0": 83.89,
-          "redis_8_12": 69.85,
-          "valkey_8_1": 92.07,
-          "valkey_9_2": 77.28,
-          "overall": 65.94
+          "redis_7_2": 93.49,
+          "redis_8_0": 83.97,
+          "redis_8_12": 69.91,
+          "valkey_8_1": 92.16,
+          "valkey_9_2": 77.35,
+          "overall": 65.99
         },
         "AliyunTairCluster": {
           "provider": "aliyun",
           "mode": "cluster",
           "version": "8.1.0",
-          "redis_7_2": 93.4,
-          "redis_8_0": 84.07,
-          "redis_8_12": 70.78,
-          "valkey_8_1": 93.39,
-          "valkey_9_2": 78.39,
-          "overall": 67.1
+          "redis_7_2": 93.49,
+          "redis_8_0": 84.15,
+          "redis_8_12": 70.83,
+          "valkey_8_1": 93.48,
+          "valkey_9_2": 78.46,
+          "overall": 67.15
         },
         "AliyunValkeyCluster": {
           "provider": "aliyun",
           "mode": "cluster",
           "version": "8.1.0",
-          "redis_7_2": 93.5,
-          "redis_8_0": 84.17,
-          "redis_8_12": 70.86,
-          "valkey_8_1": 93.49,
-          "valkey_9_2": 78.48,
-          "overall": 67.18
+          "redis_7_2": 93.49,
+          "redis_8_0": 84.15,
+          "redis_8_12": 70.83,
+          "valkey_8_1": 93.48,
+          "valkey_9_2": 78.46,
+          "overall": 67.15
         },
         "TencentRedisCluster": {
           "provider": "tencent",
           "mode": "cluster",
           "version": "7.1.13",
-          "redis_7_2": 93.5,
-          "redis_8_0": 83.98,
-          "redis_8_12": 69.93,
-          "valkey_8_1": 92.17,
-          "valkey_9_2": 77.37,
-          "overall": 66.01
+          "redis_7_2": 93.6,
+          "redis_8_0": 84.06,
+          "redis_8_12": 69.98,
+          "valkey_8_1": 92.26,
+          "valkey_9_2": 77.44,
+          "overall": 66.06
         },
         "TencentValkeyCluster": {
           "provider": "tencent",
           "mode": "cluster",
           "version": "9.0.10",
-          "redis_7_2": 93.6,
-          "redis_8_0": 89.81,
-          "redis_8_12": 75.56,
-          "valkey_8_1": 93.59,
-          "valkey_9_2": 84.03,
-          "overall": 72.05
+          "redis_7_2": 93.7,
+          "redis_8_0": 89.9,
+          "redis_8_12": 75.62,
+          "valkey_8_1": 93.69,
+          "valkey_9_2": 84.1,
+          "overall": 72.1
         },
         "VolcengineRedisCluster": {
           "provider": "volcengine",
