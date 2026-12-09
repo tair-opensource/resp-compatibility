@@ -39,8 +39,14 @@ class RespClientManager:
         self.retries = retries
         self.client: Any = None
         self.resp3_client: Any = None
+        self._resp3_unsupported_error: Optional[str] = None
 
     def connect(self, protocol: int = 2) -> Any:
+        if protocol == 3 and self._resp3_unsupported_error is not None:
+            raise ConnectionError(
+                f"Server {self.host}:{self.port} does not support RESP3 (cached): {self._resp3_unsupported_error}"
+            )
+
         last_err: Optional[Exception] = None
         for attempt in range(1, self.retries + 1):
             try:
@@ -52,6 +58,17 @@ class RespClientManager:
                 else:
                     self.resp3_client = client
                 return client
+            except redis.exceptions.ResponseError as exc:
+                # Server explicitly rejected HELLO 3 (e.g., unknown command / NOPROTO);
+                # do not retry or sleep across all subsequent RESP3 test cases.
+                if protocol == 3:
+                    self._resp3_unsupported_error = str(exc)
+                    raise ConnectionError(
+                        f"Server {self.host}:{self.port} does not support RESP3: {exc}"
+                    ) from exc
+                last_err = exc
+                if attempt < self.retries:
+                    time.sleep(min(2 * attempt, 5))
             except Exception as exc:
                 last_err = exc
                 if attempt < self.retries:
