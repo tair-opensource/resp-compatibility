@@ -1,30 +1,31 @@
 #!/usr/bin/env python3
-"""Idempotent Alibaba Cloud network reuse, dynamic SKU/version resolution,
-Valkey Community provisioning, and zero-leak orphan cleanup.
+"""Idempotent Alibaba Cloud network reuse, ultra-fast parallel SKU/version resolution,
+parallel OpenAPI provisioning/teardown, and zero-leak orphan cleanup.
 
 Design:
   - Free, stateless base networking (VPC / VSwitch / SecurityGroup) is reused
-    across runs via `ensure-network` (find-or-create). If deleted manually, it
-    is automatically recreated so the pipeline never breaks.
-  - `resolve-specs` dynamically queries `DescribeAvailableResource`, validates
-    candidates with `DryRun=true`, and compares `DescribePrice` hourly rates to
-    always pick the highest available version + cheapest valid PostPaid SKU for:
-      * Alibaba Cloud Tair Enterprise DRAM (e.g. 8.1)
-      * Alibaba Cloud Redis Community Edition (< 8.0, e.g. 7.0)
-      * Alibaba Cloud Valkey Community Edition (>= 8.0, e.g. 8.1)
-  - `provision-valkey` provisions Community Valkey (>= 8.0) via OpenAPI because
-    `alicloud_kvstore_instance` in Terraform currently hardcodes an <= 7.0
-    client-side validator.
-  - `cleanup-orphans` sweeps any leaked `resp-tair-*`, `resp-redis-*`,
-    `resp-valkey-*`, Bastion ECS, SSH KeyPair, or stale /32 SSH rule in
-    `if: always()`.
+    across runs via `ensure-network` (find-or-create).
+  - `resolve-specs` queries `DescribeAvailableResource` (Tair_rdb + OnECS) and
+    probes all 6 (product, mode) pairs concurrently with parallel DryRun +
+    DescribePrice (~5-8s total), always selecting:
+      * Alibaba Cloud Tair Enterprise DRAM (highest version, cheapest PostPaid)
+      * Alibaba Cloud Redis Community Edition (< 8.0, cheapest PostPaid)
+      * Alibaba Cloud Valkey Community Edition (>= 8.0, cheapest PostPaid)
+    All cluster instances are strictly enforced to be proxy-mode (`*.with.proxy.*`,
+    never direct-connect).
+  - `provision-all` creates all 6 DB instances + ephemeral 2C4G Bastion ECS +
+    ephemeral SSH KeyPair + /32 SSH rule in parallel via OpenAPI, persisting
+    resource IDs immediately to `--state-file` before polling every 5s.
+  - `teardown-all` fires parallel async `DeleteInstance` on all 6 DBs +
+    `Force=true` Bastion delete + SG rule revoke + KeyPair delete (~4s total vs
+    327s blocking Terraform destroy), followed by `cleanup-orphans` safety sweep.
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import datetime
 import hashlib
 import hmac
@@ -54,6 +55,17 @@ ENDPOINTS = {
     "ecs": ("https://ecs.aliyuncs.com/", "2014-05-26"),
     "r-kvstore": ("https://r-kvstore.aliyuncs.com/", "2015-01-01"),
 }
+
+PREFERRED_BASTION_TYPES = (
+    "ecs.e-c1m2.large",
+    "ecs.u1-c1m2.large",
+    "ecs.u2a-c1m2.large",
+    "ecs.u2i-c1m2.large",
+    "ecs.t6-c1m2.large",
+    "ecs.c7a.large",
+    "ecs.c6.large",
+    "ecs.g7.large",
+)
 
 FALLBACK_SPECS: Dict[str, str] = {
     "tair_version": "8.1",
@@ -97,7 +109,8 @@ def call_aliyun_rpc(
     region: str,
     action: str,
     extra: Optional[Dict[str, Any]] = None,
-    retries: int = 2,
+    retries: int = 1,
+    timeout: int = 12,
 ) -> Dict[str, Any]:
     """Sign and execute an Alibaba Cloud RPC-style OpenAPI GET request."""
     endpoint, api_version = ENDPOINTS[service]
@@ -127,19 +140,19 @@ def call_aliyun_rpc(
         params["Signature"] = sig
         url = endpoint + "?" + urllib.parse.urlencode(params)
         try:
-            with urllib.request.urlopen(url, timeout=30) as resp:
+            with urllib.request.urlopen(url, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")
             if exc.code >= 500 and attempt < retries:
-                time.sleep(2 * (attempt + 1))
+                time.sleep(1.5 * (attempt + 1))
                 last_exc = AliyunAPIError(service, action, exc.code, body)
                 continue
             raise AliyunAPIError(service, action, exc.code, body) from exc
         except (urllib.error.URLError, TimeoutError) as exc:
             last_exc = exc
             if attempt < retries:
-                time.sleep(2 * (attempt + 1))
+                time.sleep(1.5 * (attempt + 1))
                 continue
             raise
     assert last_exc is not None
@@ -341,14 +354,12 @@ def _pick_cheapest_valid_class(
 ) -> str:
     """From capacity-sorted candidates, pick the genuinely valid & cheapest PostPaid class.
 
-    Groups candidates by ascending memory capacity tier and stops as soon as the
-    smallest valid capacity tier is found, probing candidates within a tier in
-    parallel so discovery completes in a few seconds.
+    Probes DryRun + DescribePrice in parallel across candidates in the smallest
+    memory tier so discovery completes in ~1-2 round trips instead of dozens.
     """
     if not candidates:
         return fallback
 
-    # Group by capacity tier (smallest memory first)
     tiers: List[Tuple[int, List[str]]] = []
     for cap, cls in candidates:
         if not tiers or tiers[-1][0] != cap:
@@ -357,19 +368,26 @@ def _pick_cheapest_valid_class(
             tiers[-1][1].append(cls)
 
     def _probe(cap: int, cls: str) -> Optional[Tuple[float, int, str]]:
-        if not _dry_run_ok(
-            ak, sk, region, zone_id, vpc_id, vswitch_id, version, cls, is_tair, shard_count, caller
-        ):
-            return None
-        price = _query_hourly_price(ak, sk, region, zone_id, version, cls, shard_count, caller)
+        # Fire DryRun and DescribePrice simultaneously (1 RTT instead of 2)
+        with ThreadPoolExecutor(max_workers=2) as sub_pool:
+            f_dry = sub_pool.submit(
+                _dry_run_ok,
+                ak, sk, region, zone_id, vpc_id, vswitch_id, version, cls, is_tair, shard_count, caller,
+            )
+            f_price = sub_pool.submit(
+                _query_hourly_price, ak, sk, region, zone_id, version, cls, shard_count, caller
+            )
+            if not f_dry.result():
+                return None
+            price = f_price.result()
         return (price if price is not None else float(cap), cap, cls)
 
     for cap, cls_list in tiers[:4]:
-        subset = cls_list[:5]
+        subset = cls_list[:4]
         if len(subset) == 1:
             res_list = [_probe(cap, subset[0])]
         else:
-            with ThreadPoolExecutor(max_workers=min(4, len(subset))) as pool:
+            with ThreadPoolExecutor(max_workers=len(subset)) as pool:
                 res_list = list(pool.map(lambda c: _probe(cap, c), subset))
         valid = [r for r in res_list if r is not None]
         if valid:
@@ -388,91 +406,81 @@ def resolve_specs(
     vswitch_id: str,
     caller: Callable[..., Dict[str, Any]] = call_aliyun_rpc,
 ) -> Dict[str, str]:
-    """Dynamically pick highest available engine versions and cheapest PostPaid SKUs."""
+    """Dynamically pick highest available engine versions and cheapest PostPaid SKUs in parallel."""
     specs = dict(FALLBACK_SPECS)
 
-    # 1. Tair Enterprise DRAM (highest available version, e.g. 8.1)
-    try:
-        tair_resp = caller(
+    def _fetch_catalog(product_type: str, series_filter: Optional[str]) -> Dict[str, Dict[str, List[Tuple[int, str]]]]:
+        resp = caller(
             ak,
             sk,
             "r-kvstore",
             region,
             "DescribeAvailableResource",
-            {"ZoneId": zone_id, "InstanceChargeType": "PostPaid", "ProductType": "Tair_rdb"},
+            {"ZoneId": zone_id, "InstanceChargeType": "PostPaid", "ProductType": product_type},
         )
-        tair_cat = _extract_available_catalog(tair_resp, series_filter="tair_rdb")
-        tair_versions = sorted(tair_cat.keys(), key=lambda v: _parse_version_tuple(v) or (0,), reverse=True)
-        for ver in tair_versions:
-            std_cls = _pick_cheapest_valid_class(
-                ak, sk, region, zone_id, vpc_id, vswitch_id, ver,
-                tair_cat[ver]["std"], True, None, "", caller,
-            )
-            cls_cls = _pick_cheapest_valid_class(
-                ak, sk, region, zone_id, vpc_id, vswitch_id, ver,
-                tair_cat[ver]["cls"], True, 2, "", caller,
-            )
-            if std_cls and cls_cls:
-                specs["tair_version"] = ver
-                specs["tair_std_class"] = std_cls
-                specs["tair_cls_class"] = cls_cls
-                break
-    except Exception as exc:
-        print(f"[aliyun-infra] Tair spec discovery fallback ({exc})", file=sys.stderr)
+        return _extract_available_catalog(resp, series_filter=series_filter)
 
-    # 2. Community Edition OnECS: Redis (< 8.0) and Valkey (>= 8.0)
-    try:
-        ce_resp = caller(
-            ak,
-            sk,
-            "r-kvstore",
-            region,
-            "DescribeAvailableResource",
-            {"ZoneId": zone_id, "InstanceChargeType": "PostPaid", "ProductType": "OnECS"},
-        )
-        ce_cat = _extract_available_catalog(ce_resp)
-        redis_versions = sorted(
-            [v for v in ce_cat if (_parse_version_tuple(v) or (0,)) < (8, 0)],
-            key=lambda v: _parse_version_tuple(v) or (0,),
-            reverse=True,
-        )
-        valkey_versions = sorted(
-            [v for v in ce_cat if (_parse_version_tuple(v) or (0,)) >= (8, 0)],
-            key=lambda v: _parse_version_tuple(v) or (0,),
-            reverse=True,
-        )
+    tair_cat: Dict[str, Dict[str, List[Tuple[int, str]]]] = {}
+    ce_cat: Dict[str, Dict[str, List[Tuple[int, str]]]] = {}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_tair = pool.submit(_fetch_catalog, "Tair_rdb", "tair_rdb")
+        f_ce = pool.submit(_fetch_catalog, "OnECS", None)
+        try:
+            tair_cat = f_tair.result()
+        except Exception as exc:
+            print(f"[aliyun-infra] Tair catalog fallback ({exc})", file=sys.stderr)
+        try:
+            ce_cat = f_ce.result()
+        except Exception as exc:
+            print(f"[aliyun-infra] Community catalog fallback ({exc})", file=sys.stderr)
 
-        for ver in redis_versions:
-            std_cls = _pick_cheapest_valid_class(
-                ak, sk, region, zone_id, vpc_id, vswitch_id, ver,
-                ce_cat[ver]["std"], False, None, "", caller,
-            )
-            cls_cls = _pick_cheapest_valid_class(
-                ak, sk, region, zone_id, vpc_id, vswitch_id, ver,
-                ce_cat[ver]["cls"], False, 2, "", caller,
-            )
+    def _resolve_family(
+        cat: Dict[str, Dict[str, List[Tuple[int, str]]]],
+        versions: List[str],
+        is_tair: bool,
+    ) -> Optional[Tuple[str, str, str]]:
+        for ver in versions:
+            with ThreadPoolExecutor(max_workers=2) as sub_pool:
+                f_std = sub_pool.submit(
+                    _pick_cheapest_valid_class,
+                    ak, sk, region, zone_id, vpc_id, vswitch_id, ver,
+                    cat[ver]["std"], is_tair, None, "", caller,
+                )
+                f_cls = sub_pool.submit(
+                    _pick_cheapest_valid_class,
+                    ak, sk, region, zone_id, vpc_id, vswitch_id, ver,
+                    cat[ver]["cls"], is_tair, 2, "", caller,
+                )
+                std_cls = f_std.result()
+                cls_cls = f_cls.result()
             if std_cls and cls_cls:
-                specs["redis_version"] = ver
-                specs["redis_std_class"] = std_cls
-                specs["redis_cls_class"] = cls_cls
-                break
+                return ver, std_cls, cls_cls
+        return None
 
-        for ver in valkey_versions:
-            std_cls = _pick_cheapest_valid_class(
-                ak, sk, region, zone_id, vpc_id, vswitch_id, ver,
-                ce_cat[ver]["std"], False, None, "", caller,
-            )
-            cls_cls = _pick_cheapest_valid_class(
-                ak, sk, region, zone_id, vpc_id, vswitch_id, ver,
-                ce_cat[ver]["cls"], False, 2, "", caller,
-            )
-            if std_cls and cls_cls:
-                specs["valkey_version"] = ver
-                specs["valkey_std_class"] = std_cls
-                specs["valkey_cls_class"] = cls_cls
-                break
-    except Exception as exc:
-        print(f"[aliyun-infra] Community spec discovery fallback ({exc})", file=sys.stderr)
+    tair_versions = sorted(tair_cat.keys(), key=lambda v: _parse_version_tuple(v) or (0,), reverse=True)
+    redis_versions = sorted(
+        [v for v in ce_cat if (_parse_version_tuple(v) or (0,)) < (8, 0)],
+        key=lambda v: _parse_version_tuple(v) or (0,),
+        reverse=True,
+    )
+    valkey_versions = sorted(
+        [v for v in ce_cat if (_parse_version_tuple(v) or (0,)) >= (8, 0)],
+        key=lambda v: _parse_version_tuple(v) or (0,),
+        reverse=True,
+    )
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        f_tair_r = pool.submit(_resolve_family, tair_cat, tair_versions, True)
+        f_redis_r = pool.submit(_resolve_family, ce_cat, redis_versions, False)
+        f_valkey_r = pool.submit(_resolve_family, ce_cat, valkey_versions, False)
+
+        for prefix, fut in (("tair", f_tair_r), ("redis", f_redis_r), ("valkey", f_valkey_r)):
+            try:
+                res = fut.result()
+                if res:
+                    specs[f"{prefix}_version"], specs[f"{prefix}_std_class"], specs[f"{prefix}_cls_class"] = res
+            except Exception as exc:
+                print(f"[aliyun-infra] {prefix} spec probe fallback ({exc})", file=sys.stderr)
 
     # Guarantee every Alibaba Cloud cluster spec is strictly proxy-mode (never direct-connect)
     for cls_key in ("tair_cls_class", "redis_cls_class", "valkey_cls_class"):
@@ -497,7 +505,6 @@ def ensure_network(
     caller: Callable[..., Dict[str, Any]] = call_aliyun_rpc,
 ) -> Dict[str, str]:
     """Find or create the shared free VPC, VSwitch, and SecurityGroup."""
-    # 1. VPC
     vpcs = caller(
         ak, sk, "vpc", region, "DescribeVpcs", {"VpcName": SHARED_VPC_NAME, "PageSize": 50}
     ).get("Vpcs", {}).get("Vpc", [])
@@ -536,22 +543,17 @@ def ensure_network(
             f"VPC {vpc_id} Available",
         )
 
-    # 2. VSwitch in target zone
-    vsws = caller(
-        ak,
-        sk,
-        "vpc",
-        region,
-        "DescribeVSwitches",
-        {"VpcId": vpc_id, "ZoneId": zone_id, "PageSize": 50},
-    ).get("VSwitches", {}).get("VSwitch", [])
-    vsw = next((s for s in vsws if s.get("VSwitchName") == SHARED_VSW_NAME), None) or (
-        vsws[0] if vsws else None
-    )
-    if vsw:
-        vsw_id = vsw["VSwitchId"]
-        print(f"[aliyun-infra] Reusing VSwitch {vsw_id} in {zone_id}", file=sys.stderr)
-    else:
+    # Query VSwitch and SecurityGroup in parallel
+    def _ensure_vsw() -> str:
+        vsws = caller(
+            ak, sk, "vpc", region, "DescribeVSwitches", {"VpcId": vpc_id, "ZoneId": zone_id, "PageSize": 50}
+        ).get("VSwitches", {}).get("VSwitch", [])
+        vsw = next((s for s in vsws if s.get("VSwitchName") == SHARED_VSW_NAME), None) or (
+            vsws[0] if vsws else None
+        )
+        if vsw:
+            print(f"[aliyun-infra] Reusing VSwitch {vsw['VSwitchId']} in {zone_id}", file=sys.stderr)
+            return vsw["VSwitchId"]
         created = caller(
             ak,
             sk,
@@ -583,21 +585,17 @@ def ensure_network(
             ),
             f"VSwitch {vsw_id} Available",
         )
+        return vsw_id
 
-    # 3. Security Group inside VPC (kept closed when idle; Terraform adds/removes /32 SSH rule per run)
-    sgs = caller(
-        ak,
-        sk,
-        "ecs",
-        region,
-        "DescribeSecurityGroups",
-        {"VpcId": vpc_id, "SecurityGroupName": SHARED_SG_NAME, "PageSize": 50},
-    ).get("SecurityGroups", {}).get("SecurityGroup", [])
-    sg = next((g for g in sgs if g.get("SecurityGroupName") == SHARED_SG_NAME), None)
-    if sg:
-        sg_id = sg["SecurityGroupId"]
-        print(f"[aliyun-infra] Reusing SecurityGroup {sg_id} ({SHARED_SG_NAME})", file=sys.stderr)
-    else:
+    def _ensure_sg() -> str:
+        sgs = caller(
+            ak, sk, "ecs", region, "DescribeSecurityGroups",
+            {"VpcId": vpc_id, "SecurityGroupName": SHARED_SG_NAME, "PageSize": 50},
+        ).get("SecurityGroups", {}).get("SecurityGroup", [])
+        sg = next((g for g in sgs if g.get("SecurityGroupName") == SHARED_SG_NAME), None)
+        if sg:
+            print(f"[aliyun-infra] Reusing SecurityGroup {sg['SecurityGroupId']} ({SHARED_SG_NAME})", file=sys.stderr)
+            return sg["SecurityGroupId"]
         created = caller(
             ak,
             sk,
@@ -614,6 +612,13 @@ def ensure_network(
         )
         sg_id = created["SecurityGroupId"]
         print(f"[aliyun-infra] Created SecurityGroup {sg_id} ({SHARED_SG_NAME})", file=sys.stderr)
+        return sg_id
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_vsw = pool.submit(_ensure_vsw)
+        f_sg = pool.submit(_ensure_sg)
+        vsw_id = f_vsw.result()
+        sg_id = f_sg.result()
 
     return {
         "vpc_id": vpc_id,
@@ -621,6 +626,440 @@ def ensure_network(
         "vswitch_id": vsw_id,
         "security_group_id": sg_id,
     }
+
+
+def _resolve_bastion_ecs_spec(
+    ak: str,
+    sk: str,
+    region: str,
+    zone_id: str,
+    caller: Callable[..., Dict[str, Any]] = call_aliyun_rpc,
+) -> Tuple[str, str]:
+    """Resolve cheapest in-stock 2C4G PostPaid ECS type and latest Ubuntu 24.04 image in parallel."""
+    def _get_type() -> str:
+        avail = caller(
+            ak,
+            sk,
+            "ecs",
+            region,
+            "DescribeAvailableResource",
+            {
+                "ZoneId": zone_id,
+                "InstanceChargeType": "PostPaid",
+                "DestinationResource": "InstanceType",
+                "Cores": 2,
+                "Memory": 4,
+                "SystemDiskCategory": "cloud_essd",
+            },
+        )
+        types: List[str] = []
+        for z in avail.get("AvailableZones", {}).get("AvailableZone", []):
+            for r in z.get("AvailableResources", {}).get("AvailableResource", []):
+                for sr in r.get("SupportedResources", {}).get("SupportedResource", []):
+                    if sr.get("Status") == "Available" and sr.get("Value"):
+                        types.append(str(sr["Value"]))
+        for pref in PREFERRED_BASTION_TYPES:
+            if pref in types:
+                return pref
+        return types[0] if types else "ecs.c6.large"
+
+    def _get_image() -> str:
+        imgs = caller(
+            ak,
+            sk,
+            "ecs",
+            region,
+            "DescribeImages",
+            {
+                "ImageOwnerAlias": "system",
+                "OSType": "linux",
+                "ImageName": "ubuntu_24_04_x64_20G_alibase_*",
+                "PageSize": 20,
+            },
+        ).get("Images", {}).get("Image", [])
+        imgs.sort(key=lambda i: (i.get("CreationTime") or "", i.get("ImageId") or ""), reverse=True)
+        if not imgs:
+            raise RuntimeError(f"No Ubuntu 24.04 system image found in {region}")
+        return str(imgs[0]["ImageId"])
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_t = pool.submit(_get_type)
+        f_i = pool.submit(_get_image)
+        return f_t.result(), f_i.result()
+
+
+def provision_all(
+    ak: str,
+    sk: str,
+    region: str,
+    zone_id: str,
+    vpc_id: str,
+    vswitch_id: str,
+    security_group_id: str,
+    vpc_cidr: str,
+    runner_ip: str,
+    ssh_public_key: str,
+    specs: Dict[str, str],
+    run_id: str,
+    state_file: str = "",
+    caller: Callable[..., Dict[str, Any]] = call_aliyun_rpc,
+) -> Dict[str, Any]:
+    """Provision all 6 Alibaba Cloud DBs (Tair, Redis, Valkey Std+ProxyCls) + Bastion in parallel.
+
+    Much faster than Terraform (~2.5m vs ~6m) because all OpenAPI calls fire
+    simultaneously and polling runs every 5s with immediate per-instance whitelist.
+    """
+    for cls_key in ("tair_cls_class", "redis_cls_class", "valkey_cls_class"):
+        if ".with.proxy." not in specs[cls_key]:
+            raise ValueError(
+                f"Alibaba Cloud cluster spec {cls_key} must use proxy mode (*.with.proxy.*), got: {specs[cls_key]}"
+            )
+
+    suffix = secrets.token_hex(3)
+    password = _generate_db_password()
+    kp_name = f"resp-compat-kp-{suffix}"
+    bastion_name = f"resp-compat-bastion-{suffix}"
+
+    state: Dict[str, Any] = {
+        "region": region,
+        "run_id": run_id,
+        "security_group_id": security_group_id,
+        "runner_ip": runner_ip,
+        "key_pair_name": kp_name,
+        "bastion_id": "",
+        "kv_ids": [],
+    }
+
+    def _save_state() -> None:
+        if state_file:
+            with open(state_file, "w", encoding="utf-8") as fh:
+                json.dump(state, fh, indent=2)
+
+    db_targets = [
+        {
+            "action": "CreateTairInstance",
+            "instance_type": "tair_rdb",
+            "name": f"resp-tair-std-{suffix}",
+            "product": "AliyunTair",
+            "display_name": "Alibaba Cloud Tair",
+            "version": specs["tair_version"],
+            "instance_class": specs["tair_std_class"],
+            "shard_count": None,
+            "cluster": False,
+        },
+        {
+            "action": "CreateTairInstance",
+            "instance_type": "tair_rdb",
+            "name": f"resp-tair-cls-{suffix}",
+            "product": "AliyunTairCluster",
+            "display_name": "Alibaba Cloud Tair Cluster",
+            "version": specs["tair_version"],
+            "instance_class": specs["tair_cls_class"],
+            "shard_count": 2,
+            "cluster": True,
+        },
+        {
+            "action": "CreateInstance",
+            "instance_type": "Redis",
+            "name": f"resp-redis-std-{suffix}",
+            "product": "AliyunRedis",
+            "display_name": "Alibaba Cloud Redis",
+            "version": specs["redis_version"],
+            "instance_class": specs["redis_std_class"],
+            "shard_count": None,
+            "cluster": False,
+        },
+        {
+            "action": "CreateInstance",
+            "instance_type": "Redis",
+            "name": f"resp-redis-cls-{suffix}",
+            "product": "AliyunRedisCluster",
+            "display_name": "Alibaba Cloud Redis Cluster",
+            "version": specs["redis_version"],
+            "instance_class": specs["redis_cls_class"],
+            "shard_count": 2,
+            "cluster": True,
+        },
+        {
+            "action": "CreateInstance",
+            "instance_type": "Redis",
+            "name": f"resp-valkey-std-{suffix}",
+            "product": "AliyunValkey",
+            "display_name": "Alibaba Cloud Valkey",
+            "version": specs["valkey_version"],
+            "instance_class": specs["valkey_std_class"],
+            "shard_count": None,
+            "cluster": False,
+        },
+        {
+            "action": "CreateInstance",
+            "instance_type": "Redis",
+            "name": f"resp-valkey-cls-{suffix}",
+            "product": "AliyunValkeyCluster",
+            "display_name": "Alibaba Cloud Valkey Cluster",
+            "version": specs["valkey_version"],
+            "instance_class": specs["valkey_cls_class"],
+            "shard_count": 2,
+            "cluster": True,
+        },
+    ]
+
+    def _create_bastion() -> str:
+        # Prepare SG rule, KeyPair, and ECS spec concurrently
+        with ThreadPoolExecutor(max_workers=3) as sub:
+            f_sg = sub.submit(
+                caller,
+                ak, sk, "ecs", region, "AuthorizeSecurityGroup",
+                {
+                    "SecurityGroupId": security_group_id,
+                    "IpProtocol": "tcp",
+                    "PortRange": "22/22",
+                    "SourceCidrIp": f"{runner_ip}/32",
+                    "NicType": "intranet",
+                    "Policy": "accept",
+                    "Priority": 1,
+                    "Description": f"resp-compat run_id={run_id}",
+                },
+            )
+            f_kp = sub.submit(
+                caller,
+                ak, sk, "ecs", region, "ImportKeyPair",
+                {
+                    "KeyPairName": kp_name,
+                    "PublicKeyBody": ssh_public_key,
+                    "Tag.1.Key": "managed_by",
+                    "Tag.1.Value": "resp-compatibility",
+                    "Tag.2.Key": "run_id",
+                    "Tag.2.Value": run_id or "daily",
+                },
+            )
+            f_spec = sub.submit(_resolve_bastion_ecs_spec, ak, sk, region, zone_id, caller)
+            f_sg.result()
+            f_kp.result()
+            itype, img_id = f_spec.result()
+
+        resp = caller(
+            ak,
+            sk,
+            "ecs",
+            region,
+            "RunInstances",
+            {
+                "ZoneId": zone_id,
+                "VSwitchId": vswitch_id,
+                "SecurityGroupId": security_group_id,
+                "InstanceType": itype,
+                "ImageId": img_id,
+                "InstanceName": bastion_name,
+                "InstanceChargeType": "PostPaid",
+                "InternetChargeType": "PayByTraffic",
+                "InternetMaxBandwidthOut": 10,
+                "SystemDisk.Category": "cloud_essd",
+                "KeyPairName": kp_name,
+                "Amount": 1,
+                "Tag.1.Key": "managed_by",
+                "Tag.1.Value": "resp-compatibility",
+                "Tag.2.Key": "run_id",
+                "Tag.2.Value": run_id or "daily",
+            },
+        )
+        bid = resp["InstanceIdSets"]["InstanceIdSet"][0]
+        print(f"[aliyun-infra] Created Bastion ECS {bid} ({itype}, {img_id})", file=sys.stderr)
+        return bid
+
+    def _create_db(t: Dict[str, Any]) -> Tuple[Dict[str, Any], str]:
+        params: Dict[str, Any] = {
+            "ZoneId": zone_id,
+            "VpcId": vpc_id,
+            "VSwitchId": vswitch_id,
+            "ChargeType": "PostPaid",
+            "InstanceType": t["instance_type"],
+            "EngineVersion": t["version"],
+            "InstanceClass": t["instance_class"],
+            "InstanceName": t["name"],
+            "Password": password,
+            "Tag.1.Key": "managed_by",
+            "Tag.1.Value": "resp-compatibility",
+            "Tag.2.Key": "run_id",
+            "Tag.2.Value": run_id or "daily",
+        }
+        if t["shard_count"]:
+            params["ShardCount"] = t["shard_count"]
+        resp = caller(ak, sk, "r-kvstore", region, t["action"], params)
+        iid = resp["InstanceId"]
+        print(
+            f"[aliyun-infra] Created {t['display_name']} {t['version']} ({t['instance_class']}): {iid}",
+            file=sys.stderr,
+        )
+        return t, iid
+
+    # Fire all 6 DB creations + Bastion ECS creation simultaneously
+    created_dbs: List[Tuple[Dict[str, Any], str]] = []
+    with ThreadPoolExecutor(max_workers=7) as pool:
+        f_bastion = pool.submit(_create_bastion)
+        f_dbs = [pool.submit(_create_db, t) for t in db_targets]
+        state["bastion_id"] = f_bastion.result()
+        for f in f_dbs:
+            t, iid = f.result()
+            created_dbs.append((t, iid))
+            state["kv_ids"].append(iid)
+        _save_state()
+
+    def _wait_bastion_ip(bid: str) -> str:
+        ip = _wait_until(
+            lambda: next(
+                (
+                    (inst.get("PublicIpAddress") or {}).get("IpAddress", [None])[0]
+                    for inst in caller(
+                        ak, sk, "ecs", region, "DescribeInstances", {"InstanceIds": json.dumps([bid])}
+                    )
+                    .get("Instances", {})
+                    .get("Instance", [])
+                    if inst.get("Status") == "Running"
+                    and (inst.get("PublicIpAddress") or {}).get("IpAddress")
+                ),
+                None,
+            ),
+            f"Bastion ECS {bid} Running + PublicIp",
+            timeout_sec=180,
+            interval_sec=3,
+        )
+        print(f"[aliyun-infra] Bastion ready: {bid} ({ip})", file=sys.stderr)
+        return str(ip)
+
+    def _wait_db_ready(t: Dict[str, Any], iid: str) -> Dict[str, Any]:
+        attr = _wait_until(
+            lambda: next(
+                (
+                    inst
+                    for inst in caller(
+                        ak, sk, "r-kvstore", region, "DescribeInstanceAttribute", {"InstanceId": iid}
+                    )
+                    .get("Instances", {})
+                    .get("DBInstanceAttribute", [])
+                    if inst.get("InstanceStatus") == "Normal" and inst.get("ConnectionDomain")
+                ),
+                None,
+            ),
+            f"{t['product']} ({iid}) Normal",
+            timeout_sec=600,
+            interval_sec=5,
+        )
+        caller(
+            ak, sk, "r-kvstore", region, "ModifySecurityIps", {"InstanceId": iid, "SecurityIps": vpc_cidr}
+        )
+        print(f"[aliyun-infra] Ready: {t['product']} ({iid})", file=sys.stderr)
+        return {
+            "product": t["product"],
+            "display_name": t["display_name"],
+            "provider": "aliyun",
+            "host": attr["ConnectionDomain"],
+            "port": int(attr.get("Port") or 6379),
+            "password": password,
+            "ssl": False,
+            "cluster": t["cluster"],
+            "cluster_proxy": t["cluster"],
+            "version": t["version"],
+        }
+
+    # Poll Bastion and all 6 DBs concurrently
+    endpoints_by_product: Dict[str, Dict[str, Any]] = {}
+    with ThreadPoolExecutor(max_workers=7) as pool:
+        f_bip = pool.submit(_wait_bastion_ip, state["bastion_id"])
+        f_ready = [pool.submit(_wait_db_ready, t, iid) for t, iid in created_dbs]
+        bastion_ip = f_bip.result()
+        for f in as_completed(f_ready):
+            ep = f.result()
+            endpoints_by_product[ep["product"]] = ep
+
+    ordered_endpoints = [endpoints_by_product[t["product"]] for t in db_targets if t["product"] in endpoints_by_product]
+    return {"bastion_ip": bastion_ip, "endpoints": ordered_endpoints, "state": state}
+
+
+def teardown_all(
+    ak: str,
+    sk: str,
+    region: str,
+    state_file: str = "",
+    run_id: str = "",
+    caller: Callable[..., Dict[str, Any]] = call_aliyun_rpc,
+) -> Dict[str, int]:
+    """Fast parallel async teardown of all ephemeral Alibaba Cloud resources + orphan sweep."""
+    state: Dict[str, Any] = {}
+    if state_file and os.path.exists(state_file):
+        try:
+            with open(state_file, "r", encoding="utf-8") as fh:
+                state = json.load(fh)
+        except Exception as exc:
+            print(f"[aliyun-infra] Could not read state file {state_file}: {exc}", file=sys.stderr)
+
+    deleted = {"kvstore": 0, "ecs": 0, "keypair": 0, "sg_rule": 0}
+    kv_ids: List[str] = list(state.get("kv_ids") or [])
+    bastion_id = str(state.get("bastion_id") or "")
+    kp_name = str(state.get("key_pair_name") or "")
+    sg_id = str(state.get("security_group_id") or "")
+    runner_ip = str(state.get("runner_ip") or "")
+
+    def _del_kv(iid: str) -> int:
+        try:
+            caller(ak, sk, "r-kvstore", region, "DeleteInstance", {"InstanceId": iid})
+            print(f"[aliyun-infra] Deleted KVStore {iid}", file=sys.stderr)
+            return 1
+        except Exception as exc:
+            print(f"[aliyun-infra] DeleteInstance {iid} warning: {exc}", file=sys.stderr)
+            return 0
+
+    def _del_ecs(bid: str) -> int:
+        if not bid:
+            return 0
+        try:
+            caller(ak, sk, "ecs", region, "DeleteInstance", {"InstanceId": bid, "Force": "true"})
+            print(f"[aliyun-infra] Deleted Bastion ECS {bid}", file=sys.stderr)
+            return 1
+        except Exception as exc:
+            print(f"[aliyun-infra] DeleteInstance (ecs) {bid} warning: {exc}", file=sys.stderr)
+            return 0
+
+    def _del_sg() -> int:
+        if not sg_id or not runner_ip:
+            return 0
+        try:
+            caller(
+                ak, sk, "ecs", region, "RevokeSecurityGroup",
+                {
+                    "SecurityGroupId": sg_id,
+                    "IpProtocol": "tcp",
+                    "PortRange": "22/22",
+                    "SourceCidrIp": f"{runner_ip}/32",
+                    "NicType": "intranet",
+                    "Policy": "accept",
+                },
+            )
+            return 1
+        except Exception as exc:
+            print(f"[aliyun-infra] RevokeSecurityGroup warning: {exc}", file=sys.stderr)
+            return 0
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        kv_futs = [pool.submit(_del_kv, iid) for iid in kv_ids]
+        ecs_fut = pool.submit(_del_ecs, bastion_id)
+        sg_fut = pool.submit(_del_sg)
+        deleted["kvstore"] = sum(f.result() for f in kv_futs)
+        deleted["ecs"] = ecs_fut.result()
+        deleted["sg_rule"] = sg_fut.result()
+
+    if kp_name:
+        try:
+            caller(ak, sk, "ecs", region, "DeleteKeyPairs", {"KeyPairNames": json.dumps([kp_name])})
+            deleted["keypair"] = 1
+        except Exception as exc:
+            print(f"[aliyun-infra] DeleteKeyPairs {kp_name} warning: {exc}", file=sys.stderr)
+
+    # Always run orphan sweep as a second safety net (covers crashed partial runs or stale leftovers)
+    sweep = cleanup_orphans(ak, sk, region, run_id=run_id or str(state.get("run_id") or ""), caller=caller)
+    for k in deleted:
+        deleted[k] += sweep.get(k, 0)
+    return deleted
 
 
 def provision_valkey(
@@ -637,12 +1076,7 @@ def provision_valkey(
     run_id: str,
     caller: Callable[..., Dict[str, Any]] = call_aliyun_rpc,
 ) -> List[Dict[str, Any]]:
-    """Provision Alibaba Cloud Valkey Community Edition (Standalone + Proxy Cluster).
-
-    Uses r-kvstore CreateInstance directly because Terraform `alicloud_kvstore_instance`
-    currently restricts `engine_version` to <= 7.0 in its client-side validator.
-    Both instances are tagged with `run_id` and always swept by `cleanup-orphans`.
-    """
+    """Provision Alibaba Cloud Valkey Community Edition (Standalone + Proxy Cluster)."""
     if ".with.proxy." not in cls_class:
         raise ValueError(
             f"Alibaba Cloud Valkey Cluster must use a proxy-mode class (*.with.proxy.*), got: {cls_class}"
@@ -670,8 +1104,7 @@ def provision_valkey(
         },
     ]
 
-    created: List[Tuple[Dict[str, Any], str]] = []
-    for t in targets:
+    def _create(t: Dict[str, Any]) -> Tuple[Dict[str, Any], str]:
         params: Dict[str, Any] = {
             "ZoneId": zone_id,
             "VpcId": vpc_id,
@@ -690,17 +1123,15 @@ def provision_valkey(
         if t["shard_count"]:
             params["ShardCount"] = t["shard_count"]
         resp = caller(ak, sk, "r-kvstore", region, "CreateInstance", params)
-        iid = resp["InstanceId"]
-        print(
-            f"[aliyun-infra] Created {t['display_name']} {version} ({t['instance_class']}): {iid}",
-            file=sys.stderr,
-        )
-        created.append((t, iid))
+        return t, resp["InstanceId"]
 
-    endpoints: List[Dict[str, Any]] = []
-    for t, iid in created:
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        created = list(pool.map(_create, targets))
+
+    def _wait_one(pair: Tuple[Dict[str, Any], str]) -> Dict[str, Any]:
+        t, iid = pair
         attr = _wait_until(
-            lambda iid=iid: next(
+            lambda: next(
                 (
                     inst
                     for inst in caller(
@@ -714,33 +1145,24 @@ def provision_valkey(
             ),
             f"Valkey instance {iid} Normal",
             timeout_sec=600,
-            interval_sec=10,
+            interval_sec=5,
         )
-        caller(
-            ak,
-            sk,
-            "r-kvstore",
-            region,
-            "ModifySecurityIps",
-            {"InstanceId": iid, "SecurityIps": vpc_cidr},
-        )
-        endpoints.append(
-            {
-                "product": t["product"],
-                "display_name": t["display_name"],
-                "provider": "aliyun",
-                "host": attr["ConnectionDomain"],
-                "port": int(attr.get("Port") or 6379),
-                "password": password,
-                "ssl": False,
-                "cluster": t["cluster"],
-                "cluster_proxy": t["cluster"],
-                "version": version,
-            }
-        )
-        print(f"[aliyun-infra] Valkey ready: {t['product']} ({iid})", file=sys.stderr)
+        caller(ak, sk, "r-kvstore", region, "ModifySecurityIps", {"InstanceId": iid, "SecurityIps": vpc_cidr})
+        return {
+            "product": t["product"],
+            "display_name": t["display_name"],
+            "provider": "aliyun",
+            "host": attr["ConnectionDomain"],
+            "port": int(attr.get("Port") or 6379),
+            "password": password,
+            "ssl": False,
+            "cluster": t["cluster"],
+            "cluster_proxy": t["cluster"],
+            "version": version,
+        }
 
-    return endpoints
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        return list(pool.map(_wait_one, created))
 
 
 def cleanup_orphans(
@@ -820,7 +1242,7 @@ def cleanup_orphans(
     except Exception as exc:
         print(f"[aliyun-infra] DescribeKeyPairs warning: {exc}")
 
-    # 4. Stale /32 SSH rules left on resp-compat-shared-sg if Terraform crashed mid-run
+    # 4. Stale /32 SSH rules left on resp-compat-shared-sg
     try:
         sgs = caller(
             ak, sk, "ecs", region, "DescribeSecurityGroups", {"SecurityGroupName": SHARED_SG_NAME, "PageSize": 20}
@@ -863,14 +1285,39 @@ def cleanup_orphans(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Alibaba Cloud CI network reuse, dynamic SKU resolution & cleanup")
+    parser = argparse.ArgumentParser(description="Alibaba Cloud CI fast parallel provisioning, network reuse & cleanup")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_net = sub.add_parser("ensure-network", help="Find or create shared free VPC/VSwitch/SG & resolve cheapest highest-version SKUs")
     p_net.add_argument("--github-output", default="", help="Write outputs to GITHUB_OUTPUT file")
     p_net.add_argument("--skip-specs", action="store_true", help="Skip dynamic SKU/version discovery")
 
-    p_val = sub.add_parser("provision-valkey", help="Provision Alibaba Cloud Valkey Community Edition & append to endpoints JSON")
+    p_all = sub.add_parser("provision-all", help="Fast parallel OpenAPI provisioning of all 6 DBs + Bastion ECS")
+    p_all.add_argument("--vpc-id", required=True)
+    p_all.add_argument("--vswitch-id", required=True)
+    p_all.add_argument("--security-group-id", required=True)
+    p_all.add_argument("--vpc-cidr", default=SHARED_VPC_CIDR)
+    p_all.add_argument("--runner-ip", required=True)
+    p_all.add_argument("--ssh-public-key", required=True)
+    p_all.add_argument("--tair-version", required=True)
+    p_all.add_argument("--tair-std-class", required=True)
+    p_all.add_argument("--tair-cls-class", required=True)
+    p_all.add_argument("--redis-version", required=True)
+    p_all.add_argument("--redis-std-class", required=True)
+    p_all.add_argument("--redis-cls-class", required=True)
+    p_all.add_argument("--valkey-version", required=True)
+    p_all.add_argument("--valkey-std-class", required=True)
+    p_all.add_argument("--valkey-cls-class", required=True)
+    p_all.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", "daily"))
+    p_all.add_argument("--state-file", default="/tmp/aliyun_state.json")
+    p_all.add_argument("--endpoints-file", required=True)
+    p_all.add_argument("--github-output", default="")
+
+    p_td = sub.add_parser("teardown-all", help="Fast parallel async teardown of all ephemeral Alibaba Cloud resources")
+    p_td.add_argument("--state-file", default="/tmp/aliyun_state.json")
+    p_td.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", ""))
+
+    p_val = sub.add_parser("provision-valkey", help="Provision Alibaba Cloud Valkey Community Edition & merge into endpoints JSON")
     p_val.add_argument("--vpc-id", required=True)
     p_val.add_argument("--vswitch-id", required=True)
     p_val.add_argument("--vpc-cidr", default=SHARED_VPC_CIDR)
@@ -878,10 +1325,10 @@ def main() -> int:
     p_val.add_argument("--std-class", required=True)
     p_val.add_argument("--cls-class", required=True)
     p_val.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", "daily"))
-    p_val.add_argument("--endpoints-file", required=True, help="JSON endpoints file to merge Valkey entries into")
+    p_val.add_argument("--endpoints-file", required=True)
 
     p_clean = sub.add_parser("cleanup-orphans", help="Sweep any leaked ephemeral resources")
-    p_clean.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", ""), help="Current CI run_id")
+    p_clean.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", ""))
     p_clean.add_argument("--min-age-min", type=float, default=30.0)
 
     args = parser.parse_args()
@@ -905,6 +1352,49 @@ def main() -> int:
         print(json.dumps(info))
         return 0
 
+    if args.cmd == "provision-all":
+        specs = {
+            "tair_version": args.tair_version,
+            "tair_std_class": args.tair_std_class,
+            "tair_cls_class": args.tair_cls_class,
+            "redis_version": args.redis_version,
+            "redis_std_class": args.redis_std_class,
+            "redis_cls_class": args.redis_cls_class,
+            "valkey_version": args.valkey_version,
+            "valkey_std_class": args.valkey_std_class,
+            "valkey_cls_class": args.valkey_cls_class,
+        }
+        result = provision_all(
+            ak=ak,
+            sk=sk,
+            region=region,
+            zone_id=zone_id,
+            vpc_id=args.vpc_id,
+            vswitch_id=args.vswitch_id,
+            security_group_id=args.security_group_id,
+            vpc_cidr=args.vpc_cidr,
+            runner_ip=args.runner_ip,
+            ssh_public_key=args.ssh_public_key,
+            specs=specs,
+            run_id=args.run_id,
+            state_file=args.state_file,
+        )
+        with open(args.endpoints_file, "w", encoding="utf-8") as fh:
+            json.dump(result["endpoints"], fh, indent=2)
+        if args.github_output:
+            with open(args.github_output, "a", encoding="utf-8") as fh:
+                fh.write(f"bastion_ip={result['bastion_ip']}\n")
+        print(
+            f"[aliyun-infra] Provisioned {len(result['endpoints'])} endpoints & bastion {result['bastion_ip']}",
+            file=sys.stderr,
+        )
+        return 0
+
+    if args.cmd == "teardown-all":
+        counts = teardown_all(ak, sk, region, state_file=args.state_file, run_id=args.run_id)
+        print(f"[aliyun-infra] Teardown summary: {json.dumps(counts)}")
+        return 0
+
     if args.cmd == "provision-valkey":
         valkey_eps = provision_valkey(
             ak=ak,
@@ -923,10 +1413,8 @@ def main() -> int:
         if os.path.exists(args.endpoints_file):
             with open(args.endpoints_file, "r", encoding="utf-8") as fh:
                 existing = json.load(fh)
-        merged = existing + valkey_eps
         with open(args.endpoints_file, "w", encoding="utf-8") as fh:
-            json.dump(merged, fh, indent=2)
-        print(f"[aliyun-infra] Merged {len(valkey_eps)} Valkey endpoints into {args.endpoints_file}", file=sys.stderr)
+            json.dump(existing + valkey_eps, fh, indent=2)
         return 0
 
     if args.cmd == "cleanup-orphans":

@@ -29,7 +29,7 @@ def wait_for_tcp(host: str, port: int, timeout_sec: int = 120) -> None:
                 return
         except Exception as exc:
             last_err = exc
-            time.sleep(3)
+            time.sleep(1)
     raise TimeoutError(f"Endpoint {host}:{port} not reachable within {timeout_sec}s: {last_err}")
 
 
@@ -91,8 +91,8 @@ def main() -> None:
     parser.add_argument("--testfile", default=os.path.join(REPO_ROOT, "cts.json"))
     parser.add_argument("--output-dir", required=True, help="Directory to store JSON result files")
     parser.add_argument("--wait-sec", type=int, default=120, help="TCP/DNS readiness timeout per endpoint")
-    parser.add_argument("--timeout", type=float, default=15.0, help="Per-command socket timeout")
-    parser.add_argument("--workers", type=int, default=4, help="Parallel worker count")
+    parser.add_argument("--timeout", type=float, default=5.0, help="Per-command socket timeout")
+    parser.add_argument("--workers", type=int, default=8, help="Parallel worker count")
     args = parser.parse_args()
 
     os.makedirs(args.output_dir, exist_ok=True)

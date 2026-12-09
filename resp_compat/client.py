@@ -35,7 +35,7 @@ class RespClientManager:
         self.cluster_proxy = bool(cluster_proxy)
         self.use_cluster_client = bool(cluster and not cluster_proxy)
         self.socket_timeout = socket_timeout
-        self.socket_connect_timeout = socket_connect_timeout
+        self.socket_connect_timeout = min(socket_connect_timeout, socket_timeout)
         self.retries = retries
         self.client: Any = None
         self.resp3_client: Any = None
@@ -70,10 +70,18 @@ class RespClientManager:
                 last_err = exc
                 if attempt < self.retries:
                     time.sleep(min(2 * attempt, 5))
+            except (redis.exceptions.TimeoutError, TimeoutError) as exc:
+                # Fail fast on socket timeouts during reconnect/RESP3 handshake to avoid
+                # multiplying socket_timeout across long backoff loops (e.g. Kvrocks/Pika).
+                last_err = exc
+                if attempt < min(self.retries, 2):
+                    time.sleep(0.3)
+                    continue
+                break
             except Exception as exc:
                 last_err = exc
                 if attempt < self.retries:
-                    time.sleep(min(2 * attempt, 5))
+                    time.sleep(min(attempt, 3))
         raise ConnectionError(
             f"Failed to connect to {self.host}:{self.port} (cluster={self.cluster}, protocol={protocol}): {last_err}"
         ) from last_err

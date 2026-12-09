@@ -436,3 +436,97 @@ def test_provision_valkey_rejects_non_proxy_cluster_class():
             cls_class="redis.shard.small.2.ce",
             run_id="run-1",
         )
+
+
+def test_provision_all_and_teardown_all_parallel_openapi(tmp_path):
+    deleted: List[Tuple[str, str]] = []
+    whitelisted: List[str] = []
+
+    def fake_caller(ak, sk, service, region, action, extra=None):
+        extra = extra or {}
+        if service == "ecs" and action == "AuthorizeSecurityGroup":
+            return {}
+        if service == "ecs" and action == "ImportKeyPair":
+            return {"KeyPairName": extra["KeyPairName"]}
+        if service == "ecs" and action == "DescribeAvailableResource":
+            return {
+                "AvailableZones": {
+                    "AvailableZone": [
+                        {
+                            "AvailableResources": {
+                                "AvailableResource": [
+                                    {"SupportedResources": {"SupportedResource": [{"Status": "Available", "Value": "ecs.u2a-c1m2.large"}]}}
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        if service == "ecs" and action == "DescribeImages":
+            return {"Images": {"Image": [{"ImageId": "ubuntu_24_04_x64_20G_alibase_20261123.vhd", "CreationTime": "2026-11-23T00:00:00Z"}]}}
+        if service == "ecs" and action == "RunInstances":
+            return {"InstanceIdSets": {"InstanceIdSet": ["i-bastion-1"]}}
+        if service == "ecs" and action == "DescribeInstances":
+            if extra.get("InstanceIds"):
+                return {"Instances": {"Instance": [{"InstanceId": "i-bastion-1", "Status": "Running", "PublicIpAddress": {"IpAddress": ["1.2.3.4"]}}]}}
+            return {"Instances": {"Instance": []}}
+        if service == "r-kvstore" and action in ("CreateTairInstance", "CreateInstance"):
+            return {"InstanceId": f"r-{extra['InstanceName']}"}
+        if service == "r-kvstore" and action == "DescribeInstanceAttribute":
+            iid = extra["InstanceId"]
+            return {"Instances": {"DBInstanceAttribute": [{"InstanceId": iid, "InstanceStatus": "Normal", "ConnectionDomain": f"{iid}.redis.rds.aliyuncs.com", "Port": 6379}]}}
+        if service == "r-kvstore" and action == "ModifySecurityIps":
+            whitelisted.append(extra["InstanceId"])
+            return {}
+        if service == "r-kvstore" and action == "DeleteInstance":
+            deleted.append(("kvstore", extra["InstanceId"]))
+            return {}
+        if service == "ecs" and action == "DeleteInstance":
+            deleted.append(("ecs", extra["InstanceId"]))
+            return {}
+        if service == "ecs" and action == "RevokeSecurityGroup":
+            deleted.append(("sg_rule", extra["SourceCidrIp"]))
+            return {}
+        if service == "ecs" and action == "DeleteKeyPairs":
+            deleted.append(("keypair", extra["KeyPairNames"]))
+            return {}
+        if action in ("DescribeInstances", "DescribeKeyPairs", "DescribeSecurityGroups"):
+            return {}
+        raise AssertionError(f"Unexpected call {service}.{action}")
+
+    state_file = tmp_path / "state.json"
+    res = aliyun_infra.provision_all(
+        ak="ak",
+        sk="sk",
+        region="cn-hongkong",
+        zone_id="cn-hongkong-b",
+        vpc_id="vpc-1",
+        vswitch_id="vsw-1",
+        security_group_id="sg-1",
+        vpc_cidr="172.16.0.0/24",
+        runner_ip="9.9.9.9",
+        ssh_public_key="ssh-rsa AAAAB3",
+        specs=dict(aliyun_infra.FALLBACK_SPECS),
+        run_id="run-fast",
+        state_file=str(state_file),
+        caller=fake_caller,
+    )
+    assert res["bastion_ip"] == "1.2.3.4"
+    assert [e["product"] for e in res["endpoints"]] == [
+        "AliyunTair",
+        "AliyunTairCluster",
+        "AliyunRedis",
+        "AliyunRedisCluster",
+        "AliyunValkey",
+        "AliyunValkeyCluster",
+    ]
+    assert len(whitelisted) == 6
+    assert state_file.exists()
+
+    counts = aliyun_infra.teardown_all(
+        ak="ak", sk="sk", region="cn-hongkong", state_file=str(state_file), run_id="run-fast", caller=fake_caller
+    )
+    assert counts["kvstore"] == 6
+    assert counts["ecs"] == 1
+    assert counts["keypair"] == 1
+    assert counts["sg_rule"] == 1
