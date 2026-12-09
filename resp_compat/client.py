@@ -72,13 +72,23 @@ class RespClientManager:
                     time.sleep(min(2 * attempt, 5))
             except (redis.exceptions.TimeoutError, TimeoutError) as exc:
                 # Fail fast on socket timeouts during reconnect/RESP3 handshake to avoid
-                # multiplying socket_timeout across long backoff loops (e.g. Kvrocks/Pika).
+                # multiplying socket_timeout across long backoff loops (e.g. Kvrocks/PikiwiDB).
+                if protocol == 3 and self.client is not None:
+                    self._resp3_unsupported_error = f"RESP3 handshake timeout: {exc}"
+                    raise ConnectionError(
+                        f"Server {self.host}:{self.port} does not support RESP3: {exc}"
+                    ) from exc
                 last_err = exc
                 if attempt < min(self.retries, 2):
                     time.sleep(0.3)
                     continue
                 break
             except Exception as exc:
+                if protocol == 3 and self.client is not None:
+                    self._resp3_unsupported_error = str(exc)
+                    raise ConnectionError(
+                        f"Server {self.host}:{self.port} does not support RESP3: {exc}"
+                    ) from exc
                 last_err = exc
                 if attempt < self.retries:
                     time.sleep(min(attempt, 3))
