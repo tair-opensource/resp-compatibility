@@ -162,7 +162,7 @@
     },
     {
       "date": "2026-12-09",
-      "timestamp_utc": "2026-12-09T13:15:45Z",
+      "timestamp_utc": "2026-12-09T13:27:09Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
@@ -190,12 +190,12 @@
           "provider": "opensource",
           "mode": "standalone",
           "version": "df-v2.2.0",
-          "redis_7_2": 94.24,
-          "redis_8_0": 88.3,
-          "redis_8_12": 73.7,
-          "valkey_8_1": 92.65,
-          "valkey_9_2": 81.5,
-          "overall": 69.15
+          "redis_7_2": 94.33,
+          "redis_8_0": 88.38,
+          "redis_8_12": 73.77,
+          "valkey_8_1": 92.74,
+          "valkey_9_2": 81.58,
+          "overall": 69.22
         },
         "Garnet": {
           "provider": "opensource",
@@ -208,38 +208,16 @@
           "valkey_9_2": 70.75,
           "overall": 60.56
         },
-        "KeyDB": {
-          "provider": "opensource",
-          "mode": "standalone",
-          "version": "6.3.4",
-          "redis_7_2": 86.68,
-          "redis_8_0": 78.89,
-          "redis_8_12": 65.0,
-          "valkey_8_1": 85.22,
-          "valkey_9_2": 72.41,
-          "overall": 60.94
-        },
         "Kvrocks": {
           "provider": "opensource",
           "mode": "standalone",
           "version": "2.17.0",
-          "redis_7_2": 85.6,
-          "redis_8_0": 78.15,
-          "redis_8_12": 67.43,
-          "valkey_8_1": 84.87,
-          "valkey_9_2": 73.91,
-          "overall": 63.21
-        },
-        "Redict": {
-          "provider": "opensource",
-          "mode": "standalone",
-          "version": "7.2.4",
-          "redis_7_2": 100.0,
-          "redis_8_0": 91.24,
-          "redis_8_12": 75.19,
-          "valkey_8_1": 98.32,
-          "valkey_9_2": 83.53,
-          "overall": 70.48
+          "redis_7_2": 85.51,
+          "redis_8_0": 78.07,
+          "redis_8_12": 67.36,
+          "valkey_8_1": 84.78,
+          "valkey_9_2": 73.83,
+          "overall": 63.15
         },
         "AliyunRedis": {
           "provider": "aliyun",
