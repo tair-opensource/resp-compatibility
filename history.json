@@ -162,7 +162,7 @@
     },
     {
       "date": "2026-12-09",
-      "timestamp_utc": "2026-12-09T07:56:11Z",
+      "timestamp_utc": "2026-12-09T08:02:10Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
@@ -296,17 +296,6 @@
           "valkey_9_2": 82.03,
           "overall": 69.34
         },
-        "VolcengineRedis": {
-          "provider": "volcengine",
-          "mode": "standalone",
-          "version": "7.0.15",
-          "redis_7_2": 97.03,
-          "redis_8_0": 88.3,
-          "redis_8_12": 72.76,
-          "valkey_8_1": 95.4,
-          "valkey_9_2": 81.2,
-          "overall": 68.33
-        },
         "ValkeyCluster": {
           "provider": "opensource",
           "mode": "cluster",
@@ -383,17 +372,6 @@
           "valkey_8_1": 93.59,
           "valkey_9_2": 84.03,
           "overall": 72.05
-        },
-        "VolcengineRedisCluster": {
-          "provider": "volcengine",
-          "mode": "cluster",
-          "version": "7.0.15",
-          "redis_7_2": 98.56,
-          "redis_8_0": 88.52,
-          "redis_8_12": 73.71,
-          "valkey_8_1": 97.15,
-          "valkey_9_2": 81.55,
-          "overall": 69.58
         }
       }
     }
