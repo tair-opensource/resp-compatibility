@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "RESP (VolcengineRedis)",
-  "message": "V9.2 35.3% | R7.2 42.0% | R8.12 31.6%",
-  "color": "red"
+  "message": "V9.2 81.2% | R7.2 97.0% | R8.12 72.8%",
+  "color": "orange"
 }

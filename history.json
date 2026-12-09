@@ -162,12 +162,12 @@
     },
     {
       "date": "2026-12-09",
-      "timestamp_utc": "2026-12-09T06:31:10Z",
+      "timestamp_utc": "2026-12-09T06:50:49Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
           "mode": "standalone",
-          "version": "9.2.1",
+          "version": "9.2.2",
           "redis_7_2": 100.0,
           "redis_8_0": 96.81,
           "redis_8_12": 85.1,
@@ -285,21 +285,43 @@
           "valkey_9_2": 88.27,
           "overall": 74.72
         },
+        "TencentRedis": {
+          "provider": "tencent",
+          "mode": "standalone",
+          "version": "7.1.13",
+          "redis_7_2": 91.27,
+          "redis_8_0": 83.06,
+          "redis_8_12": 68.44,
+          "valkey_8_1": 89.73,
+          "valkey_9_2": 76.24,
+          "overall": 64.16
+        },
+        "TencentValkey": {
+          "provider": "tencent",
+          "mode": "standalone",
+          "version": "9.0.10",
+          "redis_7_2": 91.27,
+          "redis_8_0": 88.13,
+          "redis_8_12": 73.23,
+          "valkey_8_1": 90.88,
+          "valkey_9_2": 82.03,
+          "overall": 69.34
+        },
         "VolcengineRedis": {
           "provider": "volcengine",
           "mode": "standalone",
           "version": "7.0.15",
-          "redis_7_2": 42.03,
-          "redis_8_0": 38.3,
-          "redis_8_12": 31.56,
-          "valkey_8_1": 41.33,
-          "valkey_9_2": 35.26,
-          "overall": 29.71
+          "redis_7_2": 97.03,
+          "redis_8_0": 88.3,
+          "redis_8_12": 72.76,
+          "valkey_8_1": 95.4,
+          "valkey_9_2": 81.2,
+          "overall": 68.33
         },
         "ValkeyCluster": {
           "provider": "opensource",
           "mode": "cluster",
-          "version": "9.2.1",
+          "version": "9.2.2",
           "redis_7_2": 100.0,
           "redis_8_0": 96.48,
           "redis_8_12": 86.89,
@@ -350,6 +372,28 @@
           "valkey_8_1": 93.49,
           "valkey_9_2": 78.48,
           "overall": 67.18
+        },
+        "TencentRedisCluster": {
+          "provider": "tencent",
+          "mode": "cluster",
+          "version": "7.1.13",
+          "redis_7_2": 92.78,
+          "redis_8_0": 83.33,
+          "redis_8_12": 69.39,
+          "valkey_8_1": 91.45,
+          "valkey_9_2": 76.77,
+          "overall": 65.5
+        },
+        "TencentValkeyCluster": {
+          "provider": "tencent",
+          "mode": "cluster",
+          "version": "9.0.10",
+          "redis_7_2": 92.88,
+          "redis_8_0": 89.17,
+          "redis_8_12": 75.02,
+          "valkey_8_1": 92.88,
+          "valkey_9_2": 83.43,
+          "overall": 71.54
         },
         "VolcengineRedisCluster": {
           "provider": "volcengine",
