@@ -162,7 +162,7 @@
     },
     {
       "date": "2026-12-09",
-      "timestamp_utc": "2026-12-09T07:48:27Z",
+      "timestamp_utc": "2026-12-09T07:56:11Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
@@ -212,12 +212,12 @@
           "provider": "opensource",
           "mode": "standalone",
           "version": "6.3.4",
-          "redis_7_2": 86.95,
-          "redis_8_0": 79.13,
-          "redis_8_12": 65.21,
-          "valkey_8_1": 85.49,
-          "valkey_9_2": 72.63,
-          "overall": 61.13
+          "redis_7_2": 86.68,
+          "redis_8_0": 78.89,
+          "redis_8_12": 65.0,
+          "valkey_8_1": 85.22,
+          "valkey_9_2": 72.41,
+          "overall": 60.94
         },
         "Kvrocks": {
           "provider": "opensource",
