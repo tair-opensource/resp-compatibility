@@ -1,10 +1,18 @@
 """Unit tests for semantic version utilities and Redis/Valkey spec filtering."""
 
+import io
+import json
+import os
+
+from resp_compat.runner import run_suite
 from resp_compat.version import (
+    CLOUD_EXCLUDED_COMMANDS,
     format_short_version,
     get_test_since,
+    is_cloud_provider,
     parse_version,
     test_applies,
+    uses_cloud_excluded_command,
     version_gt,
     version_le,
 )
@@ -46,3 +54,100 @@ def test_cluster_tag_filtering():
     assert test_applies(standalone_only, cluster=True) == (False, "tags skipped")
     assert test_applies(cluster_only, cluster=False) == (False, "tags skipped")
     assert test_applies(cluster_only, cluster=True)[0] is True
+
+
+def test_cloud_provider_skips_restricted_admin_commands():
+    assert CLOUD_EXCLUDED_COMMANDS == frozenset({"acl", "client", "lastsave", "slowlog"})
+    assert is_cloud_provider("opensource") is False
+    assert is_cloud_provider("local") is False
+    for prov in ("aliyun", "tencent", "volcengine", "aws", "azure", "gcp", "huawei"):
+        assert is_cloud_provider(prov) is True
+
+    restricted_cases = [
+        {"name": "acl whoami", "since": "6.0.0", "command": ["acl whoami"], "result": ["default"]},
+        {"name": "client list", "since": "2.8.0", "command": ["CLIENT LIST"], "result": ["$str"]},
+        {"name": "lastsave", "since": "1.0.0", "command": ["lastsave"], "result": ["$int"]},
+        {"name": "slowlog len", "since": "2.8.0", "command": ["slowlog len", "slowlog reset"], "result": ["$int", "OK"]},
+    ]
+    normal_cases = [
+        {"name": "set command", "since": "1.0.0", "command": ["set k v"], "result": ["OK"]},
+        {"name": "command list FILTERBY ACLCAT string", "since": "7.0.0", "command": ["command list FILTERBY ACLCAT string"], "result": ["$list"]},
+    ]
+
+    for tc in restricted_cases:
+        assert uses_cloud_excluded_command(tc) is True
+        assert test_applies(tc, provider="opensource") == (True, None)
+        for prov in ("aliyun", "tencent", "volcengine", "aws", "azure", "gcp", "huawei"):
+            assert test_applies(tc, provider=prov) == (False, "cloud skipped")
+
+    for tc in normal_cases:
+        assert uses_cloud_excluded_command(tc) is False
+        assert test_applies(tc, provider="aliyun") == (True, None)
+
+    # Verify against real cts.json
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(repo_root, "cts.json"), "r", encoding="utf-8") as f:
+        cts_tests = json.load(f)
+    cloud_skipped = [t for t in cts_tests if uses_cloud_excluded_command(t)]
+    assert len(cloud_skipped) == 35
+    for t in cloud_skipped:
+        first_cmds = {c.strip().split()[0].lower() for c in t["command"] if c.strip()}
+        assert first_cmds & CLOUD_EXCLUDED_COMMANDS
+
+
+def test_run_suite_does_not_execute_restricted_commands_on_cloud():
+    executed_cmds = []
+
+    class FakeClient:
+        def execute_command(self, *args):
+            executed_cmds.append(args)
+            if args[0].lower() == "set":
+                return b"OK"
+            if args[0].lower() == "acl":
+                return b"default"
+            return b"OK"
+
+    class FakeMgr:
+        cluster = False
+        use_cluster_client = False
+
+        def probe_server_info(self):
+            return {"detected_version": "7.0.15"}
+
+        def safe_flush(self, flush_all=False):
+            pass
+
+        def get_client(self, protocol=2):
+            return FakeClient()
+
+        def reset_connection(self, protocol=2):
+            pass
+
+    tests = [
+        {"name": "set key", "category": "string", "since": "1.0.0", "command": ["set k v"], "result": ["OK"]},
+        {"name": "acl whoami", "category": "server", "since": "6.0.0", "command": ["acl whoami"], "result": ["default"]},
+        {"name": "client id", "category": "connection", "since": "5.0.0", "command": ["client id"], "result": ["OK"]},
+        {"name": "lastsave", "category": "server", "since": "1.0.0", "command": ["lastsave"], "result": ["OK"]},
+        {"name": "slowlog len", "category": "server", "since": "2.8.0", "command": ["slowlog len"], "result": ["OK"]},
+    ]
+
+    # Cloud run: only `set k v` executes; the 4 restricted cases are skipped and excluded from totals
+    cloud_rep = run_suite(FakeMgr(), tests, product="AliyunRedis", provider="aliyun", spec="all", logfile=io.StringIO())
+    assert executed_cmds == [("set", "k", "v")]
+    assert cloud_rep.summary["overall"]["total"] == 1
+    assert cloud_rep.summary["overall"]["passed"] == 1
+    assert cloud_rep.summary["overall"]["skipped"] == 4
+    skipped_reasons = {c.name: c.reason for c in cloud_rep.cases if c.status == "skipped"}
+    assert skipped_reasons == {
+        "acl whoami": "cloud skipped",
+        "client id": "cloud skipped",
+        "lastsave": "cloud skipped",
+        "slowlog len": "cloud skipped",
+    }
+
+    # Open-source run: all 5 cases execute
+    executed_cmds.clear()
+    oss_rep = run_suite(FakeMgr(), tests, product="Valkey", provider="opensource", spec="all", logfile=io.StringIO())
+    assert len(executed_cmds) == 5
+    assert oss_rep.summary["overall"]["total"] == 5
+    assert oss_rep.summary["overall"]["skipped"] == 0

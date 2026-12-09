@@ -190,6 +190,7 @@ def execute_single_test(
     cluster: bool = False,
     spec: str = "all",
     specific_version: Optional[str] = None,
+    provider: str = "opensource",
     logfile: Optional[TextIO] = None,
     flush_all: bool = False,
 ) -> CaseExecution:
@@ -205,7 +206,11 @@ def execute_single_test(
 
     out = logfile or sys.stdout
     applies, skip_reason = test_applies(
-        test, cluster=cluster, spec=spec, specific_version=specific_version
+        test,
+        cluster=cluster,
+        spec=spec,
+        specific_version=specific_version,
+        provider=provider,
     )
     if not applies:
         print(f"test: {name} {skip_reason}", file=out)
@@ -404,6 +409,7 @@ def run_suite(
             cluster=mgr.cluster,
             spec=spec,
             specific_version=specific_version,
+            provider=provider,
             logfile=logfile,
             flush_all=need_flush_all,
         )

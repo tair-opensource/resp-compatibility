@@ -56,7 +56,29 @@ SPEC_VERSIONS: Dict[str, List[str]] = {
     "valkey": VALKEY_REPORT_VERSIONS,
 }
 
+# Commands disabled / restricted by default on managed cloud Redis/Valkey services
+CLOUD_EXCLUDED_COMMANDS = frozenset({"acl", "client", "lastsave", "slowlog"})
+_NON_CLOUD_PROVIDERS = frozenset({"", "opensource", "local", "custom"})
+
 _VERSION_RE = re.compile(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?")
+
+
+def is_cloud_provider(provider: Optional[str]) -> bool:
+    """Return True when `provider` represents a managed cloud database service."""
+    prov = (provider or "opensource").strip().lower()
+    return prov not in _NON_CLOUD_PROVIDERS
+
+
+def uses_cloud_excluded_command(test: dict) -> bool:
+    """Return True if any command in `test` invokes a cloud-restricted admin/client command."""
+    commands = test.get("command") or test.get("commands") or []
+    for raw in commands:
+        if not isinstance(raw, str):
+            continue
+        parts = raw.strip().split(None, 1)
+        if parts and parts[0].lower() in CLOUD_EXCLUDED_COMMANDS:
+            return True
+    return False
 
 
 def parse_version(version: str) -> Tuple[int, int, int]:
@@ -118,6 +140,7 @@ def test_applies(
     cluster: bool = False,
     spec: str = "redis",
     specific_version: Optional[str] = None,
+    provider: str = "opensource",
 ) -> Tuple[bool, Optional[str]]:
     """Determine if a test case should execute / be counted for the given parameters.
 
@@ -136,6 +159,9 @@ def test_applies(
             return False, "tags skipped"
         if not cluster and "cluster" in tag_set and "standalone" not in tag_set:
             return False, "tags skipped"
+
+    if is_cloud_provider(provider) and uses_cloud_excluded_command(test):
+        return False, "cloud skipped"
 
     since = get_test_since(test, spec=spec)
     if since is None:
