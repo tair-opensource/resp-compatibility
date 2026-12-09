@@ -8,11 +8,14 @@ from pathlib import Path
 from resp_compat.logos import (
     ALL_LOGOS,
     CLOUD_LOGOS,
+    CLOUD_PRODUCT_URLS,
     IMAGE_LOGOS,
     OSS_LOGOS,
+    OSS_REPO_URLS,
     PROVIDER_META,
     render_logo_svg,
     resolve_product_logo_key,
+    resolve_product_url,
 )
 from resp_compat.report import (
     DEFAULT_SPEC,
@@ -63,6 +66,26 @@ def test_resolve_product_logo_key_all_targets():
     assert resolve_product_logo_key("AWSElastiCacheValkey", "aws") == "aws"
     assert resolve_product_logo_key("AzureRedis", "azure") == "azure"
     assert resolve_product_logo_key("GoogleMemorystore", "gcp") == "gcp"
+
+
+def test_resolve_product_url_all_oss_and_clouds():
+    assert resolve_product_url("Valkey", "opensource") == "https://github.com/valkey-io/valkey"
+    assert resolve_product_url("ValkeyCluster", "opensource") == "https://github.com/valkey-io/valkey"
+    assert resolve_product_url("Redis", "opensource") == "https://github.com/redis/redis"
+    assert resolve_product_url("Dragonfly", "opensource") == "https://github.com/dragonflydb/dragonfly"
+    assert resolve_product_url("Garnet", "opensource") == "https://github.com/microsoft/garnet"
+    assert resolve_product_url("KeyDB", "opensource") == "https://github.com/Snapchat/KeyDB"
+    assert resolve_product_url("Kvrocks", "opensource") == "https://github.com/apache/kvrocks"
+    assert resolve_product_url("Pika", "opensource") == "https://github.com/OpenAtomFoundation/pika"
+    assert resolve_product_url("Redict", "opensource") == "https://codeberg.org/redict/redict"
+    assert resolve_product_url("AliyunTair", "aliyun") == CLOUD_PRODUCT_URLS["aliyun"]
+    assert resolve_product_url("AliyunValkey", "aliyun") == CLOUD_PRODUCT_URLS["aliyun"]
+    assert resolve_product_url("TencentValkey", "tencent") == CLOUD_PRODUCT_URLS["tencent"]
+    assert resolve_product_url("VolcengineRedis", "volcengine") == CLOUD_PRODUCT_URLS["volcengine"]
+    assert resolve_product_url("AWSElastiCacheValkey", "aws") == CLOUD_PRODUCT_URLS["aws"]
+    assert resolve_product_url("AzureRedis", "azure") == CLOUD_PRODUCT_URLS["azure"]
+    assert resolve_product_url("GoogleMemorystore", "gcp") == CLOUD_PRODUCT_URLS["gcp"]
+    assert set(OSS_REPO_URLS.keys()) == {"valkey", "redis", "dragonfly", "garnet", "keydb", "kvrocks", "pika", "redict"}
 
 
 def test_dashboard_includes_logos_tencent_and_volcengine(tmp_path: Path):
@@ -128,6 +151,14 @@ def test_dashboard_includes_logos_tencent_and_volcengine(tmp_path: Path):
     detail_volc = (site_dir / "details" / "VolcengineRedis.html").read_text(encoding="utf-8")
     assert "Volcengine Cache for Redis" in detail_volc
     assert "<svg " in detail_volc
+    assert f'href="{CLOUD_PRODUCT_URLS["volcengine"]}"' in detail_volc
+    detail_valkey = (site_dir / "details" / "Valkey.html").read_text(encoding="utf-8")
+    assert f'href="{OSS_REPO_URLS["valkey"]}"' in detail_valkey
+    data_json = json.loads((site_dir / "data.json").read_text(encoding="utf-8"))
+    urls_by_prod = {r["product"]: r["product_url"] for r in data_json["reports"]}
+    assert urls_by_prod["Valkey"] == "https://github.com/valkey-io/valkey"
+    assert urls_by_prod["VolcengineRedis"] == CLOUD_PRODUCT_URLS["volcengine"]
+    assert '<a class="prov-chip"' in html
 
 
 def test_report_layout_spec_baselines_and_determinism(tmp_path: Path):

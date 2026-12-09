@@ -147,6 +147,36 @@ PROVIDER_META: Dict[str, Dict[str, str]] = {
     "huawei": {"label": "Huawei Cloud", "color": "#cf0a2c", "bg": "rgba(207,10,44,0.10)"},
 }
 
+OSS_REPO_URLS: Dict[str, str] = {
+    "valkey": "https://github.com/valkey-io/valkey",
+    "redis": "https://github.com/redis/redis",
+    "dragonfly": "https://github.com/dragonflydb/dragonfly",
+    "garnet": "https://github.com/microsoft/garnet",
+    "keydb": "https://github.com/Snapchat/KeyDB",
+    "kvrocks": "https://github.com/apache/kvrocks",
+    "pika": "https://github.com/OpenAtomFoundation/pika",
+    "redict": "https://codeberg.org/redict/redict",
+}
+
+CLOUD_PRODUCT_URLS: Dict[str, str] = {
+    "aliyun": "https://www.alibabacloud.com/product/tair",
+    "tencent": "https://www.tencentcloud.com/products/redis",
+    "volcengine": "https://www.volcengine.com/product/redis",
+    "aws": "https://aws.amazon.com/elasticache/",
+    "azure": "https://azure.microsoft.com/en-us/products/cache",
+    "gcp": "https://cloud.google.com/memorystore",
+    "huawei": "https://www.huaweicloud.com/intl/en-us/product/dcs.html",
+}
+
+
+def resolve_product_url(product: str, provider: str = "opensource") -> str:
+    """Return the official GitHub repo URL (for OSS) or cloud product page URL."""
+    prov = (provider or "opensource").lower()
+    if prov != "opensource" and prov in CLOUD_PRODUCT_URLS:
+        return CLOUD_PRODUCT_URLS[prov]
+    key = resolve_product_logo_key(product, provider)
+    return OSS_REPO_URLS.get(key) or CLOUD_PRODUCT_URLS.get(key) or ""
+
 
 def resolve_product_logo_key(product: str, provider: str = "opensource") -> str:
     """Map a product identifier + provider to its canonical logo key."""

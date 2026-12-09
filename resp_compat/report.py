@@ -15,6 +15,7 @@ from resp_compat.logos import (
     PROVIDER_META,
     render_logo_svg,
     resolve_product_logo_key,
+    resolve_product_url,
 )
 from resp_compat.version import (
     REDIS_REPORT_VERSIONS,
@@ -276,8 +277,16 @@ def _write_detail_page(output_dir: str, rep: Dict[str, Any]) -> str:
 
     logo_key = resolve_product_logo_key(rep["product"], provider)
     logo_svg = render_logo_svg(logo_key, size=34)
+    product_url = resolve_product_url(rep["product"], provider)
     prov_meta = PROVIDER_META.get(provider, {"label": provider.title(), "color": "#475569", "bg": "rgba(71,85,105,0.10)"})
     prov_logo_svg = render_logo_svg(provider if provider in ALL_LOGOS else "opensource", size=14)
+    if product_url:
+        prov_badge_html = (
+            f'<a class="prov-badge" href="{html_lib.escape(product_url)}" target="_blank" rel="noopener" '
+            f'title="{html_lib.escape(product_url)}">{prov_logo_svg}{html_lib.escape(prov_meta["label"])} &#8599;</a>'
+        )
+    else:
+        prov_badge_html = f'<span class="prov-badge">{prov_logo_svg}{html_lib.escape(prov_meta["label"])}</span>'
 
     cases = rep.get("cases", [])
     executed = [c for c in cases if c.get("status") != "skipped"]
@@ -378,7 +387,7 @@ def _write_detail_page(output_dir: str, rep: Dict[str, Any]) -> str:
         <div>
           <h1 class="title-h1">{html_lib.escape(display_name)} <span class="ver-pill">{html_lib.escape(str(version_str))}</span></h1>
           <div class="meta">
-            <span class="prov-badge">{prov_logo_svg}{html_lib.escape(prov_meta['label'])}</span>
+            {prov_badge_html}
             <span>Mode: <strong>{html_lib.escape(mode)}</strong></span>
             <span>&middot;</span>
             <span>Tested: {html_lib.escape(rep.get('timestamp_utc', ''))}</span>
@@ -488,6 +497,7 @@ def generate_dashboard(
                 "display_name": rep.get("display_name", rep["product"]),
                 "provider": rep.get("provider", "opensource"),
                 "logo_key": resolve_product_logo_key(rep["product"], rep.get("provider", "opensource")),
+                "product_url": resolve_product_url(rep["product"], rep.get("provider", "opensource")),
                 "mode": rep.get("mode", "standalone"),
                 "configured_version": rep.get("configured_version", "latest"),
                 "detected_version": rep.get("detected_version"),
@@ -852,7 +862,13 @@ def _render_index_html(
     border: 1px solid var(--border);
     white-space: nowrap;
     flex-shrink: 0;
+    text-decoration: none;
+    transition: transform .12s ease, box-shadow .12s ease, opacity .12s ease;
   }}
+  a.prov-chip:hover {{ transform: translateY(-1px); box-shadow: var(--shadow-sm); text-decoration: none; opacity: .92; }}
+  .prov-chip .ext-arrow {{ font-size: 10px; opacity: .75; line-height: 1; }}
+  a.strip-chip {{ color: var(--text); text-decoration: none; transition: border-color .12s ease, transform .12s ease; }}
+  a.strip-chip:hover {{ border-color: var(--accent); transform: translateY(-1px); text-decoration: none; }}
 
   /* Score buttons */
   .cell-btn {{
@@ -1087,10 +1103,15 @@ function productLogoKey(r) {{
   }}
   return 'opensource';
 }}
-function providerChip(provider) {{
+function providerChip(r) {{
+  const provider = r.provider || 'opensource';
   const meta = PROVIDERS[provider] || {{ label: provider || 'Custom', color: '#64748b', bg: 'rgba(100,116,139,0.10)' }};
   const iconKey = LOGOS[provider] ? provider : 'opensource';
-  return `<span class="prov-chip" style="color:${{meta.color}};background:${{meta.bg}};border-color:${{meta.color}}38">${{logoSvg(iconKey, 14)}}<span>${{esc(meta.label)}}</span></span>`;
+  const style = `color:${{meta.color}};background:${{meta.bg}};border-color:${{meta.color}}38`;
+  if (r.product_url) {{
+    return `<a class="prov-chip" href="${{esc(r.product_url)}}" target="_blank" rel="noopener" title="${{esc(r.product_url)}}" style="${{style}}">${{logoSvg(iconKey, 14)}}<span>${{esc(meta.label)}}</span><span class="ext-arrow" aria-hidden="true">&#8599;</span></a>`;
+  }}
+  return `<span class="prov-chip" style="${{style}}">${{logoSvg(iconKey, 14)}}<span>${{esc(meta.label)}}</span></span>`;
 }}
 
 function initProviderFilterAndStrip() {{
@@ -1113,11 +1134,13 @@ function initProviderFilterAndStrip() {{
       const label = r.provider !== 'opensource'
         ? (PROVIDERS[r.provider]?.label || r.provider)
         : r.display_name.replace(/ Cluster$/i, '');
-      seenBrands.set(k, label);
+      seenBrands.set(k, {{ label, url: r.product_url || '' }});
     }}
   }});
   document.getElementById('logoStrip').innerHTML = Array.from(seenBrands.entries())
-    .map(([k, label]) => `<span class="strip-chip">${{logoSvg(k, 16)}}<span>${{esc(label)}}</span></span>`)
+    .map(([k, info]) => info.url
+      ? `<a class="strip-chip" href="${{esc(info.url)}}" target="_blank" rel="noopener" title="${{esc(info.url)}}">${{logoSvg(k, 16)}}<span>${{esc(info.label)}}</span></a>`
+      : `<span class="strip-chip">${{logoSvg(k, 16)}}<span>${{esc(info.label)}}</span></span>`)
     .join('');
 }}
 
@@ -1192,7 +1215,7 @@ function renderSpecMatrix(spec, containerId) {{
                 <div class="prod-ver">${{esc(verLabel)}} &middot; ${{r.duration_sec}}s</div>
               </div>
             </div>
-            ${{providerChip(r.provider)}}
+            ${{providerChip(r)}}
           </div>
         </td>
         ${{tds}}
@@ -1236,7 +1259,7 @@ function renderCategoryMatrix() {{
               <div class="prod-ver">${{esc(r.mode)}} &middot; ${{esc(r.detected_version || r.configured_version)}}</div>
             </div>
           </div>
-          ${{providerChip(r.provider)}}
+          ${{providerChip(r)}}
         </div>
       </td>
       ${{tds}}
