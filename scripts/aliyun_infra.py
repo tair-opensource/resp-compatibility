@@ -474,6 +474,11 @@ def resolve_specs(
     except Exception as exc:
         print(f"[aliyun-infra] Community spec discovery fallback ({exc})", file=sys.stderr)
 
+    # Guarantee every Alibaba Cloud cluster spec is strictly proxy-mode (never direct-connect)
+    for cls_key in ("tair_cls_class", "redis_cls_class", "valkey_cls_class"):
+        if ".with.proxy." not in specs[cls_key]:
+            specs[cls_key] = FALLBACK_SPECS[cls_key]
+
     print(
         f"[aliyun-infra] Resolved specs: "
         f"Tair {specs['tair_version']} ({specs['tair_std_class']} / {specs['tair_cls_class']}), "
@@ -638,6 +643,11 @@ def provision_valkey(
     currently restricts `engine_version` to <= 7.0 in its client-side validator.
     Both instances are tagged with `run_id` and always swept by `cleanup-orphans`.
     """
+    if ".with.proxy." not in cls_class:
+        raise ValueError(
+            f"Alibaba Cloud Valkey Cluster must use a proxy-mode class (*.with.proxy.*), got: {cls_class}"
+        )
+
     suffix = secrets.token_hex(3)
     password = _generate_db_password()
 

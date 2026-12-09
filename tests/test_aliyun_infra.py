@@ -413,3 +413,26 @@ def test_resolve_specs_picks_highest_versions_and_cheapest_valid_classes():
     assert specs["valkey_version"] == "8.1"
     assert specs["valkey_std_class"] == "redis.shard.small.2.ce"
     assert specs["valkey_cls_class"] == "redis.shard.with.proxy.small.ce"
+    # Every Alibaba Cloud cluster class MUST include proxy nodes (never direct-connect)
+    assert ".with.proxy." in specs["tair_cls_class"]
+    assert ".with.proxy." in specs["redis_cls_class"]
+    assert ".with.proxy." in specs["valkey_cls_class"]
+
+
+def test_provision_valkey_rejects_non_proxy_cluster_class():
+    import pytest
+
+    with pytest.raises(ValueError, match="proxy-mode"):
+        aliyun_infra.provision_valkey(
+            ak="ak",
+            sk="sk",
+            region="cn-hongkong",
+            zone_id="cn-hongkong-b",
+            vpc_id="vpc-1",
+            vswitch_id="vsw-1",
+            vpc_cidr="172.16.0.0/24",
+            version="8.1",
+            std_class="redis.shard.small.2.ce",
+            cls_class="redis.shard.small.2.ce",
+            run_id="run-1",
+        )

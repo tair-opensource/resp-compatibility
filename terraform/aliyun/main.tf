@@ -87,9 +87,14 @@ variable "tair_std_class" {
 }
 
 variable "tair_cls_class" {
-  description = "Cheapest valid PostPaid Tair DRAM proxy cluster instance class"
+  description = "Cheapest valid PostPaid Tair DRAM proxy cluster instance class (must include proxy nodes, no direct connection)"
   type        = string
   default     = "tair.rdb.with.proxy.exnew.1g"
+
+  validation {
+    condition     = strcontains(var.tair_cls_class, ".with.proxy.")
+    error_message = "Alibaba Cloud Tair Cluster must use a proxy-mode instance class (*.with.proxy.*), never direct-connect."
+  }
 }
 
 variable "redis_version" {
@@ -105,9 +110,14 @@ variable "redis_std_class" {
 }
 
 variable "redis_cls_class" {
-  description = "Cheapest valid PostPaid Redis Community proxy cluster instance class"
+  description = "Cheapest valid PostPaid Redis Community proxy cluster instance class (must include proxy nodes, no direct connection)"
   type        = string
   default     = "redis.shard.with.proxy.small.ce"
+
+  validation {
+    condition     = strcontains(var.redis_cls_class, ".with.proxy.")
+    error_message = "Alibaba Cloud Redis Cluster must use a proxy-mode instance class (*.with.proxy.*), never direct-connect."
+  }
 }
 
 provider "alicloud" {
