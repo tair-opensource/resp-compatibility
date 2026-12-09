@@ -162,7 +162,7 @@
     },
     {
       "date": "2026-12-09",
-      "timestamp_utc": "2026-12-09T03:47:51Z",
+      "timestamp_utc": "2026-12-09T04:13:55Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
@@ -223,12 +223,12 @@
           "provider": "opensource",
           "mode": "standalone",
           "version": "2.17.0",
-          "redis_7_2": 85.51,
-          "redis_8_0": 78.07,
-          "redis_8_12": 67.36,
-          "valkey_8_1": 84.78,
-          "valkey_9_2": 73.83,
-          "overall": 63.15
+          "redis_7_2": 85.6,
+          "redis_8_0": 78.15,
+          "redis_8_12": 67.43,
+          "valkey_8_1": 84.87,
+          "valkey_9_2": 73.91,
+          "overall": 63.21
         },
         "Pika": {
           "provider": "opensource",
