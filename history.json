@@ -162,7 +162,7 @@
     },
     {
       "date": "2026-12-09",
-      "timestamp_utc": "2026-12-09T09:36:27Z",
+      "timestamp_utc": "2026-12-09T13:15:45Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
@@ -189,13 +189,13 @@
         "Dragonfly": {
           "provider": "opensource",
           "mode": "standalone",
-          "version": "df-v2.1",
-          "redis_7_2": 92.53,
-          "redis_8_0": 86.74,
-          "redis_8_12": 72.42,
-          "valkey_8_1": 90.97,
-          "valkey_9_2": 80.08,
-          "overall": 67.95
+          "version": "df-v2.2.0",
+          "redis_7_2": 94.24,
+          "redis_8_0": 88.3,
+          "redis_8_12": 73.7,
+          "valkey_8_1": 92.65,
+          "valkey_9_2": 81.5,
+          "overall": 69.15
         },
         "Garnet": {
           "provider": "opensource",
