@@ -8,6 +8,7 @@ from pathlib import Path
 from resp_compat.logos import (
     ALL_LOGOS,
     CLOUD_LOGOS,
+    IMAGE_LOGOS,
     OSS_LOGOS,
     PROVIDER_META,
     render_logo_svg,
@@ -21,11 +22,17 @@ def test_all_oss_and_cloud_logos_exist_and_render():
     expected_cloud = {"aliyun", "aws", "azure", "gcp", "tencent", "volcengine", "huawei", "opensource"}
     assert expected_oss.issubset(set(OSS_LOGOS.keys()))
     assert expected_cloud.issubset(set(CLOUD_LOGOS.keys()))
+    assert IMAGE_LOGOS["valkey"] == "https://avatars.githubusercontent.com/u/164458127?s=60&v=4"
+    assert IMAGE_LOGOS["garnet"] == "https://avatars.githubusercontent.com/u/6154722?s=60&v=4"
     for key in expected_oss | expected_cloud:
-        svg = render_logo_svg(key, size=24)
-        assert svg.startswith("<svg ")
-        assert 'viewBox="0 0 24 24"' in svg
-        assert svg.endswith("</svg>")
+        rendered = render_logo_svg(key, size=24)
+        if key in IMAGE_LOGOS:
+            assert rendered.startswith("<img ")
+            assert IMAGE_LOGOS[key] in rendered
+        else:
+            assert rendered.startswith("<svg ")
+            assert 'viewBox="0 0 24 24"' in rendered
+            assert rendered.endswith("</svg>")
     for prov in expected_cloud:
         assert prov in PROVIDER_META
 

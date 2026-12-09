@@ -130,6 +130,12 @@ CLOUD_LOGOS: Dict[str, str] = {
 
 ALL_LOGOS: Dict[str, str] = {**OSS_LOGOS, **CLOUD_LOGOS}
 
+# Official raster/avatar logos for specific brands (falls back to ALL_LOGOS inline SVG if offline)
+IMAGE_LOGOS: Dict[str, str] = {
+    "valkey": "https://avatars.githubusercontent.com/u/164458127?s=60&v=4",
+    "garnet": "https://avatars.githubusercontent.com/u/6154722?s=60&v=4",
+}
+
 PROVIDER_META: Dict[str, Dict[str, str]] = {
     "opensource": {"label": "Open Source", "color": "#0284c7", "bg": "rgba(2,132,199,0.09)"},
     "aliyun": {"label": "Alibaba Cloud", "color": "#ea580c", "bg": "rgba(255,106,0,0.10)"},
@@ -182,7 +188,14 @@ def resolve_product_logo_key(product: str, provider: str = "opensource") -> str:
 
 
 def render_logo_svg(key: str, size: int = 24, css_class: str = "brand-svg") -> str:
-    """Return a crisp inline <svg> element for the given logo key."""
+    """Return a crisp brand logo (official <img> when configured, else inline <svg>)."""
+    img_url = IMAGE_LOGOS.get(key)
+    if img_url:
+        return (
+            f'<img class="{css_class}" src="{img_url}" width="{size}" height="{size}" '
+            f'alt="{key}" loading="lazy" decoding="async" '
+            f'style="width:{size}px;height:{size}px;border-radius:6px;object-fit:contain;display:block" />'
+        )
     inner = ALL_LOGOS.get(key) or ALL_LOGOS["opensource"]
     return (
         f'<svg class="{css_class}" width="{size}" height="{size}" viewBox="0 0 24 24" '

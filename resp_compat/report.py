@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 
 from resp_compat.logos import (
     ALL_LOGOS,
+    IMAGE_LOGOS,
     PROVIDER_META,
     render_logo_svg,
     resolve_product_logo_key,
@@ -404,9 +405,10 @@ def generate_dashboard(
 
     embedded_json = json.dumps(dashboard_data, separators=(",", ":")).replace("</", "<\\/")
     logos_json = json.dumps(ALL_LOGOS, separators=(",", ":")).replace("</", "<\\/")
+    image_logos_json = json.dumps(IMAGE_LOGOS, separators=(",", ":")).replace("</", "<\\/")
     providers_json = json.dumps(PROVIDER_META, separators=(",", ":")).replace("</", "<\\/")
 
-    index_html = _render_index_html(embedded_json, logos_json, providers_json, generated_utc)
+    index_html = _render_index_html(embedded_json, logos_json, image_logos_json, providers_json, generated_utc)
     index_path = os.path.join(output_dir, "index.html")
     with open(index_path, "w", encoding="utf-8") as f:
         f.write(index_html)
@@ -420,6 +422,7 @@ def generate_dashboard(
 def _render_index_html(
     embedded_json: str,
     logos_json: str,
+    image_logos_json: str,
     providers_json: str,
     generated_utc: str,
 ) -> str:
@@ -850,10 +853,12 @@ def _render_index_html(
 
 <script id="resp-data" type="application/json">{embedded_json}</script>
 <script id="resp-logos" type="application/json">{logos_json}</script>
+<script id="resp-image-logos" type="application/json">{image_logos_json}</script>
 <script id="resp-providers" type="application/json">{providers_json}</script>
 <script>
 const DATA = JSON.parse(document.getElementById('resp-data').textContent);
 const LOGOS = JSON.parse(document.getElementById('resp-logos').textContent);
+const IMAGE_LOGOS = JSON.parse(document.getElementById('resp-image-logos').textContent);
 const PROVIDERS = JSON.parse(document.getElementById('resp-providers').textContent);
 const REPORTS = DATA.reports || [];
 
@@ -880,6 +885,9 @@ function esc(s) {{
   return String(s ?? '').replace(/[&<>"']/g, m => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[m]));
 }}
 function logoSvg(key, size = 22) {{
+  if (IMAGE_LOGOS[key]) {{
+    return `<img src="${{esc(IMAGE_LOGOS[key])}}" width="${{size}}" height="${{size}}" alt="${{esc(key)}}" loading="lazy" decoding="async" style="width:${{size}}px;height:${{size}}px;border-radius:5px;object-fit:contain;display:block" />`;
+  }}
   const inner = LOGOS[key] || LOGOS.opensource || '';
   return `<svg width="${{size}}" height="${{size}}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${{inner}}</svg>`;
 }}
