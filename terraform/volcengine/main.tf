@@ -186,7 +186,10 @@ resource "volcengine_redis_allow_list" "vpc" {
 # 1. Volcengine Cache for Redis 7.0 Standard (non-sharded)
 resource "volcengine_redis_instance" "standard" {
   instance_name       = "resp-volc-std-${local.suffix}"
-  zone_ids            = [local.zone]
+  multi_az            = "disabled"
+  configure_nodes {
+    az = local.zone
+  }
   subnet_id           = local.subnet_id
   engine_version      = "7.0"
   sharded_cluster     = 0
@@ -217,7 +220,10 @@ resource "volcengine_redis_allow_list_associate" "standard" {
 # 2. Volcengine Cache for Redis 7.0 Sharded Cluster (2 shards, proxy access)
 resource "volcengine_redis_instance" "cluster" {
   instance_name       = "resp-volc-cls-${local.suffix}"
-  zone_ids            = [local.zone]
+  multi_az            = "disabled"
+  configure_nodes {
+    az = local.zone
+  }
   subnet_id           = local.subnet_id
   engine_version      = "7.0"
   sharded_cluster     = 1
@@ -245,9 +251,17 @@ resource "volcengine_redis_allow_list_associate" "cluster" {
   instance_id   = volcengine_redis_instance.cluster.id
 }
 
+data "volcengine_redis_instances" "standard" {
+  instance_id = volcengine_redis_instance.standard.id
+}
+
+data "volcengine_redis_instances" "cluster" {
+  instance_id = volcengine_redis_instance.cluster.id
+}
+
 locals {
-  std_private_addr = [for a in volcengine_redis_instance.standard.visit_addrs : a.address if a.addr_type == "Private"][0]
-  cls_private_addr = [for a in volcengine_redis_instance.cluster.visit_addrs : a.address if a.addr_type == "Private"][0]
+  std_private_addr = [for a in data.volcengine_redis_instances.standard.instances[0].visit_addrs : a.address if a.addr_type == "Private"][0]
+  cls_private_addr = [for a in data.volcengine_redis_instances.cluster.instances[0].visit_addrs : a.address if a.addr_type == "Private"][0]
 }
 
 output "bastion_ip" {
