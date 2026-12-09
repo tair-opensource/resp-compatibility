@@ -230,8 +230,12 @@ def execute_single_test(
     t0 = time.perf_counter()
     print(f"test: {name}", end=" ", file=out)
 
-    # Flush DB before test
-    mgr.safe_flush(flush_all=flush_all)
+    # Flush DB before test (ignore transient/dead-server errors here so the
+    # test execution path below records the connection error cleanly)
+    try:
+        mgr.safe_flush(flush_all=flush_all)
+    except Exception:
+        pass
 
     use_binary = bool(test.get("command_binary"))
     use_sort = bool(test.get("sort_result"))

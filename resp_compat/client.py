@@ -292,9 +292,13 @@ class RespClientManager:
                 elif kv.get("pikiwidb_version"):
                     info["detected_version"] = kv["pikiwidb_version"]
                     info["server_name"] = "pikiwidb"
+                    # PikiwiDB implements FLUSHDB/FLUSHALL by deleting and reopening
+                    # the entire RocksDB directory; rapid per-test flushes crash it.
+                    self._flush_disabled = True
                 elif kv.get("pika_version"):
                     info["detected_version"] = kv["pika_version"]
                     info["server_name"] = "pikiwidb"
+                    self._flush_disabled = True
                 elif kv.get("redis_version"):
                     info["detected_version"] = kv["redis_version"]
                     info["server_name"] = info["server_name"] or "redis"
