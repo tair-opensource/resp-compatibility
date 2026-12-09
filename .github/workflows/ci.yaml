@@ -34,11 +34,14 @@ jobs:
           terraform_wrapper: false
       - name: Validate Terraform modules
         run: |
+          FAILED=0
           for mod in aliyun aws azure gcp tencent volcengine; do
             echo "=== Validating terraform/$mod ==="
-            terraform -chdir="terraform/$mod" init -backend=false -input=false
-            terraform -chdir="terraform/$mod" validate
+            if ! (terraform -chdir="terraform/$mod" init -backend=false -input=false && terraform -chdir="terraform/$mod" validate); then
+              FAILED=1
+            fi
           done
+          exit $FAILED
 
   redis-matrix:
     name: Redis ${{ matrix.version }}

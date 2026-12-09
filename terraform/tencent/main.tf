@@ -76,7 +76,7 @@ data "tencentcloud_vpc_instances" "default" {
   is_default = true
 }
 
-data "tencentcloud_subnets" "default" {
+data "tencentcloud_vpc_subnets" "default" {
   vpc_id            = length(data.tencentcloud_vpc_instances.default.instance_list) > 0 ? data.tencentcloud_vpc_instances.default.instance_list[0].vpc_id : null
   availability_zone = local.zone
 }
@@ -85,9 +85,9 @@ locals {
   suffix        = lower(random_string.suffix.result)
   zone          = data.tencentcloud_redis_zone_config.std.list[0].zone
   has_def_vpc   = length(data.tencentcloud_vpc_instances.default.instance_list) > 0
-  has_def_sub   = local.has_def_vpc && length(data.tencentcloud_subnets.default.instance_list) > 0
+  has_def_sub   = local.has_def_vpc && length(data.tencentcloud_vpc_subnets.default.instance_list) > 0
   vpc_id        = local.has_def_vpc ? data.tencentcloud_vpc_instances.default.instance_list[0].vpc_id : tencentcloud_vpc.fallback[0].id
-  subnet_id     = local.has_def_sub ? data.tencentcloud_subnets.default.instance_list[0].subnet_id : tencentcloud_subnet.fallback[0].id
+  subnet_id     = local.has_def_sub ? data.tencentcloud_vpc_subnets.default.instance_list[0].subnet_id : tencentcloud_subnet.fallback[0].id
   common_tags = {
     managed_by = "resp-compatibility"
     run_id     = var.run_id
@@ -134,12 +134,22 @@ resource "tencentcloud_security_group" "bastion" {
 
 resource "tencentcloud_security_group_rule_set" "bastion" {
   security_group_id = tencentcloud_security_group.bastion.id
-  ingress = [
-    "ACCEPT#${var.runner_ip}/32#22#TCP",
-  ]
-  egress = [
-    "ACCEPT#0.0.0.0/0#ALL#ALL",
-  ]
+
+  ingress {
+    action      = "ACCEPT"
+    cidr_block  = "${var.runner_ip}/32"
+    protocol    = "TCP"
+    port        = "22"
+    description = "resp-compat run_id=${var.run_id}"
+  }
+
+  egress {
+    action      = "ACCEPT"
+    cidr_block  = "0.0.0.0/0"
+    protocol    = "ALL"
+    port        = "ALL"
+    description = "Allow outbound"
+  }
 }
 
 resource "tencentcloud_key_pair" "runner" {
