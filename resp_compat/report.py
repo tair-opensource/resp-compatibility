@@ -22,6 +22,48 @@ from resp_compat.version import (
 )
 
 MAX_HISTORY_DAYS = 90
+REPORT_SCHEMA_VERSION = "2.0"
+DEFAULT_THEME = "light"
+DEFAULT_SPEC = "valkey"
+PROVIDER_ORDER = (
+    "opensource",
+    "aliyun",
+    "aws",
+    "azure",
+    "gcp",
+    "tencent",
+    "volcengine",
+    "huawei",
+)
+SPEC_BASELINE_PRODUCTS = {
+    "valkey": ("Valkey", "ValkeyCluster"),
+    "redis": ("Redis", "RedisCluster"),
+}
+
+
+def sort_reports(reports: List[Dict[str, Any]], spec: str = DEFAULT_SPEC) -> List[Dict[str, Any]]:
+    """Deterministically sort reports: standalone before cluster, OSS baseline first, then clouds."""
+    provider_order = {p: idx for idx, p in enumerate(PROVIDER_ORDER)}
+    primary = "Redis" if spec == "redis" else "Valkey"
+    secondary = "Valkey" if spec == "redis" else "Redis"
+
+    def sort_key(r: Dict[str, Any]):
+        prov = r.get("provider", "custom")
+        p_ord = provider_order.get(prov, 99)
+        m_ord = 0 if r.get("mode", "standalone") == "standalone" else 1
+        name = r.get("product", "")
+        if prov == "opensource":
+            if name in (primary, f"{primary}Cluster"):
+                top_ord = 0
+            elif name in (secondary, f"{secondary}Cluster"):
+                top_ord = 1
+            else:
+                top_ord = 2
+        else:
+            top_ord = 2
+        return (m_ord, p_ord, top_ord, name.lower())
+
+    return sorted(reports, key=sort_key)
 
 
 def _safe_slug(name: str) -> str:
@@ -54,27 +96,7 @@ def load_result_files(input_dir: str) -> List[Dict[str, Any]]:
         if prev is None or rep.get("timestamp_utc", "") >= prev.get("timestamp_utc", ""):
             dedup[key] = rep
 
-    # Sort: standalone before cluster; within each, opensource first (Valkey baseline first,
-    # then Redis, then other OSS), followed by cloud providers.
-    provider_order = {
-        "opensource": 0,
-        "aliyun": 1,
-        "aws": 2,
-        "azure": 3,
-        "gcp": 4,
-        "tencent": 5,
-        "volcengine": 6,
-        "huawei": 7,
-    }
-
-    def sort_key(r: Dict[str, Any]):
-        p_ord = provider_order.get(r.get("provider", "custom"), 9)
-        m_ord = 0 if r.get("mode", "standalone") == "standalone" else 1
-        name = r.get("product", "")
-        top_ord = 0 if name.startswith("Valkey") else (1 if name.startswith("Redis") else 2)
-        return (m_ord, p_ord, top_ord, name.lower())
-
-    return sorted(dedup.values(), key=sort_key)
+    return sort_reports(list(dedup.values()), spec=DEFAULT_SPEC)
 
 
 def update_history(
@@ -347,6 +369,8 @@ def generate_dashboard(
 ) -> str:
     """Generate the full GitHub Pages site: index.html, details/*.html, data.json, history.json, badges/*.json."""
     os.makedirs(output_dir, exist_ok=True)
+    # Enforce canonical deterministic order regardless of caller input order
+    reports = sort_reports(reports, spec=DEFAULT_SPEC)
     r_versions = redis_versions or REDIS_REPORT_VERSIONS
     v_versions = valkey_versions or VALKEY_REPORT_VERSIONS
 
@@ -362,6 +386,11 @@ def generate_dashboard(
     generated_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
     dashboard_data = {
+        "schema_version": REPORT_SCHEMA_VERSION,
+        "default_theme": DEFAULT_THEME,
+        "default_spec": DEFAULT_SPEC,
+        "provider_order": list(PROVIDER_ORDER),
+        "spec_baselines": {k: list(v) for k, v in SPEC_BASELINE_PRODUCTS.items()},
         "generated_utc": generated_utc,
         "redis_versions": r_versions,
         "valkey_versions": v_versions,
@@ -502,15 +531,13 @@ def _render_index_html(
   a:hover {{ text-decoration: underline; }}
   .container {{ max-width: 1560px; margin: 0 auto; padding: 26px 22px 64px; }}
 
-  /* Hero */
+  /* Hero — fixed two-row layout: top bar (title left + actions top-right) & full-width brand strip */
   header.hero {{
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 18px;
+    flex-direction: column;
+    gap: 14px;
     margin-bottom: 22px;
-    padding: 26px 28px;
+    padding: 24px 28px;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 18px;
@@ -524,6 +551,17 @@ def _render_index_html(
     inset: 0 0 auto 0;
     height: 4px;
     background: linear-gradient(90deg, #3b52d9 0%, #0ea5e9 50%, #10b981 100%);
+  }}
+  .hero-top {{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+    width: 100%;
+  }}
+  .hero-copy {{
+    flex: 1 1 auto;
+    min-width: 0;
   }}
   .hero-head {{ display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }}
   .hero-emblem {{
@@ -566,7 +604,8 @@ def _render_index_html(
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin-top: 14px;
+    width: 100%;
+    padding-top: 2px;
   }}
   .strip-chip {{
     display: inline-flex;
@@ -581,7 +620,14 @@ def _render_index_html(
     color: var(--text);
     box-shadow: var(--shadow-sm);
   }}
-  .hero-actions {{ display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }}
+  .hero-actions {{
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: auto;
+    white-space: nowrap;
+  }}
   .btn {{
     display: inline-flex;
     align-items: center;
@@ -675,6 +721,7 @@ def _render_index_html(
   table.matrix th:first-child {{ background: var(--bg-elev); z-index: 3; }}
   table.matrix tbody tr.row-baseline td {{ background: var(--baseline-row); }}
   table.matrix tbody tr.row-baseline td:first-child {{ background: var(--card); box-shadow: inset 3px 0 0 #3b52d9; }}
+  table.matrix tbody tr.row-baseline-redis td:first-child {{ background: var(--card); box-shadow: inset 3px 0 0 #dc382d; }}
   table.matrix tbody tr:hover td {{ background: var(--card-hover); }}
 
   /* Product identity cell with logo + provider chip */
@@ -765,6 +812,8 @@ def _render_index_html(
   .case-err {{ margin-top: 6px; font-size: 12px; color: var(--red-fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-word; }}
   footer {{ margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }}
   @media (max-width: 720px) {{
+    .hero-top {{ flex-wrap: wrap; }}
+    .hero-actions {{ margin-left: 0; flex-wrap: wrap; }}
     table.matrix th:first-child, table.matrix td:first-child {{ min-width: 220px; }}
     .prov-chip {{ display: none; }}
   }}
@@ -773,19 +822,21 @@ def _render_index_html(
 <body>
 <div class="container">
   <header class="hero">
-    <div>
-      <div class="hero-head">
-        <span class="hero-emblem">{valkey_hero_svg}</span>
-        <h1>RESP Compatibility Matrix <span class="badge-live">Daily Automated</span></h1>
+    <div class="hero-top">
+      <div class="hero-copy">
+        <div class="hero-head">
+          <span class="hero-emblem">{valkey_hero_svg}</span>
+          <h1>RESP Compatibility Matrix <span class="badge-live">Daily Automated</span></h1>
+        </div>
+        <p>Continuous, automated RESP2 &amp; RESP3 compatibility benchmark with <strong>Valkey (7.2 &ndash; 9.2)</strong> and <strong>Redis (4.0 &ndash; 8.12)</strong> dual-spec baselines, covering open-source engines and managed cloud services in both Standalone and Cluster modes.</p>
       </div>
-      <p>Continuous, automated RESP2 &amp; RESP3 compatibility benchmark with <strong>Valkey (7.2 &ndash; 9.2)</strong> as the primary baseline alongside <strong>Redis (4.0 &ndash; 8.12)</strong>, covering open-source engines and managed cloud services in both Standalone and Cluster modes.</p>
-      <div class="logo-strip" id="logoStrip"></div>
+      <div class="hero-actions">
+        <button class="btn" id="themeBtn" title="Toggle light/dark theme">Dark Mode</button>
+        <a class="btn" href="data.json" target="_blank">JSON API</a>
+        <a class="btn" href="https://github.com/tair-opensource/resp-compatibility" target="_blank">GitHub Repo</a>
+      </div>
     </div>
-    <div class="hero-actions">
-      <button class="btn" id="themeBtn" title="Toggle light/dark theme">Dark Mode</button>
-      <a class="btn" href="data.json" target="_blank">JSON API</a>
-      <a class="btn" href="https://github.com/tair-opensource/resp-compatibility" target="_blank">GitHub Repo</a>
-    </div>
+    <div class="logo-strip" id="logoStrip"></div>
   </header>
 
   <section class="kpis" id="kpis"></section>
@@ -861,6 +912,35 @@ const LOGOS = JSON.parse(document.getElementById('resp-logos').textContent);
 const IMAGE_LOGOS = JSON.parse(document.getElementById('resp-image-logos').textContent);
 const PROVIDERS = JSON.parse(document.getElementById('resp-providers').textContent);
 const REPORTS = DATA.reports || [];
+const PROVIDER_ORDER = DATA.provider_order || ['opensource','aliyun','aws','azure','gcp','tencent','volcengine','huawei'];
+const SPEC_BASELINES = DATA.spec_baselines || {{ valkey: ['Valkey', 'ValkeyCluster'], redis: ['Redis', 'RedisCluster'] }};
+let activeSpec = DATA.default_spec || 'valkey';
+
+function isBaselineForSpec(r, spec) {{
+  const baselines = SPEC_BASELINES[spec] || SPEC_BASELINES.valkey || ['Valkey', 'ValkeyCluster'];
+  return baselines.includes(r.product);
+}}
+
+function sortForSpec(items, spec) {{
+  const primary = spec === 'redis' ? 'Redis' : 'Valkey';
+  const secondary = spec === 'redis' ? 'Valkey' : 'Redis';
+  return [...items].sort((a, b) => {{
+    const pa = PROVIDER_ORDER.indexOf(a.provider || 'custom');
+    const pb = PROVIDER_ORDER.indexOf(b.provider || 'custom');
+    const pOrdA = pa === -1 ? 99 : pa;
+    const pOrdB = pb === -1 ? 99 : pb;
+    if (pOrdA !== pOrdB) return pOrdA - pOrdB;
+    const rank = r => {{
+      if (r.provider !== 'opensource') return 2;
+      if (r.product === primary || r.product === primary + 'Cluster') return 0;
+      if (r.product === secondary || r.product === secondary + 'Cluster') return 1;
+      return 2;
+    }};
+    const ra = rank(a), rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return String(a.product || '').toLowerCase().localeCompare(String(b.product || '').toLowerCase());
+  }});
+}}
 
 function parseVer(v) {{
   const m = String(v || '0.0.0').match(/(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?/);
@@ -949,27 +1029,34 @@ function filteredReports() {{
   }});
 }}
 
-function renderKPIs() {{
+function renderKPIs(spec = activeSpec) {{
   const oss = REPORTS.filter(r => r.provider === 'opensource').length;
   const cloud = REPORTS.length - oss;
   const standaloneCnt = REPORTS.filter(r => r.mode === 'standalone').length;
   const clusterCnt = REPORTS.filter(r => r.mode === 'cluster').length;
   const maxCases = REPORTS.reduce((m, r) => Math.max(m, (r.cases||[]).length), 0);
   const catCnt = REPORTS.reduce((m, r) => Math.max(m, Object.keys(r.summary?.categories || {{}}).length), 0);
-  const valkey92Pass = REPORTS.filter(r => (r.summary?.valkey?.['9.2.0']?.rate || 0) >= 100).length;
+  const isRedisSpec = spec === 'redis';
+  const latestVer = isRedisSpec
+    ? (DATA.redis_versions || ['8.12.0']).slice(-1)[0]
+    : (DATA.valkey_versions || ['9.2.0']).slice(-1)[0];
+  const latestLabel = isRedisSpec ? `Redis ${{shortVer(latestVer)}}` : `Valkey ${{shortVer(latestVer)}}`;
+  const baselineLogo = isRedisSpec ? logoSvg('redis', 24) : logoSvg('valkey', 24);
+  const baselineAccent = isRedisSpec ? '#dc382d' : '#3b52d9';
+  const fullPassCnt = REPORTS.filter(r => (r.summary?.[spec]?.[latestVer]?.rate || 0) >= 100).length;
   document.getElementById('kpis').innerHTML = `
     <div class="kpi" style="--kpi-accent:#3b52d9"><div class="label">Databases Tested</div><div class="val">${{REPORTS.length}}</div><div class="sub">${{standaloneCnt}} Standalone &middot; ${{clusterCnt}} Cluster (${{oss}} OSS, ${{cloud}} Cloud)</div></div>
-    <div class="kpi" style="--kpi-accent:#0ea5e9"><div class="label">Primary Baseline</div><div class="val">${{logoSvg('valkey', 24)}}Valkey 9.2</div><div class="sub">Valkey 7.2&ndash;9.2 &middot; Redis 4.0&ndash;8.12</div></div>
+    <div class="kpi" style="--kpi-accent:${{baselineAccent}}"><div class="label">Active Spec Baseline</div><div class="val">${{baselineLogo}}${{latestLabel}}</div><div class="sub">Valkey 7.2&ndash;9.2 &middot; Redis 4.0&ndash;8.12</div></div>
     <div class="kpi" style="--kpi-accent:#8b5cf6"><div class="label">Active CTS Cases</div><div class="val">${{maxCases.toLocaleString()}}</div><div class="sub">${{catCnt}} Categories &middot; RESP2 + RESP3</div></div>
-    <div class="kpi" style="--kpi-accent:#10b981"><div class="label">100% Valkey 9.2</div><div class="val">${{valkey92Pass}}</div><div class="sub">Engines passing all Valkey 9.2 tests</div></div>
+    <div class="kpi" style="--kpi-accent:#10b981"><div class="label">100% ${{latestLabel}}</div><div class="val">${{fullPassCnt}}</div><div class="sub">Engines passing all ${{latestLabel}} tests</div></div>
   `;
 }}
 
 function renderSpecMatrix(spec, containerId) {{
   const versions = spec === 'redis' ? DATA.redis_versions : DATA.valkey_versions;
   const list = filteredReports();
-  const standalone = list.filter(r => r.mode === 'standalone');
-  const cluster = list.filter(r => r.mode === 'cluster');
+  const standalone = sortForSpec(list.filter(r => r.mode === 'standalone'), spec);
+  const cluster = sortForSpec(list.filter(r => r.mode === 'cluster'), spec);
 
   function makeTable(title, items) {{
     if (!items.length) return '';
@@ -983,10 +1070,11 @@ function renderSpecMatrix(spec, containerId) {{
         const cls = rateClass(s.rate);
         return `<td><button class="cell-btn ${{cls}}" title="${{s.passed}}/${{s.total}} passed (${{s.failed}} failed)" onclick="openCellModal('${{esc(r.product)}}','${{spec}}','${{v}}')">${{s.rate.toFixed(1)}}%</button></td>`;
       }}).join('');
-      const isBaseline = r.product === 'Valkey' || r.product === 'ValkeyCluster';
+      const isBaseline = isBaselineForSpec(r, spec);
       const baseTag = isBaseline ? `<span class="baseline-pill">BASELINE</span>` : '';
+      const rowCls = isBaseline ? (spec === 'redis' ? 'row-baseline row-baseline-redis' : 'row-baseline row-baseline-valkey') : '';
       const lKey = productLogoKey(r);
-      return `<tr class="${{isBaseline ? 'row-baseline' : ''}}">
+      return `<tr class="${{rowCls}}">
         <td>
           <div class="prod-cell">
             <div class="prod-main">
@@ -1216,7 +1304,12 @@ document.querySelectorAll('#tabs .tab').forEach(btn => btn.addEventListener('cli
   document.querySelectorAll('#tabs .tab').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   btn.classList.add('active');
-  document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  const tab = btn.dataset.tab;
+  document.getElementById('panel-' + tab).classList.add('active');
+  if (tab === 'valkey' || tab === 'redis') {{
+    activeSpec = tab;
+    renderKPIs(activeSpec);
+  }}
 }}));
 
 document.getElementById('themeBtn').addEventListener('click', () => {{

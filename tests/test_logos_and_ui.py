@@ -14,7 +14,16 @@ from resp_compat.logos import (
     render_logo_svg,
     resolve_product_logo_key,
 )
-from resp_compat.report import generate_dashboard, load_result_files
+from resp_compat.report import (
+    DEFAULT_SPEC,
+    DEFAULT_THEME,
+    PROVIDER_ORDER,
+    REPORT_SCHEMA_VERSION,
+    SPEC_BASELINE_PRODUCTS,
+    generate_dashboard,
+    load_result_files,
+    sort_reports,
+)
 
 
 def test_all_oss_and_cloud_logos_exist_and_render():
@@ -118,3 +127,87 @@ def test_dashboard_includes_logos_tencent_and_volcengine(tmp_path: Path):
     detail_volc = (site_dir / "details" / "VolcengineRedis.html").read_text(encoding="utf-8")
     assert "Volcengine Cache for Redis" in detail_volc
     assert "<svg " in detail_volc
+
+
+def test_report_layout_spec_baselines_and_determinism(tmp_path: Path):
+    """Lock down canonical report layout, top-right actions, spec-aware baseline & deterministic output."""
+    def make_rep(product, display, provider, mode="standalone"):
+        return {
+            "product": product,
+            "display_name": display,
+            "provider": provider,
+            "mode": mode,
+            "configured_version": "latest",
+            "detected_version": "9.2.2",
+            "timestamp_utc": "2026-12-09T00:00:00Z",
+            "duration_sec": 1.0,
+            "summary": {
+                "overall": {"passed": 10, "failed": 0, "total": 10, "rate": 100.0},
+                "redis": {"8.12.0": {"passed": 10, "failed": 0, "total": 10, "rate": 100.0}},
+                "valkey": {"9.2.0": {"passed": 10, "failed": 0, "total": 10, "rate": 100.0}},
+                "categories": {"string": {"passed": 10, "failed": 0, "total": 10, "rate": 100.0}},
+            },
+            "cases": [],
+        }
+
+    reps = [
+        make_rep("VolcengineRedis", "Volcengine Cache for Redis", "volcengine"),
+        make_rep("RedisCluster", "Redis Cluster", "opensource", "cluster"),
+        make_rep("ValkeyCluster", "Valkey Cluster", "opensource", "cluster"),
+        make_rep("Redis", "Redis", "opensource"),
+        make_rep("Valkey", "Valkey", "opensource"),
+        make_rep("Dragonfly", "Dragonfly", "opensource"),
+        make_rep("AliyunValkey", "Alibaba Cloud Valkey", "aliyun"),
+    ]
+
+    # 1. Spec-aware canonical sorting (Valkey first in Valkey spec, Redis first in Redis spec)
+    valkey_sorted = sort_reports(reps, spec="valkey")
+    assert [r["product"] for r in valkey_sorted if r["mode"] == "standalone"] == [
+        "Valkey", "Redis", "Dragonfly", "AliyunValkey", "VolcengineRedis",
+    ]
+    assert [r["product"] for r in valkey_sorted if r["mode"] == "cluster"] == [
+        "ValkeyCluster", "RedisCluster",
+    ]
+
+    redis_sorted = sort_reports(reps, spec="redis")
+    assert [r["product"] for r in redis_sorted if r["mode"] == "standalone"] == [
+        "Redis", "Valkey", "Dragonfly", "AliyunValkey", "VolcengineRedis",
+    ]
+    assert [r["product"] for r in redis_sorted if r["mode"] == "cluster"] == [
+        "RedisCluster", "ValkeyCluster",
+    ]
+
+    # 2. Deterministic output regardless of caller input order
+    site_a = tmp_path / "site_a"
+    site_b = tmp_path / "site_b"
+    generate_dashboard(reps, str(site_a))
+    generate_dashboard(list(reversed(reps)), str(site_b))
+
+    data_a = json.loads((site_a / "data.json").read_text(encoding="utf-8"))
+    data_b = json.loads((site_b / "data.json").read_text(encoding="utf-8"))
+    assert data_a["schema_version"] == REPORT_SCHEMA_VERSION
+    assert data_a["default_theme"] == DEFAULT_THEME == "light"
+    assert data_a["default_spec"] == DEFAULT_SPEC == "valkey"
+    assert data_a["provider_order"] == list(PROVIDER_ORDER)
+    assert data_a["spec_baselines"] == {
+        "valkey": list(SPEC_BASELINE_PRODUCTS["valkey"]),
+        "redis": list(SPEC_BASELINE_PRODUCTS["redis"]),
+    }
+    assert [r["product"] for r in data_a["reports"]] == [r["product"] for r in data_b["reports"]]
+
+    # 3. Top-right action bar structure & dynamic baseline helpers in HTML
+    html = (site_a / "index.html").read_text(encoding="utf-8")
+    hero_top_start = html.index('<div class="hero-top">')
+    logo_strip_pos = html.index('<div class="logo-strip" id="logoStrip"></div>')
+    hero_top_block = html[hero_top_start:logo_strip_pos]
+    assert '<div class="hero-actions">' in hero_top_block
+    assert 'id="themeBtn"' in hero_top_block
+    assert 'href="data.json"' in hero_top_block
+    assert 'https://github.com/tair-opensource/resp-compatibility' in hero_top_block
+    # Actions must stay inside .hero-top and NOT be pushed down by #logoStrip
+    assert hero_top_block.index('class="hero-copy"') < hero_top_block.index('class="hero-actions"')
+    # JS spec-aware baseline & sorting must be present
+    assert "function isBaselineForSpec(r, spec)" in html
+    assert "function sortForSpec(items, spec)" in html
+    assert "row-baseline-redis" in html
+    assert "renderKPIs(activeSpec)" in html
