@@ -44,12 +44,6 @@ OSS_LOGOS: Dict[str, str] = {
         '<polygon points="12,10.5 16.5,8.6 16.5,15.2 12,17.8 7.5,15.2 7.5,8.6" fill="#E11D48" opacity=".85"/>'
         '<polygon points="12,5.6 15.2,7.5 12,9.2 8.8,7.5" fill="#FFE4E6" opacity=".9"/>'
     ),
-    # KeyDB: crisp crimson key emblem
-    "keydb": (
-        '<circle cx="8.6" cy="12" r="5.2" fill="#E11D48"/>'
-        '<circle cx="8.6" cy="12" r="2.2" fill="#FFFFFF"/>'
-        '<path d="M13 10.6h8.2v2.8h-1.8v2.2h-2.4v-2.2H15v1.6h-2v-4.4z" fill="#BE123C"/>'
-    ),
     # Apache Kvrocks: layered cobalt rock/storage strata
     "kvrocks": (
         '<polygon points="12,2.5 21,7.5 12,12.2 3,7.5" fill="#3B82F6"/>'
@@ -58,16 +52,11 @@ OSS_LOGOS: Dict[str, str] = {
         '<path d="M6 12.2l6 3.2 6-3.2" fill="none" stroke="#DBEAFE" stroke-width="1.5" stroke-linecap="round"/>'
         '<path d="M7.5 7.4L12 5l4.5 2.4L12 9.8 7.5 7.4z" fill="#93C5FD"/>'
     ),
-    # Pika: amber lightning bolt inside rounded tile
-    "pika": (
-        '<rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/>'
-        '<polygon points="13.2,4.8 6.8,13.1 11.4,13.1 10.2,19.4 17.2,10.7 12.6,10.7" fill="#D97706"/>'
-    ),
-    # Redict: terracotta-orange key-value dictionary badge
-    "redict": (
-        '<rect x="3" y="3" width="18" height="18" rx="4.5" fill="#EA580C"/>'
-        '<path d="M7.5 7.5h5.2a3 3 0 010 6H9.8v3H7.5v-9zm2.3 2v2h2.7a1 1 0 000-2H9.8z" fill="#FFFFFF"/>'
-        '<circle cx="16.4" cy="15.8" r="1.7" fill="#FED7AA"/>'
+    # PikiwiDB (OpenAtomFoundation/pikiwidb): kiwi-emerald tile with amber lightning spark
+    "pikiwidb": (
+        '<rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="#ECFDF5" stroke="#10B981" stroke-width="1.6"/>'
+        '<circle cx="12" cy="12" r="6.2" fill="#A7F3D0" opacity=".75"/>'
+        '<polygon points="13.2,4.8 7.2,13.0 11.4,13.0 10.3,19.2 16.8,10.8 12.6,10.8" fill="#059669"/>'
     ),
 }
 
@@ -152,10 +141,8 @@ OSS_REPO_URLS: Dict[str, str] = {
     "redis": "https://github.com/redis/redis",
     "dragonfly": "https://github.com/dragonflydb/dragonfly",
     "garnet": "https://github.com/microsoft/garnet",
-    "keydb": "https://github.com/Snapchat/KeyDB",
     "kvrocks": "https://github.com/apache/kvrocks",
-    "pika": "https://github.com/OpenAtomFoundation/pika",
-    "redict": "https://codeberg.org/redict/redict",
+    "pikiwidb": "https://github.com/OpenAtomFoundation/pikiwidb",
 }
 
 CLOUD_PRODUCT_URLS: Dict[str, str] = {
@@ -190,14 +177,10 @@ def resolve_product_logo_key(product: str, provider: str = "opensource") -> str:
         return "dragonfly"
     if "garnet" in p:
         return "garnet"
-    if "keydb" in p:
-        return "keydb"
     if "kvrocks" in p:
         return "kvrocks"
-    if "pika" in p:
-        return "pika"
-    if "redict" in p:
-        return "redict"
+    if "pikiwi" in p or "pika" in p:
+        return "pikiwidb"
     if "volc" in p:
         return "volcengine"
     if "tencent" in p:

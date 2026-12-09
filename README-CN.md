@@ -23,7 +23,7 @@
   - 通过 `INFO server` 自动探测真实引擎版本（`valkey_version` / `redis_version`）；支持 RESP3 不支持快速缓存降级（避免代理模式下重复超时）、死节点连续连接失败快速熔断，以及轻量 `FLUSHDB` 隔离（仅在执行多库命令后升级为 `FLUSHALL`，禁 `FLUSH*` 时自动回退 `SCAN + UNLINK`）。
   - **云厂商受限命令策略**：对托管云厂商自动跳过默认无权限或依赖环境策略的 `acl`、`client`、`lastsave`、`slowlog`、`waitaof`（共 `36` 条用例），开源引擎继续全量执行全部 `1,775` 条用例。
 - **高性能每日自动化评测（北京时间 02:00 / UTC 18:00，端到端约 `3–4 分钟`）**
-  - **开源引擎（CI Runner 直跑）**：8 个开源单机引擎 + 2 套 3 节点集群在 GitHub Actions Runner 上全并行拉取镜像并执行（约 `1–2 分钟`）。
+  - **开源引擎（CI Runner 直跑）**：6 个开源单机引擎 + 2 套 3 节点集群在 GitHub Actions Runner 上全并行拉取镜像并执行（约 `1–2 分钟`）。
   - **多云按需动态购买与零残留销毁**：自动通过各云厂商 OpenAPI 发现**最高可用大版本**与**最便宜按量付费规格**，复用持久化免费 VPC，跳板机 SSH/环境预装与数据库拉起并行重叠（通过国内 PyPI 镜像 `<1s` 完成纯 Python `redis` 依赖引导），VPC 内多线程并发执行 CTS，并在 `if: always()` 中执行 `3–7s` 快速并行释放与孤儿资源清扫。
 - **代码化、确定性的交互式看板（`schema_version: 2.0`）**
   - 默认明亮主题，以 **Valkey Spec** 为首页，切换 **Valkey Spec / Redis Spec** 时自动切换对应的 **`BASELINE`**（Valkey / Redis）及排序基准。
@@ -39,7 +39,7 @@ flowchart TB
     Trigger["定时触发 (北京时间 02:00 / UTC 18:00) 或 workflow_dispatch"]
 
     subgraph OSS["开源引擎 Job（GitHub Actions Runner）"]
-        OSS_S["单机 Standalone（8 引擎并行）<br/>Valkey · Redis · Dragonfly · Garnet<br/>KeyDB · Kvrocks · Pika · Redict"]
+        OSS_S["单机 Standalone（6 引擎并行）<br/>Valkey · Redis · Dragonfly · Garnet<br/>Kvrocks · PikiwiDB"]
         OSS_C["3 节点集群 Cluster（2 套并行）<br/>Valkey Cluster · Redis Cluster"]
     end
 
@@ -77,7 +77,7 @@ flowchart TB
 
 | 部署模式 | 测试引擎 |
 |---|---|
-| **单机 Standalone（8 个）** | Valkey (`valkey/valkey:latest`)、Redis (`redis:latest`)、Dragonfly、Microsoft Garnet、KeyDB、Apache Kvrocks、Pika、Redict |
+| **单机 Standalone（6 个）** | Valkey (`valkey/valkey:latest`)、Redis (`redis:latest`)、Dragonfly、Microsoft Garnet、Apache Kvrocks、PikiwiDB (`pikadb/pika:latest`) |
 | **3 节点集群 Cluster（2 套）** | Valkey Cluster、Redis Cluster |
 | **PR / Push CI 验证矩阵（17 个版本）** | Redis `6.2`、`7.0`、`7.2`、`7.4`、`8.0`、`8.2`、`8.4`、`8.6`、`8.8`、`8.10`、`8.12` + Valkey `7.2`、`8.0`、`8.1`、`9.0`、`9.1`、`9.2`（单机 + 集群） |
 
@@ -215,7 +215,7 @@ resp-compatibility/
 │   ├── logos.py                    # 开源引擎与云厂商内联 SVG / 品牌 Logo 注册表
 │   └── schema.py                   # CTS Schema 校验器与 cts_refer.md 生成器
 ├── scripts/
-│   ├── run_opensource_ci.sh        # 8 开源单机 + 2 开源集群并行 Docker 执行脚本
+│   ├── run_opensource_ci.sh        # 6 开源单机 + 2 开源集群并行 Docker 执行脚本
 │   ├── run_bastion_tests.sh        # 跳板机高速预装、国内镜像 Wheel 引导与测试脚本
 │   ├── run_endpoints.py            # VPC 内多线程并发 CTS 执行器
 │   ├── aliyun_infra.py             # 阿里云 OpenAPI 并行编排、规格缓存与快速销毁

@@ -36,7 +36,7 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run open-source standalone RESP servers on CI runner
         env:
-          OSS_ENGINE_TIMEOUT: "110"
+          OSS_ENGINE_TIMEOUT: "160"
         run: bash scripts/run_opensource_ci.sh standalone results/oss-standalone
       - uses: actions/upload-artifact@v4
         if: always()

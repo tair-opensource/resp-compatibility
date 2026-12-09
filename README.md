@@ -23,7 +23,7 @@
   - Automatic server version detection via `INFO server` (`valkey_version` / `redis_version`), fast-fail RESP3 capability caching (avoiding repeated timeouts against RESP2-only proxies), dead-server fast abort, and lightweight `FLUSHDB` isolation (upgrading to `FLUSHALL` only after multi-DB commands, with `SCAN + UNLINK` fallback when `FLUSH*` is disabled).
   - **Managed-Cloud Command Policy**: Automatically skips `acl`, `client`, `lastsave`, `slowlog`, and `waitaof` (`36` cases) on managed cloud providers where admin/AOF commands are restricted by default, while running the full `1,775`-case suite on open-source engines.
 - **High-Speed Automated Daily Pipeline (`02:00 CST / 18:00 UTC`, `~3–4 min` End-to-End)**
-  - **Open-Source Engines (CI Runner)**: All 8 standalone engines and 2 three-node clusters pull and execute concurrently on GitHub Actions Docker runners (`~1–2 min`).
+  - **Open-Source Engines (CI Runner)**: All 6 standalone engines and 2 three-node clusters pull and execute concurrently on GitHub Actions Docker runners (`~1–2 min`).
   - **Multi-Cloud On-Demand Provisioning**: Dynamically discovers the **highest available engine version** and **cheapest PostPaid SKU** via cloud OpenAPI, reuses persistent free VPCs, overlaps bastion SSH/wheel pre-staging (bootstrapped from domestic PyPI mirrors in `<1s`) with DB provisioning, runs VPC-local parallel CTS, and guarantees `if: always()` fast parallel teardown (`3–7s`) plus zero-leak orphan sweeping.
 - **Deterministic Interactive Dashboard (`schema_version: 2.0`)**
   - Light theme default, **Valkey Spec** homepage with spec-aware dynamic **`BASELINE`** switching (`Valkey` in Valkey Spec, `Redis` in Redis Spec).
@@ -39,7 +39,7 @@ flowchart TB
     Trigger["Schedule (02:00 CST / 18:00 UTC) or workflow_dispatch"]
 
     subgraph OSS["Open-Source Jobs (GitHub Actions Runner)"]
-        OSS_S["Standalone (8 engines in parallel)<br/>Valkey · Redis · Dragonfly · Garnet<br/>KeyDB · Kvrocks · Pika · Redict"]
+        OSS_S["Standalone (6 engines in parallel)<br/>Valkey · Redis · Dragonfly · Garnet<br/>Kvrocks · PikiwiDB"]
         OSS_C["3-Node Clusters (2 in parallel)<br/>Valkey Cluster · Redis Cluster"]
     end
 
@@ -77,7 +77,7 @@ flowchart TB
 
 | Mode | Engines |
 |---|---|
-| **Standalone (8)** | Valkey (`valkey/valkey:latest`), Redis (`redis:latest`), Dragonfly, Microsoft Garnet, KeyDB, Apache Kvrocks, Pika, Redict |
+| **Standalone (6)** | Valkey (`valkey/valkey:latest`), Redis (`redis:latest`), Dragonfly, Microsoft Garnet, Apache Kvrocks, PikiwiDB (`pikadb/pika:latest`) |
 | **3-Node Cluster (2)** | Valkey Cluster, Redis Cluster |
 | **PR / Push CI Matrix (17 versions)** | Redis `6.2`, `7.0`, `7.2`, `7.4`, `8.0`, `8.2`, `8.4`, `8.6`, `8.8`, `8.10`, `8.12` + Valkey `7.2`, `8.0`, `8.1`, `9.0`, `9.1`, `9.2` (Standalone & Cluster) |
 
@@ -215,7 +215,7 @@ resp-compatibility/
 │   ├── logos.py                    # Inline SVG & brand logo registry for OSS & cloud providers
 │   └── schema.py                   # CTS JSON schema validator & cts_refer.md generator
 ├── scripts/
-│   ├── run_opensource_ci.sh        # Parallel Docker runner for 8 OSS standalone + 2 OSS clusters
+│   ├── run_opensource_ci.sh        # Parallel Docker runner for 6 OSS standalone + 2 OSS clusters
 │   ├── run_bastion_tests.sh        # Fast SSH pre-staging + domestic PyPI wheel bootstrap + runner
 │   ├── run_endpoints.py            # Multi-threaded VPC-local CTS executor
 │   ├── aliyun_infra.py             # Parallel Alibaba Cloud OpenAPI provisioner, SKU cache & teardown

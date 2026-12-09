@@ -1098,7 +1098,8 @@ function productLogoKey(r) {{
   if (r.logo_key && LOGOS[r.logo_key]) return r.logo_key;
   if (r.provider && r.provider !== 'opensource' && LOGOS[r.provider]) return r.provider;
   const p = String(r.product || '').toLowerCase();
-  for (const k of ['valkey','dragonfly','garnet','keydb','kvrocks','pika','redict','volcengine','tencent','aliyun','aws','azure','gcp','huawei','redis']) {{
+  if (p.includes('pikiwi') || p.includes('pika')) return 'pikiwidb';
+  for (const k of ['valkey','dragonfly','garnet','kvrocks','pikiwidb','volcengine','tencent','aliyun','aws','azure','gcp','huawei','redis']) {{
     if (p.includes(k)) return k;
   }}
   return 'opensource';

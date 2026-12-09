@@ -289,12 +289,12 @@ class RespClientManager:
                 elif kv.get("kvrocks_version"):
                     info["detected_version"] = kv["kvrocks_version"]
                     info["server_name"] = "kvrocks"
+                elif kv.get("pikiwidb_version"):
+                    info["detected_version"] = kv["pikiwidb_version"]
+                    info["server_name"] = "pikiwidb"
                 elif kv.get("pika_version"):
                     info["detected_version"] = kv["pika_version"]
-                    info["server_name"] = "pika"
-                elif kv.get("keydb_version"):
-                    info["detected_version"] = kv["keydb_version"]
-                    info["server_name"] = "keydb"
+                    info["server_name"] = "pikiwidb"
                 elif kv.get("redis_version"):
                     info["detected_version"] = kv["redis_version"]
                     info["server_name"] = info["server_name"] or "redis"

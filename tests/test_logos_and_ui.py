@@ -31,7 +31,7 @@ from resp_compat.report import (
 
 
 def test_all_oss_and_cloud_logos_exist_and_render():
-    expected_oss = {"valkey", "redis", "dragonfly", "garnet", "keydb", "kvrocks", "pika", "redict"}
+    expected_oss = {"valkey", "redis", "dragonfly", "garnet", "kvrocks", "pikiwidb"}
     expected_cloud = {"aliyun", "aws", "azure", "gcp", "tencent", "volcengine", "huawei", "opensource"}
     assert expected_oss.issubset(set(OSS_LOGOS.keys()))
     assert expected_cloud.issubset(set(CLOUD_LOGOS.keys()))
@@ -56,10 +56,8 @@ def test_resolve_product_logo_key_all_targets():
     assert resolve_product_logo_key("Redis", "opensource") == "redis"
     assert resolve_product_logo_key("Dragonfly", "opensource") == "dragonfly"
     assert resolve_product_logo_key("Garnet", "opensource") == "garnet"
-    assert resolve_product_logo_key("KeyDB", "opensource") == "keydb"
     assert resolve_product_logo_key("Kvrocks", "opensource") == "kvrocks"
-    assert resolve_product_logo_key("Pika", "opensource") == "pika"
-    assert resolve_product_logo_key("Redict", "opensource") == "redict"
+    assert resolve_product_logo_key("PikiwiDB", "opensource") == "pikiwidb"
     assert resolve_product_logo_key("AliyunTair", "aliyun") == "aliyun"
     assert resolve_product_logo_key("TencentRedis", "tencent") == "tencent"
     assert resolve_product_logo_key("VolcengineRedis", "volcengine") == "volcengine"
@@ -74,10 +72,8 @@ def test_resolve_product_url_all_oss_and_clouds():
     assert resolve_product_url("Redis", "opensource") == "https://github.com/redis/redis"
     assert resolve_product_url("Dragonfly", "opensource") == "https://github.com/dragonflydb/dragonfly"
     assert resolve_product_url("Garnet", "opensource") == "https://github.com/microsoft/garnet"
-    assert resolve_product_url("KeyDB", "opensource") == "https://github.com/Snapchat/KeyDB"
     assert resolve_product_url("Kvrocks", "opensource") == "https://github.com/apache/kvrocks"
-    assert resolve_product_url("Pika", "opensource") == "https://github.com/OpenAtomFoundation/pika"
-    assert resolve_product_url("Redict", "opensource") == "https://codeberg.org/redict/redict"
+    assert resolve_product_url("PikiwiDB", "opensource") == "https://github.com/OpenAtomFoundation/pikiwidb"
     assert resolve_product_url("AliyunTair", "aliyun") == CLOUD_PRODUCT_URLS["aliyun"]
     assert resolve_product_url("AliyunValkey", "aliyun") == CLOUD_PRODUCT_URLS["aliyun"]
     assert resolve_product_url("TencentValkey", "tencent") == CLOUD_PRODUCT_URLS["tencent"]
@@ -85,7 +81,7 @@ def test_resolve_product_url_all_oss_and_clouds():
     assert resolve_product_url("AWSElastiCacheValkey", "aws") == CLOUD_PRODUCT_URLS["aws"]
     assert resolve_product_url("AzureRedis", "azure") == CLOUD_PRODUCT_URLS["azure"]
     assert resolve_product_url("GoogleMemorystore", "gcp") == CLOUD_PRODUCT_URLS["gcp"]
-    assert set(OSS_REPO_URLS.keys()) == {"valkey", "redis", "dragonfly", "garnet", "keydb", "kvrocks", "pika", "redict"}
+    assert set(OSS_REPO_URLS.keys()) == {"valkey", "redis", "dragonfly", "garnet", "kvrocks", "pikiwidb"}
 
 
 def test_dashboard_includes_logos_tencent_and_volcengine(tmp_path: Path):

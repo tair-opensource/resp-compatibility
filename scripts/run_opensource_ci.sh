@@ -15,15 +15,22 @@ CTS_TIMEOUT="${OSS_CTS_TIMEOUT:-3}"
 ENGINE_HARD_TIMEOUT="${OSS_ENGINE_TIMEOUT:-120}"
 
 wait_port() {
-  local host="$1" port="$2" name="$3" tries="${4:-45}"
+  local host="$1" port="$2" name="$3" tries="${4:-60}"
   for _ in $(seq 1 "$tries"); do
-    if "$PYTHON_BIN" -c "import socket; s=socket.create_connection(('$host', $port), 1); s.close()" 2>/dev/null; then
-      sleep 0.5
+    if "$PYTHON_BIN" -c "
+import socket
+s = socket.create_connection(('$host', $port), 1)
+s.settimeout(1.5)
+s.sendall(b'*1\r\n\$4\r\nPING\r\n')
+data = s.recv(64)
+s.close()
+assert b'PONG' in data or data.startswith((b'+', b'-'))
+" 2>/dev/null; then
       return 0
     fi
     sleep 0.5
   done
-  echo "[$name] Timed out waiting for $host:$port" >&2
+  echo "[$name] Timed out waiting for RESP PING on $host:$port" >&2
   return 1
 }
 
@@ -53,8 +60,12 @@ run_standalone_container() {
       --timeout "$CTS_TIMEOUT" \
       > "$OUT_DIR/${product}.log" 2>&1 || true
     echo "[$product] Done: $(tail -n 1 "$OUT_DIR/${product}.log" 2>/dev/null || echo 'no output')"
+    if [ ! -f "$OUT_DIR/${product}.json" ]; then
+      echo "[$product] WARNING: no JSON produced. Container logs:" >&2
+      docker logs --tail 25 "resp-${product}" 2>&1 || true
+    fi
   else
-    docker logs --tail 20 "resp-${product}" 2>&1 || true
+    docker logs --tail 25 "resp-${product}" 2>&1 || true
   fi
   docker rm -f "resp-${product}" >/dev/null 2>&1 || true
 }
@@ -134,30 +145,26 @@ run_cluster_3node() {
 }
 
 if [ "$MODE" = "standalone" ] || [ "$MODE" = "all" ]; then
-  echo "=== Pulling all 8 standalone Docker images in parallel ==="
+  echo "=== Pulling all 6 standalone Docker images in parallel ==="
   for img in \
     "redis:latest" \
     "valkey/valkey:latest" \
     "docker.dragonflydb.io/dragonflydb/dragonfly:latest" \
     "ghcr.io/microsoft/garnet:latest" \
     "apache/kvrocks:latest" \
-    "eqalpha/keydb:latest" \
-    "pikadb/pika:latest" \
-    "registry.redict.io/redict:latest"; do
+    "pikadb/pika:latest"; do
     docker pull -q "$img" >/dev/null 2>&1 &
   done
   wait || true
 
-  echo "=== Running all 8 standalone engines in parallel ==="
+  echo "=== Running all 6 standalone engines in parallel ==="
   PIDS=()
   run_standalone_container "Redis"     "Redis"            "redis:latest"                                        6379 16379 "" & PIDS+=($!)
   run_standalone_container "Valkey"    "Valkey"           "valkey/valkey:latest"                                6379 16380 "" & PIDS+=($!)
   run_standalone_container "Dragonfly" "Dragonfly"        "docker.dragonflydb.io/dragonflydb/dragonfly:latest"  6379 16381 "--proactor_threads=2" & PIDS+=($!)
   run_standalone_container "Garnet"    "Microsoft Garnet" "ghcr.io/microsoft/garnet:latest"                     6379 16382 "" & PIDS+=($!)
   run_standalone_container "Kvrocks"   "Apache Kvrocks"   "apache/kvrocks:latest"                               6666 16383 "" & PIDS+=($!)
-  run_standalone_container "KeyDB"     "KeyDB"            "eqalpha/keydb:latest"                                6379 16384 "" & PIDS+=($!)
-  run_standalone_container "Pika"      "Pika"             "pikadb/pika:latest"                                  9221 16385 "" & PIDS+=($!)
-  run_standalone_container "Redict"    "Redict"           "registry.redict.io/redict:latest"                    6379 16386 "" & PIDS+=($!)
+  run_standalone_container "PikiwiDB"  "PikiwiDB"         "pikadb/pika:latest"                                  9221 16384 "" & PIDS+=($!)
   for pid in "${PIDS[@]}"; do
     wait "$pid" || true
   done
