@@ -25,9 +25,24 @@ variable "secret_key" {
 }
 
 variable "region" {
-  description = "Tencent Cloud region"
+  description = "Tencent Cloud region (dynamically selected by scripts/tencent_infra.py)"
   type        = string
-  default     = "ap-hongkong"
+  default     = "ap-guangzhou"
+}
+
+variable "zone" {
+  description = "Tencent Cloud availability zone selling both highest Redis and Valkey"
+  type        = string
+}
+
+variable "vpc_id" {
+  description = "Reusable shared free VPC ID (from scripts/tencent_infra.py prepare)"
+  type        = string
+}
+
+variable "subnet_id" {
+  description = "Reusable shared free Subnet ID (from scripts/tencent_infra.py prepare)"
+  type        = string
 }
 
 variable "runner_ip" {
@@ -43,6 +58,103 @@ variable "ssh_public_key" {
 variable "run_id" {
   type    = string
   default = "daily"
+}
+
+# Dynamically resolved Redis specs (highest available version + cheapest PostPaid)
+variable "redis_version" {
+  type    = string
+  default = "7.0"
+}
+
+variable "redis_std_type_id" {
+  type    = number
+  default = 15
+}
+
+variable "redis_std_mem_size" {
+  type    = number
+  default = 1024
+}
+
+variable "redis_std_replicas_num" {
+  type    = number
+  default = 1
+}
+
+variable "redis_cls_enabled" {
+  type    = bool
+  default = true
+}
+
+variable "redis_cls_type_id" {
+  type    = number
+  default = 16
+}
+
+variable "redis_cls_mem_size" {
+  type    = number
+  default = 1024
+}
+
+variable "redis_cls_shard_num" {
+  type    = number
+  default = 3
+}
+
+variable "redis_cls_replicas_num" {
+  type    = number
+  default = 1
+}
+
+# Dynamically resolved Valkey specs (highest available version, e.g. 9.0 + cheapest PostPaid)
+variable "valkey_enabled" {
+  type    = bool
+  default = true
+}
+
+variable "valkey_version" {
+  type    = string
+  default = "9.0"
+}
+
+variable "valkey_std_type_id" {
+  type    = number
+  default = 21
+}
+
+variable "valkey_std_mem_size" {
+  type    = number
+  default = 1024
+}
+
+variable "valkey_std_replicas_num" {
+  type    = number
+  default = 1
+}
+
+variable "valkey_cls_enabled" {
+  type    = bool
+  default = true
+}
+
+variable "valkey_cls_type_id" {
+  type    = number
+  default = 22
+}
+
+variable "valkey_cls_mem_size" {
+  type    = number
+  default = 1024
+}
+
+variable "valkey_cls_shard_num" {
+  type    = number
+  default = 3
+}
+
+variable "valkey_cls_replicas_num" {
+  type    = number
+  default = 1
 }
 
 provider "tencentcloud" {
@@ -66,58 +178,26 @@ resource "random_password" "db_password" {
   override_special = "@#%*_+-="
 }
 
-# Dynamically discover an availability zone that sells Redis 7.0 Standard (type_id=15)
-data "tencentcloud_redis_zone_config" "std" {
-  type_id = 15
-}
-
-# Reuse the region's existing default VPC and default subnet (fallback to ephemeral VPC only if deleted)
-data "tencentcloud_vpc_instances" "default" {
-  is_default = true
-}
-
-data "tencentcloud_vpc_subnets" "default" {
-  vpc_id            = length(data.tencentcloud_vpc_instances.default.instance_list) > 0 ? data.tencentcloud_vpc_instances.default.instance_list[0].vpc_id : null
-  availability_zone = local.zone
-}
-
 locals {
-  suffix        = lower(random_string.suffix.result)
-  zone          = data.tencentcloud_redis_zone_config.std.list[0].zone
-  has_def_vpc   = length(data.tencentcloud_vpc_instances.default.instance_list) > 0
-  has_def_sub   = local.has_def_vpc && length(data.tencentcloud_vpc_subnets.default.instance_list) > 0
-  vpc_id        = local.has_def_vpc ? data.tencentcloud_vpc_instances.default.instance_list[0].vpc_id : tencentcloud_vpc.fallback[0].id
-  subnet_id     = local.has_def_sub ? data.tencentcloud_vpc_subnets.default.instance_list[0].subnet_id : tencentcloud_subnet.fallback[0].id
+  suffix = lower(random_string.suffix.result)
   common_tags = {
     managed_by = "resp-compatibility"
     run_id     = var.run_id
   }
 }
 
-resource "tencentcloud_vpc" "fallback" {
-  count      = local.has_def_vpc ? 0 : 1
-  name       = "resp-compat-vpc-${local.suffix}"
-  cidr_block = "172.18.0.0/16"
-  tags       = local.common_tags
-}
-
-resource "tencentcloud_subnet" "fallback" {
-  count             = local.has_def_sub ? 0 : 1
-  name              = "resp-compat-sub-${local.suffix}"
-  vpc_id            = local.vpc_id
-  cidr_block        = "172.18.1.0/24"
-  availability_zone = local.zone
-  tags              = local.common_tags
-}
-
-# Dynamically select an in-stock 2C4G CVM instance type and Ubuntu image
+# Dynamically select an in-stock PostPaid 2C4G CVM instance type and Ubuntu 24.04 image
 data "tencentcloud_instance_types" "bastion" {
   cpu_core_count   = 2
   memory_size      = 4
   exclude_sold_out = true
   filter {
     name   = "zone"
-    values = [local.zone]
+    values = [var.zone]
+  }
+  filter {
+    name   = "instance-charge-type"
+    values = ["POSTPAID_BY_HOUR"]
   }
 }
 
@@ -157,17 +237,17 @@ resource "tencentcloud_key_pair" "runner" {
   public_key = var.ssh_public_key
 }
 
-# Ephemeral VPC Bastion CVM (same zone as TencentDB for Redis => <1ms latency)
+# Ephemeral VPC Bastion CVM (same zone & shared VPC as TencentDB => <1ms latency)
 resource "tencentcloud_instance" "bastion" {
   instance_name              = "resp-compat-bastion-${local.suffix}"
-  availability_zone          = local.zone
+  availability_zone          = var.zone
   image_id                   = data.tencentcloud_images.ubuntu.images[0].image_id
   instance_type              = data.tencentcloud_instance_types.bastion.instance_types[0].instance_type
   instance_charge_type       = "POSTPAID_BY_HOUR"
   system_disk_type           = "CLOUD_BSSD"
   system_disk_size           = 50
-  vpc_id                     = local.vpc_id
-  subnet_id                  = local.subnet_id
+  vpc_id                     = var.vpc_id
+  subnet_id                  = var.subnet_id
   orderly_security_groups    = [tencentcloud_security_group.bastion.id]
   key_ids                    = [tencentcloud_key_pair.runner.id]
   allocate_public_ip         = true
@@ -175,36 +255,73 @@ resource "tencentcloud_instance" "bastion" {
   tags                       = local.common_tags
 }
 
-# 1. TencentDB for Redis 7.0 Memory Edition (Standard)
-resource "tencentcloud_redis_instance" "standard" {
-  availability_zone  = local.zone
-  type_id            = 15
-  mem_size           = 1024
+# 1. TencentDB for Redis (highest available version, e.g. 7.0 — Standard, cheapest PostPaid)
+resource "tencentcloud_redis_instance" "redis_standard" {
+  availability_zone  = var.zone
+  type_id            = var.redis_std_type_id
+  mem_size           = var.redis_std_mem_size
   redis_shard_num    = 1
-  redis_replicas_num = 1
-  name               = "resp-tc-std-${local.suffix}"
+  redis_replicas_num = var.redis_std_replicas_num
+  name               = "resp-tc-redis-std-${local.suffix}"
   port               = 6379
   charge_type        = "POSTPAID"
   password           = random_password.db_password.result
-  vpc_id             = local.vpc_id
-  subnet_id          = local.subnet_id
+  vpc_id             = var.vpc_id
+  subnet_id          = var.subnet_id
   force_delete       = true
   tags               = local.common_tags
 }
 
-# 2. TencentDB for Redis 7.0 Memory Edition (Cluster — 3 shards, proxy access)
-resource "tencentcloud_redis_instance" "cluster" {
-  availability_zone  = local.zone
-  type_id            = 16
-  mem_size           = 1024
-  redis_shard_num    = 3
-  redis_replicas_num = 1
-  name               = "resp-tc-cls-${local.suffix}"
+# 2. TencentDB for Redis Cluster (highest available version, e.g. 7.0 — cheapest PostPaid Cluster)
+resource "tencentcloud_redis_instance" "redis_cluster" {
+  count              = var.redis_cls_enabled ? 1 : 0
+  availability_zone  = var.zone
+  type_id            = var.redis_cls_type_id
+  mem_size           = var.redis_cls_mem_size
+  redis_shard_num    = var.redis_cls_shard_num
+  redis_replicas_num = var.redis_cls_replicas_num
+  name               = "resp-tc-redis-cls-${local.suffix}"
   port               = 6379
   charge_type        = "POSTPAID"
   password           = random_password.db_password.result
-  vpc_id             = local.vpc_id
-  subnet_id          = local.subnet_id
+  vpc_id             = var.vpc_id
+  subnet_id          = var.subnet_id
+  force_delete       = true
+  tags               = local.common_tags
+}
+
+# 3. TencentDB for Valkey (highest available version, e.g. 9.0 — Standard, cheapest PostPaid)
+resource "tencentcloud_redis_instance" "valkey_standard" {
+  count              = var.valkey_enabled ? 1 : 0
+  availability_zone  = var.zone
+  type_id            = var.valkey_std_type_id
+  mem_size           = var.valkey_std_mem_size
+  redis_shard_num    = 1
+  redis_replicas_num = var.valkey_std_replicas_num
+  name               = "resp-tc-valkey-std-${local.suffix}"
+  port               = 6379
+  charge_type        = "POSTPAID"
+  password           = random_password.db_password.result
+  vpc_id             = var.vpc_id
+  subnet_id          = var.subnet_id
+  force_delete       = true
+  tags               = local.common_tags
+}
+
+# 4. TencentDB for Valkey Cluster (highest available version, e.g. 9.0 — cheapest PostPaid Cluster)
+resource "tencentcloud_redis_instance" "valkey_cluster" {
+  count              = var.valkey_enabled && var.valkey_cls_enabled ? 1 : 0
+  availability_zone  = var.zone
+  type_id            = var.valkey_cls_type_id
+  mem_size           = var.valkey_cls_mem_size
+  redis_shard_num    = var.valkey_cls_shard_num
+  redis_replicas_num = var.valkey_cls_replicas_num
+  name               = "resp-tc-valkey-cls-${local.suffix}"
+  port               = 6379
+  charge_type        = "POSTPAID"
+  password           = random_password.db_password.result
+  vpc_id             = var.vpc_id
+  subnet_id          = var.subnet_id
   force_delete       = true
   tags               = local.common_tags
 }
@@ -214,32 +331,64 @@ output "bastion_ip" {
 }
 
 output "endpoints" {
-  description = "Provisioned TencentDB for Redis private VPC endpoints"
+  description = "Provisioned TencentDB for Redis & Valkey private VPC endpoints"
   sensitive   = true
-  value = [
-    {
-      product       = "TencentRedis"
-      display_name  = "TencentDB for Redis"
-      provider      = "tencent"
-      host          = tencentcloud_redis_instance.standard.ip
-      port          = tencentcloud_redis_instance.standard.port
-      password      = random_password.db_password.result
-      ssl           = false
-      cluster       = false
-      cluster_proxy = false
-      version       = "7.0"
-    },
-    {
-      product       = "TencentRedisCluster"
-      display_name  = "TencentDB for Redis Cluster"
-      provider      = "tencent"
-      host          = tencentcloud_redis_instance.cluster.ip
-      port          = tencentcloud_redis_instance.cluster.port
-      password      = random_password.db_password.result
-      ssl           = false
-      cluster       = true
-      cluster_proxy = true
-      version       = "7.0"
-    }
-  ]
+  value = concat(
+    [
+      {
+        product       = "TencentRedis"
+        display_name  = "TencentDB for Redis"
+        provider      = "tencent"
+        host          = tencentcloud_redis_instance.redis_standard.ip
+        port          = tencentcloud_redis_instance.redis_standard.port
+        password      = random_password.db_password.result
+        ssl           = false
+        cluster       = false
+        cluster_proxy = false
+        version       = var.redis_version
+      }
+    ],
+    var.redis_cls_enabled ? [
+      {
+        product       = "TencentRedisCluster"
+        display_name  = "TencentDB for Redis Cluster"
+        provider      = "tencent"
+        host          = tencentcloud_redis_instance.redis_cluster[0].ip
+        port          = tencentcloud_redis_instance.redis_cluster[0].port
+        password      = random_password.db_password.result
+        ssl           = false
+        cluster       = true
+        cluster_proxy = true
+        version       = var.redis_version
+      }
+    ] : [],
+    var.valkey_enabled ? [
+      {
+        product       = "TencentValkey"
+        display_name  = "TencentDB for Valkey"
+        provider      = "tencent"
+        host          = tencentcloud_redis_instance.valkey_standard[0].ip
+        port          = tencentcloud_redis_instance.valkey_standard[0].port
+        password      = random_password.db_password.result
+        ssl           = false
+        cluster       = false
+        cluster_proxy = false
+        version       = var.valkey_version
+      }
+    ] : [],
+    var.valkey_enabled && var.valkey_cls_enabled ? [
+      {
+        product       = "TencentValkeyCluster"
+        display_name  = "TencentDB for Valkey Cluster"
+        provider      = "tencent"
+        host          = tencentcloud_redis_instance.valkey_cluster[0].ip
+        port          = tencentcloud_redis_instance.valkey_cluster[0].port
+        password      = random_password.db_password.result
+        ssl           = false
+        cluster       = true
+        cluster_proxy = true
+        version       = var.valkey_version
+      }
+    ] : []
+  )
 }

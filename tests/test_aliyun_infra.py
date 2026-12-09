@@ -202,3 +202,214 @@ def test_cleanup_orphans_sweeps_failed_and_stale_but_protects_active_and_user():
     assert ("ecs", "i-cur") in deleted
     assert ("ecs", "i-user") not in deleted
     assert ("sg_rule", "1.2.3.4/32") in deleted
+
+
+def test_resolve_specs_picks_highest_versions_and_cheapest_valid_classes():
+    def fake_caller(ak, sk, service, region, action, extra=None):
+        extra = extra or {}
+        if action == "DescribeAvailableResource" and extra.get("ProductType") == "Tair_rdb":
+            return {
+                "AvailableZones": {
+                    "AvailableZone": [
+                        {
+                            "SupportedEngines": {
+                                "SupportedEngine": [
+                                    {
+                                        "SupportedEditionTypes": {
+                                            "SupportedEditionType": [
+                                                {
+                                                    "SupportedSeriesTypes": {
+                                                        "SupportedSeriesType": [
+                                                            {
+                                                                "SeriesType": "tair_rdb",
+                                                                "SupportedEngineVersions": {
+                                                                    "SupportedEngineVersion": [
+                                                                        {
+                                                                            "Version": "7.0",
+                                                                            "SupportedArchitectureTypes": {
+                                                                                "SupportedArchitectureType": [
+                                                                                    {
+                                                                                        "SupportedShardNumbers": {
+                                                                                            "SupportedShardNumber": [
+                                                                                                {
+                                                                                                    "SupportedNodeTypes": {
+                                                                                                        "SupportedNodeType": [
+                                                                                                            {
+                                                                                                                "AvailableResources": {
+                                                                                                                    "AvailableResource": [
+                                                                                                                        {"InstanceClass": "tair.rdb.1g", "Capacity": 1024},
+                                                                                                                        {"InstanceClass": "tair.rdb.with.proxy.1g", "Capacity": 1024},
+                                                                                                                    ]
+                                                                                                                }
+                                                                                                            }
+                                                                                                        ]
+                                                                                                    }
+                                                                                                }
+                                                                                            ]
+                                                                                        }
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                        },
+                                                                        {
+                                                                            "Version": "8.1",
+                                                                            "SupportedArchitectureTypes": {
+                                                                                "SupportedArchitectureType": [
+                                                                                    {
+                                                                                        "SupportedShardNumbers": {
+                                                                                            "SupportedShardNumber": [
+                                                                                                {
+                                                                                                    "SupportedNodeTypes": {
+                                                                                                        "SupportedNodeType": [
+                                                                                                            {
+                                                                                                                "AvailableResources": {
+                                                                                                                    "AvailableResource": [
+                                                                                                                        {"InstanceClass": "tair.rdb.1g", "Capacity": 1024},
+                                                                                                                        {"InstanceClass": "tair.rdb.exnew.1g", "Capacity": 1024},
+                                                                                                                        {"InstanceClass": "tair.rdb.with.proxy.1g", "Capacity": 1024},
+                                                                                                                        {"InstanceClass": "tair.rdb.with.proxy.exnew.1g", "Capacity": 1024},
+                                                                                                                    ]
+                                                                                                                }
+                                                                                                            }
+                                                                                                        ]
+                                                                                                    }
+                                                                                                }
+                                                                                            ]
+                                                                                        }
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                        },
+                                                                    ]
+                                                                },
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        if action == "DescribeAvailableResource" and extra.get("ProductType") == "OnECS":
+            return {
+                "AvailableZones": {
+                    "AvailableZone": [
+                        {
+                            "SupportedEngines": {
+                                "SupportedEngine": [
+                                    {
+                                        "SupportedEditionTypes": {
+                                            "SupportedEditionType": [
+                                                {
+                                                    "SupportedSeriesTypes": {
+                                                        "SupportedSeriesType": [
+                                                            {
+                                                                "SeriesType": "share",
+                                                                "SupportedEngineVersions": {
+                                                                    "SupportedEngineVersion": [
+                                                                        {
+                                                                            "Version": "7.0",
+                                                                            "SupportedArchitectureTypes": {
+                                                                                "SupportedArchitectureType": [
+                                                                                    {
+                                                                                        "SupportedShardNumbers": {
+                                                                                            "SupportedShardNumber": [
+                                                                                                {
+                                                                                                    "SupportedNodeTypes": {
+                                                                                                        "SupportedNodeType": [
+                                                                                                            {
+                                                                                                                "AvailableResources": {
+                                                                                                                    "AvailableResource": [
+                                                                                                                        {"InstanceClass": "redis.shard.micro.ce", "Capacity": 256},
+                                                                                                                        {"InstanceClass": "redis.shard.small.2.ce", "Capacity": 1024},
+                                                                                                                        {"InstanceClass": "redis.shard.with.proxy.small.ce", "Capacity": 1024},
+                                                                                                                    ]
+                                                                                                                }
+                                                                                                            }
+                                                                                                        ]
+                                                                                                    }
+                                                                                                }
+                                                                                            ]
+                                                                                        }
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                        },
+                                                                        {
+                                                                            "Version": "8.1",
+                                                                            "SupportedArchitectureTypes": {
+                                                                                "SupportedArchitectureType": [
+                                                                                    {
+                                                                                        "SupportedShardNumbers": {
+                                                                                            "SupportedShardNumber": [
+                                                                                                {
+                                                                                                    "SupportedNodeTypes": {
+                                                                                                        "SupportedNodeType": [
+                                                                                                            {
+                                                                                                                "AvailableResources": {
+                                                                                                                    "AvailableResource": [
+                                                                                                                        {"InstanceClass": "redis.shard.micro.ce", "Capacity": 256},
+                                                                                                                        {"InstanceClass": "redis.shard.small.ce", "Capacity": 1024},
+                                                                                                                        {"InstanceClass": "redis.shard.small.2.ce", "Capacity": 1024},
+                                                                                                                        {"InstanceClass": "redis.shard.with.proxy.small.ce", "Capacity": 1024},
+                                                                                                                    ]
+                                                                                                                }
+                                                                                                            }
+                                                                                                        ]
+                                                                                                    }
+                                                                                                }
+                                                                                            ]
+                                                                                        }
+                                                                                    }
+                                                                                ]
+                                                                            },
+                                                                        },
+                                                                    ]
+                                                                },
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        if action in ("CreateInstance", "CreateTairInstance"):
+            # Valkey 8.1 rejects micro.ce
+            if extra.get("EngineVersion") == "8.1" and extra.get("InstanceClass") == "redis.shard.micro.ce":
+                raise aliyun_infra.AliyunAPIError("r-kvstore", action, 400, '{"Code":"InvalidDBInstanceClass.NotFound"}')
+            raise aliyun_infra.AliyunAPIError("r-kvstore", action, 400, '{"Code":"DryRunOperation"}')
+        if action == "DescribePrice":
+            prices = {
+                "tair.rdb.1g": 0.61,
+                "tair.rdb.exnew.1g": 0.21,
+                "tair.rdb.with.proxy.1g": 1.46,
+                "tair.rdb.with.proxy.exnew.1g": 0.46,
+                "redis.shard.micro.ce": 0.08,
+                "redis.shard.small.ce": 0.33,
+                "redis.shard.small.2.ce": 0.28,
+                "redis.shard.with.proxy.small.ce": 0.78,
+            }
+            return {"Order": {"TradeAmount": prices[extra["InstanceClass"]]}}
+        raise AssertionError(f"Unexpected call {service}.{action}")
+
+    specs = aliyun_infra.resolve_specs("ak", "sk", "cn-hongkong", "cn-hongkong-b", "vpc-1", "vsw-1", caller=fake_caller)
+    assert specs["tair_version"] == "8.1"
+    assert specs["tair_std_class"] == "tair.rdb.exnew.1g"
+    assert specs["tair_cls_class"] == "tair.rdb.with.proxy.exnew.1g"
+    assert specs["redis_version"] == "7.0"
+    assert specs["redis_std_class"] == "redis.shard.micro.ce"
+    assert specs["redis_cls_class"] == "redis.shard.with.proxy.small.ce"
+    assert specs["valkey_version"] == "8.1"
+    assert specs["valkey_std_class"] == "redis.shard.small.2.ce"
+    assert specs["valkey_cls_class"] == "redis.shard.with.proxy.small.ce"
