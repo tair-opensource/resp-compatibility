@@ -36,6 +36,22 @@ variable "zone_id" {
   default     = "cn-hongkong-b"
 }
 
+variable "vswitch_id" {
+  description = "Shared reusable VSwitch ID (provided by scripts/aliyun_infra.py ensure-network)"
+  type        = string
+}
+
+variable "security_group_id" {
+  description = "Shared reusable SecurityGroup ID (provided by scripts/aliyun_infra.py ensure-network)"
+  type        = string
+}
+
+variable "vpc_cidr" {
+  description = "CIDR block of the shared VPC (used for KVStore private whitelist)"
+  type        = string
+  default     = "172.16.0.0/24"
+}
+
 variable "runner_ip" {
   description = "Public IPv4 of the GitHub Actions runner allowed to SSH into the ephemeral bastion"
   type        = string
@@ -91,38 +107,16 @@ data "alicloud_images" "ubuntu" {
 }
 
 locals {
-  suffix     = lower(random_string.suffix.result)
-  zone_id    = var.zone_id
-  bastion_ip = "172.16.0.10"
+  suffix = lower(random_string.suffix.result)
   common_tags = {
     managed_by = "resp-compatibility"
     run_id     = var.run_id
   }
 }
 
-resource "alicloud_vpc" "this" {
-  vpc_name   = "resp-compat-vpc-${local.suffix}"
-  cidr_block = "172.16.0.0/24"
-  tags       = local.common_tags
-}
-
-resource "alicloud_vswitch" "this" {
-  vswitch_name = "resp-compat-vsw-${local.suffix}"
-  vpc_id       = alicloud_vpc.this.id
-  cidr_block   = "172.16.0.0/24"
-  zone_id      = local.zone_id
-  tags         = local.common_tags
-}
-
-resource "alicloud_security_group" "this" {
-  security_group_name = "resp-compat-sg-${local.suffix}"
-  vpc_id              = alicloud_vpc.this.id
-  description         = "Ephemeral security group for resp-compatibility CI bastion"
-  tags                = local.common_tags
-}
-
+# Ephemeral /32 SSH rule on the shared SG (automatically revoked on destroy)
 resource "alicloud_security_group_rule" "allow_ssh_runner" {
-  security_group_id = alicloud_security_group.this.id
+  security_group_id = var.security_group_id
   type              = "ingress"
   ip_protocol       = "tcp"
   nic_type          = "intranet"
@@ -130,6 +124,7 @@ resource "alicloud_security_group_rule" "allow_ssh_runner" {
   port_range        = "22/22"
   priority          = 1
   cidr_ip           = "${var.runner_ip}/32"
+  description       = "resp-compat run_id=${var.run_id}"
 }
 
 resource "alicloud_ecs_key_pair" "runner" {
@@ -138,13 +133,12 @@ resource "alicloud_ecs_key_pair" "runner" {
   tags          = local.common_tags
 }
 
-# Ephemeral VPC Bastion (same zone as KVStore => <1ms latency, ~10s total CTS run)
+# Ephemeral VPC Bastion (reuses shared free VPC/VSwitch/SG => <1ms latency, zero VPC churn)
 resource "alicloud_instance" "bastion" {
   instance_name              = "resp-compat-bastion-${local.suffix}"
-  availability_zone          = local.zone_id
-  vswitch_id                 = alicloud_vswitch.this.id
-  private_ip                 = local.bastion_ip
-  security_groups            = [alicloud_security_group.this.id]
+  availability_zone          = var.zone_id
+  vswitch_id                 = var.vswitch_id
+  security_groups            = [var.security_group_id]
   instance_type              = data.alicloud_instance_types.bastion.instance_types[0].id
   image_id                   = data.alicloud_images.ubuntu.images[0].id
   system_disk_category       = "cloud_essd"
@@ -161,11 +155,11 @@ resource "alicloud_kvstore_instance" "tair_standard" {
   instance_class   = "tair.rdb.1g"
   instance_type    = "Redis"
   engine_version   = "7.0"
-  zone_id          = local.zone_id
-  vswitch_id       = alicloud_vswitch.this.id
+  zone_id          = var.zone_id
+  vswitch_id       = var.vswitch_id
   payment_type     = "PostPaid"
   password         = random_password.db_password.result
-  security_ips     = [local.bastion_ip]
+  security_ips     = [var.vpc_cidr]
   tags             = local.common_tags
 }
 
@@ -176,11 +170,11 @@ resource "alicloud_kvstore_instance" "tair_cluster" {
   instance_type    = "Redis"
   engine_version   = "7.0"
   shard_count      = 2
-  zone_id          = local.zone_id
-  vswitch_id       = alicloud_vswitch.this.id
+  zone_id          = var.zone_id
+  vswitch_id       = var.vswitch_id
   payment_type     = "PostPaid"
   password         = random_password.db_password.result
-  security_ips     = [local.bastion_ip]
+  security_ips     = [var.vpc_cidr]
   tags             = local.common_tags
 }
 
@@ -190,11 +184,11 @@ resource "alicloud_kvstore_instance" "redis_standard" {
   instance_class   = "redis.shard.small.2.ce"
   instance_type    = "Redis"
   engine_version   = "7.0"
-  zone_id          = local.zone_id
-  vswitch_id       = alicloud_vswitch.this.id
+  zone_id          = var.zone_id
+  vswitch_id       = var.vswitch_id
   payment_type     = "PostPaid"
   password         = random_password.db_password.result
-  security_ips     = [local.bastion_ip]
+  security_ips     = [var.vpc_cidr]
   tags             = local.common_tags
 }
 
@@ -205,11 +199,11 @@ resource "alicloud_kvstore_instance" "redis_cluster" {
   instance_type    = "Redis"
   engine_version   = "7.0"
   shard_count      = 2
-  zone_id          = local.zone_id
-  vswitch_id       = alicloud_vswitch.this.id
+  zone_id          = var.zone_id
+  vswitch_id       = var.vswitch_id
   payment_type     = "PostPaid"
   password         = random_password.db_password.result
-  security_ips     = [local.bastion_ip]
+  security_ips     = [var.vpc_cidr]
   tags             = local.common_tags
 }
 

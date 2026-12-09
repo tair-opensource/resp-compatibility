@@ -67,7 +67,7 @@ jobs:
           if-no-files-found: warn
 
   # =========================================================================
-  # 3. ALIBABA CLOUD (Dynamic in-stock VPC bastion + 4 KVStore instances, guaranteed teardown)
+  # 3. ALIBABA CLOUD (Reusable free VPC/VSwitch/SG + ephemeral bastion & 4 KVStore)
   #    Secrets: ALI_ACCESS_KEY, ALI_SECRET_KEY (optional: ALI_REGION, ALI_ZONE)
   # =========================================================================
   cloud-aliyun:
@@ -98,10 +98,16 @@ jobs:
           terraform_version: "1.9.8"
           terraform_wrapper: false
 
-      - name: Prepare ephemeral SSH key & detect runner IP
+      - name: Ensure reusable VPC network & ephemeral SSH key
         id: net
         if: steps.check.outputs.configured == 'true'
+        env:
+          ALI_ACCESS_KEY: ${{ secrets.ALI_ACCESS_KEY }}
+          ALI_SECRET_KEY: ${{ secrets.ALI_SECRET_KEY }}
+          ALI_REGION: ${{ secrets.ALI_REGION || 'cn-hongkong' }}
+          ALI_ZONE: ${{ secrets.ALI_ZONE || 'cn-hongkong-b' }}
         run: |
+          python3 scripts/aliyun_infra.py ensure-network --github-output "$GITHUB_OUTPUT"
           ssh-keygen -t rsa -b 2048 -N "" -f /tmp/aliyun_runner_key -q
           IP=$(curl -fsSL https://api.ipify.org || curl -fsSL https://ifconfig.me)
           echo "runner_ip=$IP" >> "$GITHUB_OUTPUT"
@@ -117,6 +123,9 @@ jobs:
           TF_VAR_secret_key: ${{ secrets.ALI_SECRET_KEY }}
           TF_VAR_region: ${{ secrets.ALI_REGION || 'cn-hongkong' }}
           TF_VAR_zone_id: ${{ secrets.ALI_ZONE || 'cn-hongkong-b' }}
+          TF_VAR_vswitch_id: ${{ steps.net.outputs.vswitch_id }}
+          TF_VAR_security_group_id: ${{ steps.net.outputs.security_group_id }}
+          TF_VAR_vpc_cidr: ${{ steps.net.outputs.vpc_cidr }}
           TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip }}
           TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub }}
           TF_VAR_run_id: ${{ github.run_id }}
@@ -146,13 +155,16 @@ jobs:
           path: results/aliyun/*.json
           if-no-files-found: ignore
 
-      - name: Terraform destroy & orphan sweep (Alibaba Cloud — ALWAYS RUNS)
+      - name: Terraform destroy & zero-leak sweep (Alibaba Cloud — ALWAYS RUNS)
         if: always() && steps.check.outputs.configured == 'true'
         env:
           TF_VAR_access_key: ${{ secrets.ALI_ACCESS_KEY }}
           TF_VAR_secret_key: ${{ secrets.ALI_SECRET_KEY }}
           TF_VAR_region: ${{ secrets.ALI_REGION || 'cn-hongkong' }}
           TF_VAR_zone_id: ${{ secrets.ALI_ZONE || 'cn-hongkong-b' }}
+          TF_VAR_vswitch_id: ${{ steps.net.outputs.vswitch_id || 'vsw-placeholder' }}
+          TF_VAR_security_group_id: ${{ steps.net.outputs.security_group_id || 'sg-placeholder' }}
+          TF_VAR_vpc_cidr: ${{ steps.net.outputs.vpc_cidr || '172.16.0.0/24' }}
           TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip || '127.0.0.1' }}
           TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub || 'ssh-rsa AAAAB3NzaC1yc2EA' }}
           TF_VAR_run_id: ${{ github.run_id }}
@@ -163,7 +175,7 @@ jobs:
           if [ -d terraform/aliyun/.terraform ]; then
             terraform -chdir=terraform/aliyun destroy -auto-approve -input=false || (sleep 30 && terraform -chdir=terraform/aliyun destroy -auto-approve -input=false)
           fi
-          python3 scripts/cleanup_aliyun_orphans.py || true
+          python3 scripts/aliyun_infra.py cleanup-orphans --run-id "${{ github.run_id }}" || true
 
   # =========================================================================
   # 4. AWS (ElastiCache Valkey & Redis OSS via ephemeral VPC bastion)

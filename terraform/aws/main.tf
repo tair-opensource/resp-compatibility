@@ -57,8 +57,20 @@ resource "random_string" "suffix" {
   special = false
 }
 
-data "aws_availability_zones" "available" {
-  state = "available"
+# Reuse the region's existing default VPC and default subnets (zero VPC/IGW/route-table churn)
+data "aws_vpc" "default" {
+  default = true
+}
+
+data "aws_subnets" "default" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.default.id]
+  }
+}
+
+data "aws_subnet" "chosen" {
+  id = data.aws_subnets.default.ids[0]
 }
 
 data "aws_ami" "ubuntu" {
@@ -75,51 +87,18 @@ data "aws_ami" "ubuntu" {
 }
 
 locals {
-  suffix = lower(random_string.suffix.result)
-  az     = data.aws_availability_zones.available.names[0]
+  suffix    = lower(random_string.suffix.result)
+  subnet_id = data.aws_subnet.chosen.id
+  az        = data.aws_subnet.chosen.availability_zone
   tags = {
     managed_by = "resp-compatibility"
     run_id     = var.run_id
   }
 }
 
-resource "aws_vpc" "this" {
-  cidr_block           = "10.99.0.0/16"
-  enable_dns_hostnames = true
-  enable_dns_support   = true
-  tags                 = merge(local.tags, { Name = "resp-compat-${local.suffix}" })
-}
-
-resource "aws_internet_gateway" "this" {
-  vpc_id = aws_vpc.this.id
-  tags   = local.tags
-}
-
-resource "aws_subnet" "public" {
-  vpc_id                  = aws_vpc.this.id
-  cidr_block              = "10.99.1.0/24"
-  availability_zone       = local.az
-  map_public_ip_on_launch = true
-  tags                    = merge(local.tags, { Name = "resp-compat-pub-${local.suffix}" })
-}
-
-resource "aws_route_table" "public" {
-  vpc_id = aws_vpc.this.id
-  route {
-    cidr_block = "0.0.0.0/0"
-    gateway_id = aws_internet_gateway.this.id
-  }
-  tags = local.tags
-}
-
-resource "aws_route_table_association" "public" {
-  subnet_id      = aws_subnet.public.id
-  route_table_id = aws_route_table.public.id
-}
-
 resource "aws_security_group" "bastion" {
   name   = "resp-compat-bastion-${local.suffix}"
-  vpc_id = aws_vpc.this.id
+  vpc_id = data.aws_vpc.default.id
   ingress {
     from_port   = 22
     to_port     = 22
@@ -137,7 +116,7 @@ resource "aws_security_group" "bastion" {
 
 resource "aws_security_group" "cache" {
   name   = "resp-compat-cache-${local.suffix}"
-  vpc_id = aws_vpc.this.id
+  vpc_id = data.aws_vpc.default.id
   ingress {
     from_port       = 6379
     to_port         = 6379
@@ -155,36 +134,36 @@ resource "aws_security_group" "cache" {
 
 resource "aws_elasticache_subnet_group" "this" {
   name       = "resp-compat-${local.suffix}"
-  subnet_ids = [aws_subnet.public.id]
+  subnet_ids = [local.subnet_id]
   tags       = local.tags
 }
 
 # 1. AWS ElastiCache for Valkey 8.0
 resource "aws_elasticache_cluster" "valkey" {
-  cluster_id           = "resp-vk-${local.suffix}"
-  engine               = "valkey"
-  engine_version       = "8.0"
-  node_type            = "cache.t4g.micro"
-  num_cache_nodes      = 1
-  port                 = 6379
-  subnet_group_name    = aws_elasticache_subnet_group.this.name
-  security_group_ids   = [aws_security_group.cache.id]
-  availability_zone    = local.az
-  tags                 = local.tags
+  cluster_id         = "resp-vk-${local.suffix}"
+  engine             = "valkey"
+  engine_version     = "8.0"
+  node_type          = "cache.t4g.micro"
+  num_cache_nodes    = 1
+  port               = 6379
+  subnet_group_name  = aws_elasticache_subnet_group.this.name
+  security_group_ids = [aws_security_group.cache.id]
+  availability_zone  = local.az
+  tags               = local.tags
 }
 
 # 2. AWS ElastiCache for Redis OSS 7.1
 resource "aws_elasticache_cluster" "redis" {
-  cluster_id           = "resp-rd-${local.suffix}"
-  engine               = "redis"
-  engine_version       = "7.1"
-  node_type            = "cache.t4g.micro"
-  num_cache_nodes      = 1
-  port                 = 6379
-  subnet_group_name    = aws_elasticache_subnet_group.this.name
-  security_group_ids   = [aws_security_group.cache.id]
-  availability_zone    = local.az
-  tags                 = local.tags
+  cluster_id         = "resp-rd-${local.suffix}"
+  engine             = "redis"
+  engine_version     = "7.1"
+  node_type          = "cache.t4g.micro"
+  num_cache_nodes    = 1
+  port               = 6379
+  subnet_group_name  = aws_elasticache_subnet_group.this.name
+  security_group_ids = [aws_security_group.cache.id]
+  availability_zone  = local.az
+  tags               = local.tags
 }
 
 resource "aws_key_pair" "runner" {
@@ -193,11 +172,11 @@ resource "aws_key_pair" "runner" {
   tags       = local.tags
 }
 
-# Ephemeral lightweight bastion inside the same VPC (ElastiCache has no public IP)
+# Ephemeral lightweight bastion inside the default VPC (ElastiCache has no public IP)
 resource "aws_instance" "bastion" {
   ami                         = data.aws_ami.ubuntu.id
   instance_type               = "t3.micro"
-  subnet_id                   = aws_subnet.public.id
+  subnet_id                   = local.subnet_id
   vpc_security_group_ids      = [aws_security_group.bastion.id]
   key_name                    = aws_key_pair.runner.key_name
   associate_public_ip_address = true

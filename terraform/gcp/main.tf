@@ -46,19 +46,21 @@ resource "random_string" "suffix" {
   special = false
 }
 
-locals {
-  suffix = lower(random_string.suffix.result)
-  zone   = "${var.region}-a"
+# Reuse GCP's built-in default VPC network (avoids creating/destroying ~40 auto subnets every run)
+data "google_compute_network" "default" {
+  name = "default"
 }
 
-resource "google_compute_network" "this" {
-  name                    = "resp-compat-net-${local.suffix}"
-  auto_create_subnetworks = true
+locals {
+  suffix      = lower(random_string.suffix.result)
+  zone        = "${var.region}-a"
+  bastion_tag = "resp-compat-${local.suffix}"
 }
 
 resource "google_compute_firewall" "ssh" {
-  name    = "resp-compat-ssh-${local.suffix}"
-  network = google_compute_network.this.name
+  name        = "resp-compat-ssh-${local.suffix}"
+  network     = data.google_compute_network.default.name
+  target_tags = [local.bastion_tag]
   allow {
     protocol = "tcp"
     ports    = ["22"]
@@ -72,9 +74,10 @@ resource "google_redis_instance" "this" {
   memory_size_gb     = 1
   region             = var.region
   redis_version      = "REDIS_7_2"
-  authorized_network = google_compute_network.this.id
+  authorized_network = data.google_compute_network.default.id
   labels = {
     managed_by = "resp-compatibility"
+    run_id     = var.run_id
   }
 }
 
@@ -82,6 +85,7 @@ resource "google_compute_instance" "bastion" {
   name         = "resp-compat-runner-${local.suffix}"
   machine_type = "e2-micro"
   zone         = local.zone
+  tags         = [local.bastion_tag]
 
   boot_disk {
     initialize_params {
@@ -90,12 +94,17 @@ resource "google_compute_instance" "bastion" {
   }
 
   network_interface {
-    network = google_compute_network.this.name
+    network = data.google_compute_network.default.name
     access_config {}
   }
 
   metadata = {
     ssh-keys = "ubuntu:${var.ssh_public_key}"
+  }
+
+  labels = {
+    managed_by = "resp-compatibility"
+    run_id     = var.run_id
   }
 }
 
