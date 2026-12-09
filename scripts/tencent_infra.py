@@ -309,9 +309,62 @@ def _classify_product(prod: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     }
 
 
+def fetch_zone_cheapest_cvm(
+    secret_id: str,
+    secret_key: str,
+    region: str,
+    caller: Callable[..., Dict[str, Any]] = call_tencent_api,
+) -> Dict[str, str]:
+    """Return {zone_id: cheapest_in_stock_2c4g_instance_type} for PostPaid CVMs in region."""
+    try:
+        res = caller(
+            secret_id,
+            secret_key,
+            "cvm",
+            region,
+            "DescribeZoneInstanceConfigInfos",
+            {
+                "Filters": [
+                    {"Name": "instance-charge-type", "Values": ["POSTPAID_BY_HOUR"]},
+                ]
+            },
+        )
+    except Exception as exc:
+        print(f"[tencent-infra] DescribeZoneInstanceConfigInfos ({region}) warning: {exc}", file=sys.stderr)
+        return {}
+
+    best_per_zone: Dict[str, Tuple[float, str]] = {}
+    for item in res.get("InstanceTypeQuotaSet") or []:
+        if str(item.get("Status") or "").upper() != "SELL":
+            continue
+        if int(item.get("Cpu") or 0) != 2 or int(item.get("Memory") or 0) != 4:
+            continue
+        itype = str(item.get("InstanceType") or "").strip()
+        zone = str(item.get("Zone") or "").strip()
+        fam = str(item.get("InstanceFamily") or itype.split(".")[0]).upper()
+        if not itype or not zone:
+            continue
+        # Stick to standard x86 compute/general families compatible with Ubuntu 24.04 & CLOUD_BSSD
+        if not (fam.startswith("S") or fam.startswith("M") or fam.startswith("C")):
+            continue
+        if fam.startswith("SR") or "ARM" in fam or "GPU" in fam or "BM" in fam:
+            continue
+        price_obj = item.get("Price") or {}
+        try:
+            price = float(price_obj.get("UnitPrice") or 9999.0)
+        except (TypeError, ValueError):
+            price = 9999.0
+        prev = best_per_zone.get(zone)
+        if prev is None or (price, itype) < prev:
+            best_per_zone[zone] = (price, itype)
+
+    return {z: it for z, (_, it) in best_per_zone.items()}
+
+
 def select_best_zone_plan(
     product_info: Dict[str, Any],
     preferred_region: str = "",
+    cvm_zones_by_region: Optional[Dict[str, Dict[str, str]]] = None,
 ) -> Dict[str, Any]:
     """Choose the best region+zone offering highest Redis & highest Valkey at cheapest PostPaid specs."""
     region_set = product_info.get("RegionSet") or []
@@ -325,9 +378,13 @@ def select_best_zone_plan(
         reg_id = str(reg.get("RegionId") or "").strip()
         if not reg_id:
             continue
+        reg_cvm_map = (cvm_zones_by_region or {}).get(reg_id)
         for z in reg.get("ZoneSet") or []:
             zone_id = str(z.get("ZoneId") or "").strip()
             if not zone_id:
+                continue
+            # If CVM availability map was provided for this region, require an in-stock 2C4G CVM
+            if reg_cvm_map is not None and zone_id not in reg_cvm_map:
                 continue
             best: Dict[Tuple[str, bool], Dict[str, Any]] = {}
             for prod in z.get("ProductSet") or []:
@@ -357,19 +414,23 @@ def select_best_zone_plan(
                 max_redis_ver = r_std["version_tuple"]
             if v_std and v_std["version_tuple"] > max_valkey_ver:
                 max_valkey_ver = v_std["version_tuple"]
-            candidates.append({"region": reg_id, "zone": zone_id, "best": best})
+            bastion_type = reg_cvm_map.get(zone_id, "S5.MEDIUM4") if reg_cvm_map else "S5.MEDIUM4"
+            candidates.append(
+                {"region": reg_id, "zone": zone_id, "best": best, "bastion_instance_type": bastion_type}
+            )
 
     if not candidates:
         # Safe fallback if API returns empty
         return {
             "region": preferred_region or "ap-guangzhou",
             "zone": f"{preferred_region or 'ap-guangzhou'}-6",
+            "bastion_instance_type": "S5.MEDIUM4",
             "redis_version": "7.0",
-            "redis_std_type_id": 15,
+            "redis_std_type_id": 17,
             "redis_std_mem_size": 1024,
             "redis_std_replicas_num": 1,
             "redis_cls_enabled": True,
-            "redis_cls_type_id": 16,
+            "redis_cls_type_id": 18,
             "redis_cls_mem_size": 1024,
             "redis_cls_shard_num": 3,
             "redis_cls_replicas_num": 1,
@@ -424,12 +485,13 @@ def select_best_zone_plan(
     plan: Dict[str, Any] = {
         "region": chosen["region"],
         "zone": chosen["zone"],
+        "bastion_instance_type": chosen["bastion_instance_type"],
         "redis_version": r_std["version"] if r_std else "7.0",
-        "redis_std_type_id": r_std["type_id"] if r_std else 15,
+        "redis_std_type_id": r_std["type_id"] if r_std else 17,
         "redis_std_mem_size": r_std["mem_size"] if r_std else 1024,
         "redis_std_replicas_num": r_std["replicas_num"] if r_std else 1,
         "redis_cls_enabled": r_cls is not None,
-        "redis_cls_type_id": r_cls["type_id"] if r_cls else 16,
+        "redis_cls_type_id": r_cls["type_id"] if r_cls else 18,
         "redis_cls_mem_size": r_cls["mem_size"] if r_cls else 1024,
         "redis_cls_shard_num": r_cls["shard_num"] if r_cls else 3,
         "redis_cls_replicas_num": r_cls["replicas_num"] if r_cls else 1,
@@ -706,13 +768,33 @@ def main() -> int:
         product_info = call_tencent_api(
             sid, skey, "redis", pref_region or "ap-guangzhou", "DescribeProductInfo", {}
         )
-        plan = select_best_zone_plan(product_info, preferred_region=pref_region)
+        # First find the top candidate region without CVM filter, then fetch real CVM stock for top regions
+        prelim = select_best_zone_plan(product_info, preferred_region=pref_region)
+        probe_regions: List[str] = []
+        for r in [prelim["region"], pref_region, "ap-guangzhou", "ap-shanghai", "ap-beijing", "ap-hongkong"]:
+            if r and r not in probe_regions:
+                probe_regions.append(r)
+        cvm_by_region: Dict[str, Dict[str, str]] = {}
+        for r in probe_regions[:4]:
+            zmap = fetch_zone_cheapest_cvm(sid, skey, r)
+            if zmap:
+                cvm_by_region[r] = zmap
+                # Stop early once our top Redis+Valkey region has at least one matching in-stock CVM zone
+                if r == prelim["region"]:
+                    test_plan = select_best_zone_plan(
+                        product_info, preferred_region=pref_region, cvm_zones_by_region=cvm_by_region
+                    )
+                    if test_plan["region"] == r and test_plan["zone"] in zmap:
+                        break
+        plan = select_best_zone_plan(
+            product_info, preferred_region=pref_region, cvm_zones_by_region=cvm_by_region or None
+        )
         net = ensure_network(sid, skey, plan["region"], plan["zone"])
         plan.update(net)
         print(
-            f"[tencent-infra] Resolved plan in {plan['region']} / {plan['zone']}: "
-            f"Redis {plan['redis_version']} (type={plan['redis_std_type_id']}, {plan['redis_std_mem_size']}MB, cls={plan['redis_cls_enabled']}), "
-            f"Valkey {plan['valkey_version']} (enabled={plan['valkey_enabled']}, type={plan['valkey_std_type_id']}, {plan['valkey_std_mem_size']}MB, cls={plan['valkey_cls_enabled']})",
+            f"[tencent-infra] Resolved plan in {plan['region']} / {plan['zone']} (bastion={plan['bastion_instance_type']}): "
+            f"Redis {plan['redis_version']} (type={plan['redis_std_type_id']}, {plan['redis_std_mem_size']}MB, cls={plan['redis_cls_enabled']}/type={plan['redis_cls_type_id']}), "
+            f"Valkey {plan['valkey_version']} (enabled={plan['valkey_enabled']}, type={plan['valkey_std_type_id']}, {plan['valkey_std_mem_size']}MB, cls={plan['valkey_cls_enabled']}/type={plan['valkey_cls_type_id']})",
             file=sys.stderr,
         )
         if args.github_output:

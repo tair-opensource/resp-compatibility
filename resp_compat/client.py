@@ -40,6 +40,7 @@ class RespClientManager:
         self.client: Any = None
         self.resp3_client: Any = None
         self._resp3_unsupported_error: Optional[str] = None
+        self._flush_disabled: bool = False
 
     def connect(self, protocol: int = 2) -> Any:
         if protocol == 3 and self._resp3_unsupported_error is not None:
@@ -143,23 +144,82 @@ class RespClientManager:
             self.client = None
         return self.connect(protocol=protocol)
 
+    def _scan_and_delete(self, client: Any) -> None:
+        """Fallback DB wipe via SCAN + DEL/UNLINK when FLUSHALL/FLUSHDB are disabled by ACL."""
+        if not self.cluster:
+            try:
+                client.execute_command("SELECT", 0)
+            except Exception:
+                pass
+        cursor: Any = 0
+        seen_cursors = 0
+        while seen_cursors < 1000:
+            seen_cursors += 1
+            cursor, keys = client.scan(cursor=cursor, count=500)
+            if keys:
+                try:
+                    client.delete(*keys)
+                except redis.exceptions.ResponseError:
+                    # Cluster/proxy CROSSSLOT fallback: delete keys individually
+                    for k in keys:
+                        try:
+                            client.delete(k)
+                        except Exception:
+                            pass
+            if cursor in (0, b"0", "0"):
+                break
+
     def safe_flush(self) -> None:
         """Clear database state between tests, handling cluster & restricted cloud servers."""
         client = self.get_client(protocol=2)
+        if self._flush_disabled:
+            try:
+                self._scan_and_delete(client)
+                return
+            except Exception:
+                client = self.reset_connection(protocol=2)
+                try:
+                    self._scan_and_delete(client)
+                except Exception:
+                    pass
+                return
+
+        flush_perm_err = False
         try:
             client.flushall()
             return
+        except redis.exceptions.ResponseError:
+            flush_perm_err = True
         except Exception:
             pass
         try:
             client.flushdb()
             return
+        except redis.exceptions.ResponseError:
+            if flush_perm_err:
+                self._flush_disabled = True
+                try:
+                    self._scan_and_delete(client)
+                    return
+                except Exception:
+                    pass
         except Exception:
             pass
         # Reconnect once if previous command (e.g. QUIT/SUBSCRIBE) left connection closed/subscribed
         client = self.reset_connection(protocol=2)
         try:
             client.flushall()
+        except redis.exceptions.ResponseError:
+            try:
+                client.flushdb()
+            except redis.exceptions.ResponseError:
+                self._flush_disabled = True
+                try:
+                    self._scan_and_delete(client)
+                except Exception:
+                    pass
+            except Exception:
+                pass
         except Exception:
             try:
                 client.flushdb()

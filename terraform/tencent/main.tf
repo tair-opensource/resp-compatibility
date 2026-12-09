@@ -45,6 +45,12 @@ variable "subnet_id" {
   type        = string
 }
 
+variable "bastion_instance_type" {
+  description = "Cheapest in-stock PostPaid 2C4G CVM instance type in var.zone (from scripts/tencent_infra.py)"
+  type        = string
+  default     = "S5.MEDIUM4"
+}
+
 variable "runner_ip" {
   description = "Public IPv4 of the GitHub Actions runner allowed to SSH into the ephemeral bastion"
   type        = string
@@ -186,21 +192,7 @@ locals {
   }
 }
 
-# Dynamically select an in-stock PostPaid 2C4G CVM instance type and Ubuntu 24.04 image
-data "tencentcloud_instance_types" "bastion" {
-  cpu_core_count   = 2
-  memory_size      = 4
-  exclude_sold_out = true
-  filter {
-    name   = "zone"
-    values = [var.zone]
-  }
-  filter {
-    name   = "instance-charge-type"
-    values = ["POSTPAID_BY_HOUR"]
-  }
-}
-
+# Dynamically select latest Ubuntu 24.04 public image
 data "tencentcloud_images" "ubuntu" {
   image_type       = ["PUBLIC_IMAGE"]
   image_name_regex = "^Ubuntu Server 24\\.04 LTS 64bit"
@@ -242,7 +234,7 @@ resource "tencentcloud_instance" "bastion" {
   instance_name              = "resp-compat-bastion-${local.suffix}"
   availability_zone          = var.zone
   image_id                   = data.tencentcloud_images.ubuntu.images[0].image_id
-  instance_type              = data.tencentcloud_instance_types.bastion.instance_types[0].instance_type
+  instance_type              = var.bastion_instance_type
   instance_charge_type       = "POSTPAID_BY_HOUR"
   system_disk_type           = "CLOUD_BSSD"
   system_disk_size           = 50

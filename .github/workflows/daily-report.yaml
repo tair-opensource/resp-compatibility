@@ -555,6 +555,7 @@ jobs:
           TF_VAR_zone: ${{ steps.net.outputs.zone }}
           TF_VAR_vpc_id: ${{ steps.net.outputs.vpc_id }}
           TF_VAR_subnet_id: ${{ steps.net.outputs.subnet_id }}
+          TF_VAR_bastion_instance_type: ${{ steps.net.outputs.bastion_instance_type }}
           TF_VAR_redis_version: ${{ steps.net.outputs.redis_version }}
           TF_VAR_redis_std_type_id: ${{ steps.net.outputs.redis_std_type_id }}
           TF_VAR_redis_std_mem_size: ${{ steps.net.outputs.redis_std_mem_size }}
@@ -614,6 +615,7 @@ jobs:
           TF_VAR_zone: ${{ steps.net.outputs.zone || 'ap-guangzhou-6' }}
           TF_VAR_vpc_id: ${{ steps.net.outputs.vpc_id || 'vpc-placeholder' }}
           TF_VAR_subnet_id: ${{ steps.net.outputs.subnet_id || 'subnet-placeholder' }}
+          TF_VAR_bastion_instance_type: ${{ steps.net.outputs.bastion_instance_type || 'S5.MEDIUM4' }}
           TF_VAR_redis_version: ${{ steps.net.outputs.redis_version || '7.0' }}
           TF_VAR_redis_std_type_id: ${{ steps.net.outputs.redis_std_type_id || '15' }}
           TF_VAR_redis_std_mem_size: ${{ steps.net.outputs.redis_std_mem_size || '1024' }}

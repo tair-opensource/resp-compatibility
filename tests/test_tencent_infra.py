@@ -142,6 +142,20 @@ def test_select_best_zone_plan_picks_highest_redis_and_valkey_cheapest():
     assert plan["valkey_cls_type_id"] == 22
 
 
+def test_select_best_zone_plan_respects_cvm_stock_filter():
+    info = _sample_product_info()
+    # Add ap-guangzhou-7 alongside ap-guangzhou-6, but mark ONLY ap-guangzhou-7 as having CVM stock
+    gz7 = dict(info["RegionSet"][1]["ZoneSet"][0], ZoneId="ap-guangzhou-7")
+    info["RegionSet"][1]["ZoneSet"].append(gz7)
+    plan = tencent_infra.select_best_zone_plan(
+        info,
+        preferred_region="ap-guangzhou",
+        cvm_zones_by_region={"ap-guangzhou": {"ap-guangzhou-7": "SA2.MEDIUM4"}},
+    )
+    assert plan["zone"] == "ap-guangzhou-7"
+    assert plan["bastion_instance_type"] == "SA2.MEDIUM4"
+
+
 def test_sign_tc3_headers_format():
     headers = tencent_infra.sign_tc3_headers(
         secret_id="sid",
