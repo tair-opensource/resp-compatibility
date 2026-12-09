@@ -771,10 +771,12 @@ jobs:
           path: all-results
           merge-multiple: true
 
-      - name: Fetch previous daily history from gh-pages
+      - name: Fetch previous daily history & fallback data from gh-pages
         run: |
-          if git fetch origin gh-pages 2>/dev/null && git show origin/gh-pages:history.json > prev-history.json 2>/dev/null; then
-            echo "Loaded existing history.json from gh-pages."
+          if git fetch origin gh-pages 2>/dev/null; then
+            git show origin/gh-pages:history.json > prev-history.json 2>/dev/null || echo '{"entries":[]}' > prev-history.json
+            git show origin/gh-pages:data.json > prev-data.json 2>/dev/null || true
+            echo "Loaded existing history.json & fallback data.json from gh-pages."
           else
             echo '{"entries":[]}' > prev-history.json
             echo "Starting fresh history.json."
@@ -786,7 +788,8 @@ jobs:
           python3 resp_compatibility.py \
             --report-from-dir all-results \
             --output-dir site \
-            --history-file prev-history.json
+            --history-file prev-history.json \
+            --fallback-data-json prev-data.json
 
       - name: Write run summary to GitHub Step Summary
         run: |

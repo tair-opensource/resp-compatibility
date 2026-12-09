@@ -211,3 +211,87 @@ def test_report_layout_spec_baselines_and_determinism(tmp_path: Path):
     assert "function sortForSpec(items, spec)" in html
     assert "row-baseline-redis" in html
     assert "renderKPIs(activeSpec)" in html
+
+
+def test_load_result_files_preserves_missing_provider_from_fallback(tmp_path: Path):
+    """When a cloud provider transiently fails, fallback_data_json preserves its last valid reports."""
+    def make_rep(product, display, provider, version, ts, mode="standalone"):
+        return {
+            "product": product,
+            "display_name": display,
+            "provider": provider,
+            "mode": mode,
+            "configured_version": version,
+            "detected_version": version,
+            "timestamp_utc": ts,
+            "duration_sec": 1.0,
+            "summary": {
+                "overall": {"passed": 1, "failed": 1, "total": 2, "rate": 50.0},
+                "redis": {"7.0.0": {"passed": 1, "failed": 1, "total": 2, "rate": 50.0}},
+                "valkey": {"9.2.0": {"passed": 1, "failed": 1, "total": 2, "rate": 50.0}},
+                "categories": {"string": {"passed": 1, "failed": 1, "total": 2, "rate": 50.0}},
+            },
+            "cases": [
+                {
+                    "name": "set command",
+                    "category": "string",
+                    "since": "1.0.0",
+                    "spec": "both",
+                    "protocol": 2,
+                    "status": "passed",
+                    "duration_ms": 0.4,
+                    "commands": ["set k v"],
+                },
+                {
+                    "name": "failing cmd",
+                    "category": "string",
+                    "since": "7.0.0",
+                    "spec": "redis",
+                    "protocol": 2,
+                    "status": "failed",
+                    "reason": "ERR unknown",
+                    "failed_command": "FOO",
+                    "duration_ms": 0.6,
+                    "commands": ["FOO"],
+                },
+            ],
+        }
+
+    # Build a previous published site containing Valkey + Tencent + Volcengine
+    prev_site = tmp_path / "prev_site"
+    prev_reps = [
+        make_rep("Valkey", "Valkey", "opensource", "9.2.1", "2026-12-08T00:00:00Z"),
+        make_rep("TencentRedis", "TencentDB for Redis", "tencent", "7.0.1", "2026-12-08T00:00:00Z"),
+        make_rep("TencentLegacy", "Old Tencent", "tencent", "6.2.0", "2026-12-08T00:00:00Z"),
+        make_rep("VolcengineRedis", "Volcengine Cache for Redis", "volcengine", "7.0.15", "2026-12-08T00:00:00Z"),
+    ]
+    generate_dashboard(prev_reps, str(prev_site))
+
+    # Fresh run has Valkey + TencentRedis (no Volcengine, and no TencentLegacy)
+    fresh_dir = tmp_path / "fresh"
+    fresh_dir.mkdir()
+    for rep in [
+        make_rep("Valkey", "Valkey", "opensource", "9.2.2", "2026-12-09T00:00:00Z"),
+        make_rep("TencentRedis", "TencentDB for Redis", "tencent", "7.0.2", "2026-12-09T00:00:00Z"),
+    ]:
+        (fresh_dir / f"{rep['product']}.json").write_text(json.dumps(rep), encoding="utf-8")
+
+    loaded = load_result_files(str(fresh_dir), fallback_data_json=str(prev_site / "data.json"))
+    by_prod = {r["product"]: r for r in loaded}
+    # Fresh providers use fresh data and do not resurrect removed products
+    assert by_prod["Valkey"]["detected_version"] == "9.2.2"
+    assert by_prod["TencentRedis"]["detected_version"] == "7.0.2"
+    assert "TencentLegacy" not in by_prod
+    # Missing provider (volcengine) is preserved with expanded case keys
+    assert "VolcengineRedis" in by_prod
+    volc = by_prod["VolcengineRedis"]
+    assert volc["timestamp_utc"] == "2026-12-08T00:00:00Z"
+    assert [c["name"] for c in volc["cases"]] == ["set command", "failing cmd"]
+    assert volc["cases"][1]["failed_command"] == "FOO"
+
+    # Regenerating dashboard with restored fallback succeeds and writes detail page
+    new_site = tmp_path / "new_site"
+    generate_dashboard(loaded, str(new_site))
+    detail_html = (new_site / "details" / "VolcengineRedis.html").read_text(encoding="utf-8")
+    assert "Volcengine Cache for Redis" in detail_html
+    assert "ERR unknown" in detail_html

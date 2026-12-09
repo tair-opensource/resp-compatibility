@@ -70,8 +70,17 @@ def _safe_slug(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("_") or "unknown"
 
 
-def load_result_files(input_dir: str) -> List[Dict[str, Any]]:
-    """Load all *.json SuiteRunReport files from a directory (recursively)."""
+def load_result_files(
+    input_dir: str,
+    fallback_data_json: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """Load all *.json SuiteRunReport files from a directory (recursively).
+
+    When `fallback_data_json` (e.g. previous `gh-pages:data.json`) is supplied,
+    any cloud provider whose current CI run produced zero result files (due to a
+    transient balance/quota/network outage) retains its last valid published
+    reports with their original `timestamp_utc`.
+    """
     reports: List[Dict[str, Any]] = []
     for root, _, files in os.walk(input_dir):
         for fname in sorted(files):
@@ -95,6 +104,45 @@ def load_result_files(input_dir: str) -> List[Dict[str, Any]]:
         prev = dedup.get(key)
         if prev is None or rep.get("timestamp_utc", "") >= prev.get("timestamp_utc", ""):
             dedup[key] = rep
+
+    # Preserve last known valid reports for any provider that produced 0 files in this run
+    if fallback_data_json and os.path.exists(fallback_data_json):
+        try:
+            with open(fallback_data_json, "r", encoding="utf-8") as f:
+                prev_data = json.load(f)
+            fresh_providers = {r.get("provider", "opensource") for r in dedup.values()}
+            for prev_rep in prev_data.get("reports", []):
+                prod = prev_rep.get("product")
+                prov = prev_rep.get("provider", "opensource")
+                if not prod or prod in dedup or prov in fresh_providers:
+                    continue
+                # Expand compact dashboard case keys back to canonical format if needed
+                cases = []
+                for c in prev_rep.get("cases", []):
+                    if "name" in c:
+                        cases.append(c)
+                    else:
+                        cases.append(
+                            {
+                                "name": c.get("n", ""),
+                                "category": c.get("c", "other"),
+                                "since": c.get("s", "1.0.0"),
+                                "spec": c.get("sp", "both"),
+                                "valkey_since": c.get("vs"),
+                                "protocol": c.get("p", 2),
+                                "status": c.get("st", "failed"),
+                                "reason": c.get("r"),
+                                "failed_command": c.get("fc"),
+                                "duration_ms": c.get("ms", 0),
+                                "commands": [],
+                            }
+                        )
+                restored = dict(prev_rep)
+                restored["cases"] = cases
+                dedup[prod] = restored
+                print(f"[report] Preserved previous report for {prod} (provider={prov} had no fresh run)")
+        except Exception as exc:
+            print(f"[report] Skipping fallback_data_json {fallback_data_json}: {exc}")
 
     return sort_reports(list(dedup.values()), spec=DEFAULT_SPEC)
 

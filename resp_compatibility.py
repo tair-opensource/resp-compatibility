@@ -178,6 +178,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--report-from-dir", dest="report_from_dir", help="aggregate JSON result files from a directory into an HTML dashboard", default="")
     parser.add_argument("--output-dir", dest="output_dir", help="output directory for HTML dashboard", default="html")
     parser.add_argument("--history-file", dest="history_file", help="existing history.json to merge daily trends", default="")
+    parser.add_argument("--fallback-data-json", dest="fallback_data_json", help="optional previous data.json to preserve missing cloud providers on transient failures", default="")
     parser.add_argument("--webserver", help="start a local HTTP server to view the HTML report", default=False, action="store_true")
     return parser.parse_args()
 
@@ -186,7 +187,10 @@ def main() -> None:
     args = parse_args()
 
     if args.report_from_dir:
-        reports = load_result_files(args.report_from_dir)
+        reports = load_result_files(
+            args.report_from_dir,
+            fallback_data_json=args.fallback_data_json or None,
+        )
         index_path = generate_dashboard(
             reports,
             args.output_dir,
