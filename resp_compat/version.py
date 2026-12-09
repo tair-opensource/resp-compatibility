@@ -57,7 +57,7 @@ SPEC_VERSIONS: Dict[str, List[str]] = {
 }
 
 # Commands disabled / restricted by default on managed cloud Redis/Valkey services
-CLOUD_EXCLUDED_COMMANDS = frozenset({"acl", "client", "lastsave", "slowlog"})
+CLOUD_EXCLUDED_COMMANDS = frozenset({"acl", "client", "lastsave", "slowlog", "waitaof"})
 _NON_CLOUD_PROVIDERS = frozenset({"", "opensource", "local", "custom"})
 
 _VERSION_RE = re.compile(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?")
