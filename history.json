@@ -162,7 +162,7 @@
     },
     {
       "date": "2026-12-09",
-      "timestamp_utc": "2026-12-09T13:32:08Z",
+      "timestamp_utc": "2026-12-09T13:34:53Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
@@ -190,12 +190,12 @@
           "provider": "opensource",
           "mode": "standalone",
           "version": "df-v2.2.0",
-          "redis_7_2": 94.24,
-          "redis_8_0": 88.3,
-          "redis_8_12": 73.7,
-          "valkey_8_1": 92.65,
-          "valkey_9_2": 81.5,
-          "overall": 69.15
+          "redis_7_2": 94.33,
+          "redis_8_0": 88.38,
+          "redis_8_12": 73.77,
+          "valkey_8_1": 92.74,
+          "valkey_9_2": 81.58,
+          "overall": 69.22
         },
         "Garnet": {
           "provider": "opensource",
@@ -218,6 +218,17 @@
           "valkey_8_1": 84.87,
           "valkey_9_2": 73.91,
           "overall": 63.21
+        },
+        "PikiwiDB": {
+          "provider": "opensource",
+          "mode": "standalone",
+          "version": "4.0.2",
+          "redis_7_2": 43.65,
+          "redis_8_0": 39.69,
+          "redis_8_12": 32.7,
+          "valkey_8_1": 42.92,
+          "valkey_9_2": 36.47,
+          "overall": 30.66
         },
         "AliyunRedis": {
           "provider": "aliyun",
