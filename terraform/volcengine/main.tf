@@ -80,7 +80,7 @@ data "volcengine_vpcs" "existing" {
 }
 
 data "volcengine_subnets" "existing" {
-  vpc_id  = length(data.volcengine_vpcs.existing.vpcs) > 0 ? data.volcengine_vpcs.existing.vpcs[0].id : null
+  vpc_id  = length(data.volcengine_vpcs.existing.vpcs) > 0 ? data.volcengine_vpcs.existing.vpcs[0].vpc_id : null
   zone_id = local.zone
 }
 
@@ -89,7 +89,7 @@ locals {
   zone            = var.zone_id != "" ? var.zone_id : data.volcengine_zones.available.zones[0].id
   has_existing_vp = length(data.volcengine_vpcs.existing.vpcs) > 0
   has_existing_sb = local.has_existing_vp && length(data.volcengine_subnets.existing.subnets) > 0
-  vpc_id          = local.has_existing_vp ? data.volcengine_vpcs.existing.vpcs[0].id : volcengine_vpc.fallback[0].id
+  vpc_id          = local.has_existing_vp ? data.volcengine_vpcs.existing.vpcs[0].vpc_id : volcengine_vpc.fallback[0].id
   vpc_cidr        = local.has_existing_vp ? data.volcengine_vpcs.existing.vpcs[0].cidr_block : "172.16.0.0/16"
   subnet_id       = local.has_existing_sb ? data.volcengine_subnets.existing.subnets[0].id : volcengine_subnet.fallback[0].id
 }

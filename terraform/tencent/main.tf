@@ -192,12 +192,12 @@ resource "tencentcloud_redis_instance" "standard" {
   tags               = local.common_tags
 }
 
-# 2. TencentDB for Redis 7.0 Memory Edition (Cluster — 2 shards, proxy access)
+# 2. TencentDB for Redis 7.0 Memory Edition (Cluster — 3 shards, proxy access)
 resource "tencentcloud_redis_instance" "cluster" {
   availability_zone  = local.zone
   type_id            = 16
   mem_size           = 1024
-  redis_shard_num    = 2
+  redis_shard_num    = 3
   redis_replicas_num = 1
   name               = "resp-tc-cls-${local.suffix}"
   port               = 6379
