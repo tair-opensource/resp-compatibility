@@ -144,11 +144,13 @@ def call_aliyun_rpc(
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")
-            if exc.code >= 500 and attempt < retries:
-                time.sleep(1.5 * (attempt + 1))
-                last_exc = AliyunAPIError(service, action, exc.code, body)
+            api_err = AliyunAPIError(service, action, exc.code, body)
+            is_throttled = exc.code in (429, 503) or "Throttling" in api_err.code
+            if (exc.code >= 500 or is_throttled) and attempt < retries:
+                time.sleep(1.0 * (attempt + 1))
+                last_exc = api_err
                 continue
-            raise AliyunAPIError(service, action, exc.code, body) from exc
+            raise api_err from exc
         except (urllib.error.URLError, TimeoutError) as exc:
             last_exc = exc
             if attempt < retries:
@@ -702,6 +704,7 @@ def provision_all(
     specs: Dict[str, str],
     run_id: str,
     state_file: str = "",
+    bastion_ip_file: str = "",
     caller: Callable[..., Dict[str, Any]] = call_aliyun_rpc,
 ) -> Dict[str, Any]:
     """Provision all 6 Alibaba Cloud DBs (Tair, Redis, Valkey Std+ProxyCls) + Bastion in parallel.
@@ -925,6 +928,11 @@ def provision_all(
             interval_sec=3,
         )
         print(f"[aliyun-infra] Bastion ready: {bid} ({ip})", file=sys.stderr)
+        if bastion_ip_file:
+            tmp_path = bastion_ip_file + ".tmp"
+            with open(tmp_path, "w", encoding="utf-8") as fh:
+                fh.write(str(ip) + "\n")
+            os.replace(tmp_path, bastion_ip_file)
         return str(ip)
 
     def _wait_db_ready(t: Dict[str, Any], iid: str) -> Dict[str, Any]:
@@ -1310,6 +1318,7 @@ def main() -> int:
     p_all.add_argument("--valkey-cls-class", required=True)
     p_all.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", "daily"))
     p_all.add_argument("--state-file", default="/tmp/aliyun_state.json")
+    p_all.add_argument("--bastion-ip-file", default="")
     p_all.add_argument("--endpoints-file", required=True)
     p_all.add_argument("--github-output", default="")
 
@@ -1378,6 +1387,7 @@ def main() -> int:
             specs=specs,
             run_id=args.run_id,
             state_file=args.state_file,
+            bastion_ip_file=args.bastion_ip_file,
         )
         with open(args.endpoints_file, "w", encoding="utf-8") as fh:
             json.dump(result["endpoints"], fh, indent=2)

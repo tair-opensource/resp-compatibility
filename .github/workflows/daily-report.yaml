@@ -109,7 +109,7 @@ jobs:
           echo "ssh_pub=$(cat /tmp/aliyun_runner_key.pub)" >> "$GITHUB_OUTPUT"
           echo "Detected CI runner public IP: $IP"
 
-      - name: Fast parallel OpenAPI provision (Alibaba Cloud Tair, Redis, Valkey & Bastion)
+      - name: Fast parallel OpenAPI provision & overlapped bastion pre-stage (Alibaba Cloud)
         id: tf_apply
         if: steps.check.outputs.configured == 'true'
         continue-on-error: true
@@ -118,7 +118,9 @@ jobs:
           ALI_SECRET_KEY: ${{ secrets.ALI_SECRET_KEY }}
           ALI_REGION: ${{ secrets.ALI_REGION || 'cn-hongkong' }}
           ALI_ZONE: ${{ secrets.ALI_ZONE || 'cn-hongkong-b' }}
+          SSH_USER: root
         run: |
+          rm -f /tmp/aliyun_bastion_ip
           python3 scripts/aliyun_infra.py provision-all \
             --vpc-id "${{ steps.net.outputs.vpc_id }}" \
             --vswitch-id "${{ steps.net.outputs.vswitch_id }}" \
@@ -137,8 +139,29 @@ jobs:
             --valkey-cls-class "${{ steps.net.outputs.valkey_cls_class }}" \
             --run-id "${{ github.run_id }}" \
             --state-file /tmp/aliyun_state.json \
+            --bastion-ip-file /tmp/aliyun_bastion_ip \
             --endpoints-file /tmp/aliyun_endpoints.json \
-            --github-output "$GITHUB_OUTPUT"
+            --github-output "$GITHUB_OUTPUT" &
+          PROV_PID=$!
+
+          # Overlap bastion SSH + runner upload + wheel fetch while DBs are booting (~150s window)
+          (
+            while [ ! -s /tmp/aliyun_bastion_ip ] && kill -0 "$PROV_PID" 2>/dev/null; do
+              sleep 1
+            done
+            if [ -s /tmp/aliyun_bastion_ip ]; then
+              BIP="$(cat /tmp/aliyun_bastion_ip)"
+              bash scripts/run_bastion_tests.sh --prestage-only "$BIP" /tmp/aliyun_runner_key
+            fi
+          ) &
+          STAGE_PID=$!
+
+          wait "$PROV_PID"
+          if wait "$STAGE_PID"; then
+            echo "prestaged=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prestaged=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Run CTS against Alibaba Cloud Tair, Redis & Valkey via VPC bastion
         if: steps.check.outputs.configured == 'true' && steps.tf_apply.outcome == 'success'
@@ -146,11 +169,19 @@ jobs:
         env:
           SSH_USER: root
         run: |
-          bash scripts/run_bastion_tests.sh \
-            "${{ steps.tf_apply.outputs.bastion_ip }}" \
-            /tmp/aliyun_runner_key \
-            /tmp/aliyun_endpoints.json \
-            results/aliyun
+          if [ "${{ steps.tf_apply.outputs.prestaged }}" = "true" ]; then
+            bash scripts/run_bastion_tests.sh --run-only \
+              "${{ steps.tf_apply.outputs.bastion_ip }}" \
+              /tmp/aliyun_runner_key \
+              /tmp/aliyun_endpoints.json \
+              results/aliyun
+          else
+            bash scripts/run_bastion_tests.sh \
+              "${{ steps.tf_apply.outputs.bastion_ip }}" \
+              /tmp/aliyun_runner_key \
+              /tmp/aliyun_endpoints.json \
+              results/aliyun
+          fi
 
       - name: Upload Alibaba Cloud results
         uses: actions/upload-artifact@v4
@@ -561,46 +592,15 @@ jobs:
           path: results/tencent/*.json
           if-no-files-found: ignore
 
-      - name: Terraform destroy & zero-leak sweep (Tencent Cloud — ALWAYS RUNS)
+      - name: Fast parallel teardown & zero-leak sweep (Tencent Cloud — ALWAYS RUNS)
         if: always() && steps.check.outputs.configured == 'true'
         env:
           TENCENT_SECRET_ID: ${{ secrets.TENCENT_SECRET_ID || secrets.TENCENTCLOUD_SECRET_ID }}
           TENCENT_SECRET_KEY: ${{ secrets.TENCENT_SECRET_KEY || secrets.TENCENTCLOUD_SECRET_KEY }}
-          TF_VAR_secret_id: ${{ secrets.TENCENT_SECRET_ID || secrets.TENCENTCLOUD_SECRET_ID }}
-          TF_VAR_secret_key: ${{ secrets.TENCENT_SECRET_KEY || secrets.TENCENTCLOUD_SECRET_KEY }}
-          TF_VAR_region: ${{ steps.net.outputs.region || secrets.TENCENT_REGION || 'ap-guangzhou' }}
-          TF_VAR_zone: ${{ steps.net.outputs.zone || 'ap-guangzhou-6' }}
-          TF_VAR_vpc_id: ${{ steps.net.outputs.vpc_id || 'vpc-placeholder' }}
-          TF_VAR_subnet_id: ${{ steps.net.outputs.subnet_id || 'subnet-placeholder' }}
-          TF_VAR_bastion_instance_type: ${{ steps.net.outputs.bastion_instance_type || 'S5.MEDIUM4' }}
-          TF_VAR_redis_version: ${{ steps.net.outputs.redis_version || '7.0' }}
-          TF_VAR_redis_std_type_id: ${{ steps.net.outputs.redis_std_type_id || '15' }}
-          TF_VAR_redis_std_mem_size: ${{ steps.net.outputs.redis_std_mem_size || '1024' }}
-          TF_VAR_redis_std_replicas_num: ${{ steps.net.outputs.redis_std_replicas_num || '1' }}
-          TF_VAR_redis_cls_enabled: ${{ steps.net.outputs.redis_cls_enabled || 'false' }}
-          TF_VAR_redis_cls_type_id: ${{ steps.net.outputs.redis_cls_type_id || '16' }}
-          TF_VAR_redis_cls_mem_size: ${{ steps.net.outputs.redis_cls_mem_size || '1024' }}
-          TF_VAR_redis_cls_shard_num: ${{ steps.net.outputs.redis_cls_shard_num || '3' }}
-          TF_VAR_redis_cls_replicas_num: ${{ steps.net.outputs.redis_cls_replicas_num || '1' }}
-          TF_VAR_valkey_enabled: ${{ steps.net.outputs.valkey_enabled || 'false' }}
-          TF_VAR_valkey_version: ${{ steps.net.outputs.valkey_version || '9.0' }}
-          TF_VAR_valkey_std_type_id: ${{ steps.net.outputs.valkey_std_type_id || '21' }}
-          TF_VAR_valkey_std_mem_size: ${{ steps.net.outputs.valkey_std_mem_size || '1024' }}
-          TF_VAR_valkey_std_replicas_num: ${{ steps.net.outputs.valkey_std_replicas_num || '1' }}
-          TF_VAR_valkey_cls_enabled: ${{ steps.net.outputs.valkey_cls_enabled || 'false' }}
-          TF_VAR_valkey_cls_type_id: ${{ steps.net.outputs.valkey_cls_type_id || '22' }}
-          TF_VAR_valkey_cls_mem_size: ${{ steps.net.outputs.valkey_cls_mem_size || '1024' }}
-          TF_VAR_valkey_cls_shard_num: ${{ steps.net.outputs.valkey_cls_shard_num || '3' }}
-          TF_VAR_valkey_cls_replicas_num: ${{ steps.net.outputs.valkey_cls_replicas_num || '1' }}
-          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip || '127.0.0.1' }}
-          TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub || 'ssh-rsa AAAAB3NzaC1yc2EA' }}
-          TF_VAR_run_id: ${{ github.run_id }}
         run: |
-          if [ -d terraform/tencent/.terraform ]; then
-            terraform -chdir=terraform/tencent destroy -auto-approve -input=false || (sleep 30 && terraform -chdir=terraform/tencent destroy -auto-approve -input=false)
-          fi
-          python3 scripts/tencent_infra.py cleanup-orphans \
+          python3 scripts/tencent_infra.py teardown-fast \
             --region "${{ steps.net.outputs.region || secrets.TENCENT_REGION || 'ap-guangzhou' }}" \
+            --tfstate terraform/tencent/terraform.tfstate \
             --run-id "${{ github.run_id }}" || true
 
   # =========================================================================
@@ -713,35 +713,16 @@ jobs:
           path: results/volcengine/*.json
           if-no-files-found: ignore
 
-      - name: Terraform destroy & zero-leak sweep (Volcengine — ALWAYS RUNS)
+      - name: Fast parallel teardown & zero-leak sweep (Volcengine — ALWAYS RUNS)
         if: always() && steps.check.outputs.configured == 'true'
         env:
           VOLC_ACCESS_KEY: ${{ secrets.VOLC_ACCESS_KEY || secrets.VOLCENGINE_ACCESS_KEY || secrets.VOLC_ACCESS_KEY_ID }}
           VOLC_SECRET_KEY: ${{ secrets.VOLC_SECRET_KEY || secrets.VOLCENGINE_SECRET_KEY || secrets.VOLC_SECRET_ACCESS_KEY }}
           VOLC_REGION: ${{ steps.net.outputs.region || secrets.VOLC_REGION || 'cn-beijing' }}
-          TF_VAR_access_key: ${{ secrets.VOLC_ACCESS_KEY || secrets.VOLCENGINE_ACCESS_KEY || secrets.VOLC_ACCESS_KEY_ID }}
-          TF_VAR_secret_key: ${{ secrets.VOLC_SECRET_KEY || secrets.VOLCENGINE_SECRET_KEY || secrets.VOLC_SECRET_ACCESS_KEY }}
-          TF_VAR_region: ${{ steps.net.outputs.region || secrets.VOLC_REGION || 'cn-beijing' }}
-          TF_VAR_zone_id: ${{ steps.net.outputs.zone_id || 'cn-beijing-a' }}
-          TF_VAR_vpc_id: ${{ steps.net.outputs.vpc_id || 'vpc-placeholder' }}
-          TF_VAR_vpc_cidr: ${{ steps.net.outputs.vpc_cidr || '172.16.0.0/16' }}
-          TF_VAR_subnet_id: ${{ steps.net.outputs.subnet_id || 'subnet-placeholder' }}
-          TF_VAR_bastion_instance_type: ${{ steps.net.outputs.bastion_instance_type || 'ecs.g3i.large' }}
-          TF_VAR_engine_version: ${{ steps.net.outputs.engine_version || '7.0' }}
-          TF_VAR_std_node_number: ${{ steps.net.outputs.std_node_number || '1' }}
-          TF_VAR_std_shard_capacity: ${{ steps.net.outputs.std_shard_capacity || '1024' }}
-          TF_VAR_cls_enabled: ${{ steps.net.outputs.cls_enabled || 'false' }}
-          TF_VAR_cls_shard_number: ${{ steps.net.outputs.cls_shard_number || '2' }}
-          TF_VAR_cls_node_number: ${{ steps.net.outputs.cls_node_number || '1' }}
-          TF_VAR_cls_shard_capacity: ${{ steps.net.outputs.cls_shard_capacity || '1024' }}
-          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip || '127.0.0.1' }}
-          TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub || 'ssh-rsa AAAAB3NzaC1yc2EA' }}
-          TF_VAR_run_id: ${{ github.run_id }}
         run: |
-          if [ -d terraform/volcengine/.terraform ]; then
-            terraform -chdir=terraform/volcengine destroy -auto-approve -input=false || (sleep 30 && terraform -chdir=terraform/volcengine destroy -auto-approve -input=false)
-          fi
-          python3 scripts/volcengine_infra.py cleanup-orphans --run-id "${{ github.run_id }}" || true
+          python3 scripts/volcengine_infra.py teardown-fast \
+            --tfstate terraform/volcengine/terraform.tfstate \
+            --run-id "${{ github.run_id }}" || true
 
   # =========================================================================
   # 9. AGGREGATE & PUBLISH TO GITHUB PAGES

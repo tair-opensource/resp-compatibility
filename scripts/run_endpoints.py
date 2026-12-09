@@ -67,7 +67,7 @@ def run_one(ep: Dict[str, Any], tests: list, output_dir: str, wait_sec: int, cmd
                 )
             out_path = os.path.join(output_dir, f"{product}.json")
             with open(out_path, "w", encoding="utf-8") as jf:
-                json.dump(report.to_dict(), jf, indent=2)
+                json.dump(report.to_dict(), jf, separators=(",", ":"))
             overall = report.summary["overall"]
             r72 = report.summary["redis"].get("7.2.0", {}).get("rate", 0.0)
             msg = (

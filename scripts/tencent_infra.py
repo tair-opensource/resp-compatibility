@@ -19,6 +19,7 @@ Design:
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import datetime
 import hashlib
 import hmac
@@ -743,12 +744,103 @@ def cleanup_orphans(
     return counts
 
 
+def teardown_fast(
+    secret_id: str,
+    secret_key: str,
+    region: str,
+    tfstate_path: str = "",
+    run_id: str = "",
+    caller: Callable[..., Dict[str, Any]] = call_tencent_api,
+) -> Dict[str, int]:
+    """Fast parallel async teardown of Tencent Cloud resources from tfstate + orphan sweep."""
+    redis_ids: List[str] = []
+    cvm_ids: List[str] = []
+    kp_ids: List[str] = []
+    sg_ids: List[str] = []
+
+    if tfstate_path and os.path.exists(tfstate_path):
+        try:
+            state = json.load(open(tfstate_path, "r", encoding="utf-8"))
+            for res in state.get("resources") or []:
+                rtype = res.get("type", "")
+                for inst in res.get("instances") or []:
+                    attrs = inst.get("attributes") or {}
+                    rid = str(attrs.get("id") or "")
+                    if not rid:
+                        continue
+                    if rtype == "tencentcloud_redis_instance":
+                        redis_ids.append(rid)
+                    elif rtype == "tencentcloud_instance":
+                        cvm_ids.append(rid)
+                    elif rtype == "tencentcloud_key_pair":
+                        kp_ids.append(rid)
+                    elif rtype == "tencentcloud_security_group":
+                        sg_ids.append(rid)
+        except Exception as exc:
+            print(f"[tencent-infra] Could not parse tfstate ({exc})", file=sys.stderr)
+
+    counts = {"redis": 0, "cvm": 0, "keypair": 0, "sg": 0}
+
+    def _del_redis(iid: str) -> int:
+        try:
+            caller(secret_id, secret_key, "redis", region, "DestroyPostpaidInstance", {"InstanceId": iid})
+            print(f"[tencent-infra] Destroyed TencentDB {iid}", file=sys.stderr)
+        except Exception as exc:
+            print(f"[tencent-infra] DestroyPostpaidInstance {iid} warning: {exc}", file=sys.stderr)
+        time.sleep(3)
+        try:
+            caller(secret_id, secret_key, "redis", region, "CleanUpInstance", {"InstanceId": iid})
+        except Exception:
+            pass
+        return 1
+
+    def _del_cvm() -> int:
+        if not cvm_ids:
+            return 0
+        try:
+            caller(secret_id, secret_key, "cvm", region, "TerminateInstances", {"InstanceIds": cvm_ids})
+            print(f"[tencent-infra] Terminated CVM {cvm_ids}", file=sys.stderr)
+            return len(cvm_ids)
+        except Exception as exc:
+            print(f"[tencent-infra] TerminateInstances warning: {exc}", file=sys.stderr)
+            return 0
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        r_futs = [pool.submit(_del_redis, iid) for iid in redis_ids]
+        cvm_fut = pool.submit(_del_cvm)
+        counts["redis"] = sum(f.result() for f in r_futs)
+        counts["cvm"] = cvm_fut.result()
+
+    if kp_ids:
+        try:
+            caller(secret_id, secret_key, "cvm", region, "DeleteKeyPairs", {"KeyIds": kp_ids})
+            counts["keypair"] = len(kp_ids)
+        except Exception:
+            pass
+    for sg_id in sg_ids:
+        try:
+            caller(secret_id, secret_key, "vpc", region, "DeleteSecurityGroup", {"SecurityGroupId": sg_id})
+            counts["sg"] += 1
+        except Exception:
+            pass
+
+    sweep = cleanup_orphans(secret_id, secret_key, region, run_id=run_id, caller=caller)
+    for k in counts:
+        counts[k] += sweep.get(k, 0)
+    return counts
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Tencent Cloud CI dynamic discovery, VPC reuse & cleanup")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_prep = sub.add_parser("prepare", help="Discover highest Redis/Valkey versions, cheapest specs & shared VPC")
     p_prep.add_argument("--github-output", default="", help="Write key=value outputs to GITHUB_OUTPUT")
+
+    p_td = sub.add_parser("teardown-fast", help="Fast parallel async teardown from tfstate + orphan sweep")
+    p_td.add_argument("--region", default="", help="Target region")
+    p_td.add_argument("--tfstate", default="terraform/tencent/terraform.tfstate")
+    p_td.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", ""))
 
     p_clean = sub.add_parser("cleanup-orphans", help="Sweep any leaked Tencent Cloud resources")
     p_clean.add_argument("--region", default="", help="Target region to clean")
@@ -803,6 +895,12 @@ def main() -> int:
                     val = str(v).lower() if isinstance(v, bool) else str(v)
                     fh.write(f"{k}={val}\n")
         print(json.dumps(plan))
+        return 0
+
+    if args.cmd == "teardown-fast":
+        region = args.region or pref_region or "ap-guangzhou"
+        counts = teardown_fast(sid, skey, region, tfstate_path=args.tfstate, run_id=args.run_id)
+        print(f"[tencent-infra] Fast teardown summary ({region}): {json.dumps(counts)}")
         return 0
 
     if args.cmd == "cleanup-orphans":
