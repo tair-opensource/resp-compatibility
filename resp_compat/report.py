@@ -72,14 +72,14 @@ def _safe_slug(name: str) -> str:
 
 def load_result_files(
     input_dir: str,
-    fallback_data_json: Optional[str] = None,
+    fallback_data_json: Optional[Any] = None,
 ) -> List[Dict[str, Any]]:
     """Load all *.json SuiteRunReport files from a directory (recursively).
 
-    When `fallback_data_json` (e.g. previous `gh-pages:data.json`) is supplied,
-    any cloud provider whose current CI run produced zero result files (due to a
-    transient balance/quota/network outage) retains its last valid published
-    reports with their original `timestamp_utc`.
+    When `fallback_data_json` (a path or list of paths, e.g. previous
+    `gh-pages:data.json` snapshots newest-first) is supplied, any cloud provider
+    whose current CI run produced zero result files retains its newest valid
+    published reports with their original `timestamp_utc`.
     """
     reports: List[Dict[str, Any]] = []
     for root, _, files in os.walk(input_dir):
@@ -105,16 +105,24 @@ def load_result_files(
         if prev is None or rep.get("timestamp_utc", "") >= prev.get("timestamp_utc", ""):
             dedup[key] = rep
 
-    # Preserve last known valid reports for any provider that produced 0 files in this run
-    if fallback_data_json and os.path.exists(fallback_data_json):
+    # Preserve newest valid reports for any provider that produced 0 files in this run
+    fallback_paths: List[str] = []
+    if isinstance(fallback_data_json, str) and fallback_data_json:
+        fallback_paths = [fallback_data_json]
+    elif isinstance(fallback_data_json, (list, tuple)):
+        fallback_paths = [p for p in fallback_data_json if isinstance(p, str) and p]
+
+    for fb_path in fallback_paths:
+        if not os.path.exists(fb_path):
+            continue
         try:
-            with open(fallback_data_json, "r", encoding="utf-8") as f:
+            with open(fb_path, "r", encoding="utf-8") as f:
                 prev_data = json.load(f)
-            fresh_providers = {r.get("provider", "opensource") for r in dedup.values()}
+            present_providers = {r.get("provider", "opensource") for r in dedup.values()}
             for prev_rep in prev_data.get("reports", []):
                 prod = prev_rep.get("product")
                 prov = prev_rep.get("provider", "opensource")
-                if not prod or prod in dedup or prov in fresh_providers:
+                if not prod or prod in dedup or prov in present_providers:
                     continue
                 # Expand compact dashboard case keys back to canonical format if needed
                 cases = []
@@ -140,9 +148,9 @@ def load_result_files(
                 restored = dict(prev_rep)
                 restored["cases"] = cases
                 dedup[prod] = restored
-                print(f"[report] Preserved previous report for {prod} (provider={prov} had no fresh run)")
+                print(f"[report] Preserved previous report for {prod} from {fb_path} (provider={prov} had no fresh run)")
         except Exception as exc:
-            print(f"[report] Skipping fallback_data_json {fallback_data_json}: {exc}")
+            print(f"[report] Skipping fallback_data_json {fb_path}: {exc}")
 
     return sort_reports(list(dedup.values()), spec=DEFAULT_SPEC)
 

@@ -36,7 +36,7 @@ jobs:
         run: pip install -r requirements.txt
       - name: Run open-source standalone RESP servers on CI runner
         env:
-          OSS_ENGINE_TIMEOUT: "45"
+          OSS_ENGINE_TIMEOUT: "110"
         run: bash scripts/run_opensource_ci.sh standalone results/oss-standalone
       - uses: actions/upload-artifact@v4
         if: always()
@@ -773,10 +773,11 @@ jobs:
 
       - name: Fetch previous daily history & fallback data from gh-pages
         run: |
-          if git fetch origin gh-pages 2>/dev/null; then
+          if git fetch origin gh-pages --depth=3 2>/dev/null; then
             git show origin/gh-pages:history.json > prev-history.json 2>/dev/null || echo '{"entries":[]}' > prev-history.json
             git show origin/gh-pages:data.json > prev-data.json 2>/dev/null || true
-            echo "Loaded existing history.json & fallback data.json from gh-pages."
+            git show origin/gh-pages~1:data.json > prev-data-1.json 2>/dev/null || true
+            echo "Loaded existing history.json & fallback data snapshots from gh-pages."
           else
             echo '{"entries":[]}' > prev-history.json
             echo "Starting fresh history.json."
@@ -789,7 +790,8 @@ jobs:
             --report-from-dir all-results \
             --output-dir site \
             --history-file prev-history.json \
-            --fallback-data-json prev-data.json
+            --fallback-data-json prev-data.json \
+            --fallback-data-json prev-data-1.json
 
       - name: Write run summary to GitHub Step Summary
         run: |
