@@ -28,6 +28,17 @@ jobs:
         run: |
           python3 scripts/generate_cts_refer.py
           git diff --exit-code cts_refer.md || (echo "cts_refer.md is out of sync with cts.json! Run scripts/generate_cts_refer.py" && exit 1)
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+      - name: Validate Terraform modules
+        run: |
+          for mod in aliyun aws azure gcp tencent volcengine; do
+            echo "=== Validating terraform/$mod ==="
+            terraform -chdir="terraform/$mod" init -backend=false -input=false
+            terraform -chdir="terraform/$mod" validate
+          done
 
   redis-matrix:
     name: Redis ${{ matrix.version }}

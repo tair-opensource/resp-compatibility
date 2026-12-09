@@ -9,10 +9,15 @@ import os
 import re
 from typing import Any, Dict, List, Optional
 
+from resp_compat.logos import (
+    ALL_LOGOS,
+    PROVIDER_META,
+    render_logo_svg,
+    resolve_product_logo_key,
+)
 from resp_compat.version import (
     REDIS_REPORT_VERSIONS,
     VALKEY_REPORT_VERSIONS,
-    format_short_version,
 )
 
 MAX_HISTORY_DAYS = 90
@@ -48,7 +53,8 @@ def load_result_files(input_dir: str) -> List[Dict[str, Any]]:
         if prev is None or rep.get("timestamp_utc", "") >= prev.get("timestamp_utc", ""):
             dedup[key] = rep
 
-    # Sort: opensource first, then cloud providers; within each, standalone before cluster
+    # Sort: standalone before cluster; within each, opensource first (Valkey baseline first,
+    # then Redis, then other OSS), followed by cloud providers.
     provider_order = {
         "opensource": 0,
         "aliyun": 1,
@@ -56,13 +62,13 @@ def load_result_files(input_dir: str) -> List[Dict[str, Any]]:
         "azure": 3,
         "gcp": 4,
         "tencent": 5,
-        "huawei": 6,
+        "volcengine": 6,
+        "huawei": 7,
     }
 
     def sort_key(r: Dict[str, Any]):
         p_ord = provider_order.get(r.get("provider", "custom"), 9)
         m_ord = 0 if r.get("mode", "standalone") == "standalone" else 1
-        # Keep Valkey first as the primary baseline, followed by Redis, then others
         name = r.get("product", "")
         top_ord = 0 if name.startswith("Valkey") else (1 if name.startswith("Redis") else 2)
         return (m_ord, p_ord, top_ord, name.lower())
@@ -138,8 +144,8 @@ def _write_badges(output_dir: str, reports: List[Dict[str, Any]]) -> None:
         payload = {
             "schemaVersion": 1,
             "label": f"RESP ({rep['product']})",
-            "message": f"R7.2 {r72:.1f}% | R8.12 {r812:.1f}% | V9.2 {v92:.1f}%",
-            "color": _badge_color(r72),
+            "message": f"V9.2 {v92:.1f}% | R7.2 {r72:.1f}% | R8.12 {r812:.1f}%",
+            "color": _badge_color(v92),
         }
         with open(os.path.join(badge_dir, f"{slug}.json"), "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
@@ -153,13 +159,27 @@ def _write_detail_page(output_dir: str, rep: Dict[str, Any]) -> str:
     full_path = os.path.join(output_dir, rel_path)
 
     version_str = rep.get("detected_version") or rep.get("configured_version") or "unknown"
+    provider = rep.get("provider", "opensource")
+    mode = rep.get("mode", "standalone")
+    display_name = rep.get("display_name", rep["product"])
+
+    logo_key = resolve_product_logo_key(rep["product"], provider)
+    logo_svg = render_logo_svg(logo_key, size=34)
+    prov_meta = PROVIDER_META.get(provider, {"label": provider.title(), "color": "#475569", "bg": "rgba(71,85,105,0.10)"})
+    prov_logo_svg = render_logo_svg(provider if provider in ALL_LOGOS else "opensource", size=14)
+
     cases = rep.get("cases", [])
     executed = [c for c in cases if c.get("status") != "skipped"]
     failed = [c for c in executed if c.get("status") == "failed"]
     passed = [c for c in executed if c.get("status") == "passed"]
+    pass_rate = (100.0 * len(passed) / len(executed)) if executed else 0.0
+    categories = sorted({c.get("category", "other") for c in executed})
+    cat_options = "".join(
+        f'<option value="{html_lib.escape(cat)}">{html_lib.escape(cat.replace("_", " "))}</option>'
+        for cat in categories
+    )
 
     rows_html: List[str] = []
-    # Put failed tests first for immediate visibility
     for c in failed + passed:
         st = c["status"]
         badge_cls = "pass" if st == "passed" else "fail"
@@ -172,84 +192,141 @@ def _write_detail_page(output_dir: str, rep: Dict[str, Any]) -> str:
             f'<tr class="row-{badge_cls}" data-status="{badge_cls}" data-cat="{html_lib.escape(c.get("category", "other"))}">'
             f'<td><span class="pill {badge_cls}">{st.upper()}</span></td>'
             f'<td><code>{html_lib.escape(c["name"])}</code></td>'
-            f'<td>{html_lib.escape(c.get("category", "other"))}</td>'
-            f'<td>{r_since}</td>'
-            f'<td>{v_since}</td>'
-            f'<td>RESP{c.get("protocol", 2)}</td>'
-            f'<td>{c.get("duration_ms", 0):.1f} ms</td>'
+            f'<td><span class="cat-chip">{html_lib.escape(c.get("category", "other"))}</span></td>'
+            f'<td class="num">{r_since}</td>'
+            f'<td class="num">{v_since}</td>'
+            f'<td class="num">RESP{c.get("protocol", 2)}</td>'
+            f'<td class="num">{c.get("duration_ms", 0):.1f} ms</td>'
             f'<td class="detail-cell">'
-            + (f'<div class="err-box"><strong>Cmd:</strong> <code>{failed_cmd}</code><br><strong>Reason:</strong> {reason_html}</div>' if st == "failed" else f'<details><summary>Commands ({len(c.get("commands", []))})</summary><code>{cmd_preview}</code></details>')
-            + '</td></tr>'
+            + (
+                f'<div class="err-box"><strong>Cmd:</strong> <code>{failed_cmd}</code><br><strong>Reason:</strong> {reason_html}</div>'
+                if st == "failed"
+                else f'<details><summary>Commands ({len(c.get("commands", []))})</summary><code>{cmd_preview}</code></details>'
+            )
+            + "</td></tr>"
         )
 
     page = f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{html_lib.escape(rep.get('display_name', rep['product']))} — RESP Compatibility Details</title>
+<title>{html_lib.escape(display_name)} — RESP Compatibility Details</title>
 <style>
-  :root {{ --bg:#f5f7fb; --card:#ffffff; --border:#dce3ee; --text:#0f172a; --muted:#64748b; --pass:#15803d; --fail:#b91c1c; --accent:#0284c7; }}
+  :root[data-theme="light"] {{
+    --bg:#f6f8fc; --card:#ffffff; --elev:#f8fafc; --border:#e2e8f0;
+    --text:#0f172a; --muted:#64748b; --pass:#15803d; --pass-bg:#dcfce7;
+    --fail:#b91c1c; --fail-bg:#fee2e2; --accent:#2563eb; --shadow:0 6px 24px rgba(15,23,42,.06);
+  }}
+  :root[data-theme="dark"] {{
+    --bg:#0b1120; --card:#111827; --elev:#1e293b; --border:#273549;
+    --text:#f1f5f9; --muted:#94a3b8; --pass:#34d399; --pass-bg:rgba(16,185,129,.18);
+    --fail:#f87171; --fail-bg:rgba(239,68,68,.18); --accent:#38bdf8; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }}
   * {{ box-sizing:border-box; }}
-  body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }}
-  .wrap {{ max-width:1400px; margin:0 auto; padding:24px; }}
-  a {{ color:var(--accent); text-decoration:none; }}
-  .top {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--border); }}
-  .meta {{ color:var(--muted); font-size:14px; }}
-  .controls {{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }}
-  input, select, button {{ background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 12px; font-size:14px; cursor:pointer; }}
-  button.active {{ border-color:var(--accent); background:rgba(2,132,199,.12); color:var(--accent); font-weight:600; }}
-  table {{ width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); border-radius:8px; overflow:hidden; font-size:13px; }}
-  th, td {{ padding:9px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }}
-  th {{ background:#f1f5f9; color:var(--muted); font-weight:600; }}
-  .pill {{ display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }}
-  .pill.pass {{ background:#dcfce7; color:#15803d; border:1px solid #86efac; }}
-  .pill.fail {{ background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; }}
+  body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }}
+  .wrap {{ max-width:1440px; margin:0 auto; padding:24px 20px 56px; }}
+  a {{ color:var(--accent); text-decoration:none; font-weight:500; }}
+  a:hover {{ text-decoration:underline; }}
+  .top-card {{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:22px 24px; margin-bottom:20px; box-shadow:var(--shadow); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; }}
+  .brand-row {{ display:flex; align-items:center; gap:14px; margin-top:8px; }}
+  .logo-lg {{ width:52px; height:52px; border-radius:14px; background:var(--elev); border:1px solid var(--border); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 2px 8px rgba(15,23,42,.06); }}
+  .title-h1 {{ margin:0; font-size:24px; letter-spacing:-0.02em; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }}
+  .ver-pill {{ font-size:13px; font-weight:600; color:var(--muted); background:var(--elev); border:1px solid var(--border); padding:2px 10px; border-radius:999px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }}
+  .prov-badge {{ display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid {prov_meta['color']}44; background:{prov_meta['bg']}; color:{prov_meta['color']}; }}
+  .meta {{ color:var(--muted); font-size:13px; margin-top:6px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }}
+  .stat-strip {{ display:flex; gap:10px; flex-wrap:wrap; }}
+  .stat-box {{ background:var(--elev); border:1px solid var(--border); border-radius:12px; padding:10px 16px; min-width:105px; text-align:center; }}
+  .stat-box .k {{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; font-weight:600; }}
+  .stat-box .v {{ font-size:20px; font-weight:800; margin-top:2px; font-variant-numeric:tabular-nums; }}
+  .controls {{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }}
+  input, select, button {{ background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:9px; padding:8px 13px; font-size:13px; cursor:pointer; transition:all .15s; }}
+  button:hover, select:hover {{ border-color:var(--accent); }}
+  button.active {{ border-color:var(--accent); background:rgba(37,99,235,.10); color:var(--accent); font-weight:700; }}
+  .table-card {{ background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; box-shadow:var(--shadow); }}
+  table {{ width:100%; border-collapse:collapse; font-size:13px; }}
+  th, td {{ padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }}
+  th {{ background:var(--elev); color:var(--muted); font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }}
+  .num {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; white-space:nowrap; }}
+  .pill {{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; }}
+  .pill.pass {{ background:var(--pass-bg); color:var(--pass); }}
+  .pill.fail {{ background:var(--fail-bg); color:var(--fail); }}
+  .cat-chip {{ display:inline-block; padding:2px 8px; border-radius:6px; background:var(--elev); border:1px solid var(--border); font-size:11px; color:var(--muted); font-weight:600; }}
   code {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; word-break:break-word; }}
-  .err-box {{ background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:8px; border-radius:6px; font-size:12px; }}
+  .err-box {{ background:var(--fail-bg); border:1px solid var(--fail); color:var(--fail); padding:8px 10px; border-radius:8px; font-size:12px; }}
   .detail-cell {{ max-width:460px; }}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
+  <div class="top-card">
     <div>
       <div><a href="../index.html">&larr; Back to Compatibility Matrix</a></div>
-      <h1 style="margin:6px 0 4px">{html_lib.escape(rep.get('display_name', rep['product']))} <span style="font-size:16px;color:var(--muted)">({html_lib.escape(str(version_str))})</span></h1>
-      <div class="meta">Provider: <strong>{html_lib.escape(rep.get('provider', 'opensource'))}</strong> &middot; Mode: <strong>{html_lib.escape(rep.get('mode', 'standalone'))}</strong> &middot; Executed: <strong>{len(executed)}</strong> &middot; Passed: <strong style="color:#15803d">{len(passed)}</strong> &middot; Failed: <strong style="color:#b91c1c">{len(failed)}</strong> &middot; Tested: {html_lib.escape(rep.get('timestamp_utc', ''))}</div>
+      <div class="brand-row">
+        <span class="logo-lg">{logo_svg}</span>
+        <div>
+          <h1 class="title-h1">{html_lib.escape(display_name)} <span class="ver-pill">{html_lib.escape(str(version_str))}</span></h1>
+          <div class="meta">
+            <span class="prov-badge">{prov_logo_svg}{html_lib.escape(prov_meta['label'])}</span>
+            <span>Mode: <strong>{html_lib.escape(mode)}</strong></span>
+            <span>&middot;</span>
+            <span>Tested: {html_lib.escape(rep.get('timestamp_utc', ''))}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="stat-strip">
+        <div class="stat-box"><div class="k">Pass Rate</div><div class="v" style="color:var(--pass)">{pass_rate:.1f}%</div></div>
+        <div class="stat-box"><div class="k">Passed</div><div class="v" style="color:var(--pass)">{len(passed)}</div></div>
+        <div class="stat-box"><div class="k">Failed</div><div class="v" style="color:var(--fail)">{len(failed)}</div></div>
+      </div>
+      <button id="themeBtn">Dark Mode</button>
     </div>
   </div>
   <div class="controls">
     <input id="q" type="search" placeholder="Filter by test name or command..." style="min-width:280px">
+    <select id="catSel"><option value="all">All Categories ({len(categories)})</option>{cat_options}</select>
     <button class="fbtn active" data-f="all">All ({len(executed)})</button>
     <button class="fbtn" data-f="fail">Failed ({len(failed)})</button>
     <button class="fbtn" data-f="pass">Passed ({len(passed)})</button>
   </div>
-  <table>
-    <thead>
-      <tr><th>Status</th><th>Test Case</th><th>Category</th><th>Redis Since</th><th>Valkey Since</th><th>Proto</th><th>Time</th><th>Details</th></tr>
-    </thead>
-    <tbody id="tb">{''.join(rows_html)}</tbody>
-  </table>
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr><th>Status</th><th>Test Case</th><th>Category</th><th>Redis Since</th><th>Valkey Since</th><th>Proto</th><th>Time</th><th>Details</th></tr>
+      </thead>
+      <tbody id="tb">{''.join(rows_html)}</tbody>
+    </table>
+  </div>
 </div>
 <script>
 const rows = Array.from(document.querySelectorAll('#tb tr'));
 let statusFilter = 'all';
 function apply() {{
   const q = document.getElementById('q').value.trim().toLowerCase();
+  const cat = document.getElementById('catSel').value;
   for (const r of rows) {{
     const okStatus = statusFilter === 'all' || r.dataset.status === statusFilter;
+    const okCat = cat === 'all' || r.dataset.cat === cat;
     const okQ = !q || r.textContent.toLowerCase().includes(q);
-    r.style.display = (okStatus && okQ) ? '' : 'none';
+    r.style.display = (okStatus && okCat && okQ) ? '' : 'none';
   }}
 }}
 document.getElementById('q').addEventListener('input', apply);
+document.getElementById('catSel').addEventListener('change', apply);
 document.querySelectorAll('.fbtn').forEach(b => b.addEventListener('click', () => {{
   document.querySelectorAll('.fbtn').forEach(x => x.classList.remove('active'));
   b.classList.add('active');
   statusFilter = b.dataset.f;
   apply();
 }}));
+document.getElementById('themeBtn').addEventListener('click', () => {{
+  const root = document.documentElement;
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = next;
+  document.getElementById('themeBtn').textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
+}});
 </script>
 </body>
 </html>
@@ -272,21 +349,17 @@ def generate_dashboard(
     r_versions = redis_versions or REDIS_REPORT_VERSIONS
     v_versions = valkey_versions or VALKEY_REPORT_VERSIONS
 
-    # Write static detail pages & badges
     detail_links: Dict[str, str] = {}
     for rep in reports:
         detail_links[rep["product"]] = _write_detail_page(output_dir, rep)
     _write_badges(output_dir, reports)
 
-    # Update rolling history
     history = update_history(reports, existing_history_path=existing_history_path)
     with open(os.path.join(output_dir, "history.json"), "w", encoding="utf-8") as f:
         json.dump(history, f, indent=2)
 
     generated_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
-    # Compact payload embedded in index.html + saved as data.json
-    # Store full case results cleanly so interactive modal & diff comparator work instantaneously
     dashboard_data = {
         "generated_utc": generated_utc,
         "redis_versions": r_versions,
@@ -296,6 +369,7 @@ def generate_dashboard(
                 "product": rep["product"],
                 "display_name": rep.get("display_name", rep["product"]),
                 "provider": rep.get("provider", "opensource"),
+                "logo_key": resolve_product_logo_key(rep["product"], rep.get("provider", "opensource")),
                 "mode": rep.get("mode", "standalone"),
                 "configured_version": rep.get("configured_version", "latest"),
                 "detected_version": rep.get("detected_version"),
@@ -328,142 +402,381 @@ def generate_dashboard(
     with open(os.path.join(output_dir, "data.json"), "w", encoding="utf-8") as f:
         json.dump(dashboard_data, f, separators=(",", ":"))
 
-    # Safely escape </script> inside embedded JSON
     embedded_json = json.dumps(dashboard_data, separators=(",", ":")).replace("</", "<\\/")
+    logos_json = json.dumps(ALL_LOGOS, separators=(",", ":")).replace("</", "<\\/")
+    providers_json = json.dumps(PROVIDER_META, separators=(",", ":")).replace("</", "<\\/")
 
-    index_html = _render_index_html(embedded_json, generated_utc)
+    index_html = _render_index_html(embedded_json, logos_json, providers_json, generated_utc)
     index_path = os.path.join(output_dir, "index.html")
     with open(index_path, "w", encoding="utf-8") as f:
         f.write(index_html)
 
-    # Also write .nojekyll so GitHub Pages serves everything directly without Jekyll processing
     with open(os.path.join(output_dir, ".nojekyll"), "w", encoding="utf-8") as f:
         f.write("")
 
     return index_path
 
 
-def _render_index_html(embedded_json: str, generated_utc: str) -> str:
+def _render_index_html(
+    embedded_json: str,
+    logos_json: str,
+    providers_json: str,
+    generated_utc: str,
+) -> str:
+    valkey_hero_svg = render_logo_svg("valkey", size=34)
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RESP Compatibility Matrix — Valkey &amp; Redis Ecosystem Benchmark</title>
-<meta name="description" content="Automated daily RESP compatibility matrix benchmarked against Valkey (7.2–9.2) and Redis (4.0–8.12) across open-source and cloud-managed databases.">
+<meta name="description" content="Automated daily RESP compatibility matrix benchmarked against Valkey (7.2–9.2) and Redis (4.0–8.12) across open-source engines and cloud-managed databases.">
 <style>
   :root[data-theme="dark"] {{
-    --bg: #0b0f17;
-    --bg-elev: #111827;
-    --card: #161f2e;
-    --card-hover: #1c283b;
-    --border: #263245;
-    --text: #eef2f8;
-    --muted: #8b9bb4;
+    --bg: #0b1120;
+    --bg-grad: radial-gradient(circle at 12% 0%, rgba(59, 82, 217, 0.20), transparent 42%), radial-gradient(circle at 88% 0%, rgba(14, 165, 233, 0.14), transparent 38%);
+    --bg-elev: #131c2e;
+    --card: #111827;
+    --card-hover: #1a253a;
+    --border: #25334a;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
     --accent: #38bdf8;
+    --accent-strong: #60a5fa;
     --accent-soft: rgba(56, 189, 248, 0.14);
-    --green-bg: rgba(16, 185, 129, 0.22);
+    --green-bg: rgba(16, 185, 129, 0.20);
     --green-fg: #34d399;
-    --lime-bg: rgba(34, 197, 94, 0.14);
-    --lime-fg: #86efac;
+    --green-bd: rgba(52, 211, 153, 0.35);
+    --lime-bg: rgba(132, 204, 22, 0.16);
+    --lime-fg: #a3e635;
     --amber-bg: rgba(245, 158, 11, 0.18);
     --amber-fg: #fbbf24;
-    --red-bg: rgba(239, 68, 68, 0.20);
+    --red-bg: rgba(239, 68, 68, 0.18);
     --red-fg: #f87171;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --baseline-row: rgba(59, 82, 217, 0.10);
+    --logo-bg: #1a2438;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
   }}
   :root[data-theme="light"] {{
-    --bg: #f5f7fb;
-    --bg-elev: #ffffff;
+    --bg: #f6f8fc;
+    --bg-grad: radial-gradient(circle at 10% 0%, rgba(59, 82, 217, 0.08), transparent 44%), radial-gradient(circle at 90% 0%, rgba(14, 165, 233, 0.08), transparent 40%);
+    --bg-elev: #f8fafc;
     --card: #ffffff;
-    --card-hover: #f0f4fa;
-    --border: #dce3ee;
+    --card-hover: #f1f5f9;
+    --border: #e2e8f0;
     --text: #0f172a;
     --muted: #64748b;
-    --accent: #0284c7;
-    --accent-soft: rgba(2, 132, 199, 0.10);
+    --accent: #2563eb;
+    --accent-strong: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.10);
     --green-bg: #dcfce7;
     --green-fg: #15803d;
+    --green-bd: #86efac;
     --lime-bg: #ecfccb;
     --lime-fg: #3f6212;
     --amber-bg: #fef3c7;
     --amber-fg: #b45309;
     --red-bg: #fee2e2;
     --red-fg: #b91c1c;
-    --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    --baseline-row: rgba(59, 82, 217, 0.045);
+    --logo-bg: #f8fafc;
+    --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
   }}
   * {{ box-sizing: border-box; }}
-  body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }}
-  a {{ color:var(--accent); text-decoration:none; }}
-  a:hover {{ text-decoration:underline; }}
-  .container {{ max-width:1520px; margin:0 auto; padding:24px 20px 64px; }}
-  header.hero {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:24px; padding:24px; background:linear-gradient(135deg, var(--card) 0%, var(--bg-elev) 100%); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); }}
-  .hero h1 {{ margin:0 0 6px; font-size:26px; letter-spacing:-0.02em; display:flex; align-items:center; gap:10px; }}
-  .hero .badge-live {{ font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding:3px 9px; border-radius:999px; background:var(--green-bg); color:var(--green-fg); border:1px solid var(--green-fg); }}
-  .hero p {{ margin:0; color:var(--muted); font-size:14px; max-width:780px; }}
-  .hero-actions {{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }}
-  .btn {{ display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; }}
-  .btn:hover {{ background:var(--card-hover); text-decoration:none; border-color:var(--accent); }}
-  .kpis {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:14px; margin-bottom:22px; }}
-  .kpi {{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px 18px; }}
-  .kpi .label {{ font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }}
-  .kpi .val {{ font-size:26px; font-weight:800; margin-top:4px; letter-spacing:-0.02em; }}
-  .kpi .sub {{ font-size:12px; color:var(--muted); margin-top:2px; }}
-  .toolbar {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }}
-  .tabs {{ display:flex; gap:6px; flex-wrap:wrap; background:var(--card); padding:5px; border-radius:10px; border:1px solid var(--border); }}
-  .tab {{ border:none; background:transparent; color:var(--muted); padding:8px 14px; border-radius:7px; font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; }}
-  .tab.active {{ background:var(--accent-soft); color:var(--accent); }}
-  .filters {{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }}
-  .filters input, .filters select {{ background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 12px; font-size:13px; }}
-  .section-title {{ display:flex; align-items:center; justify-content:space-between; margin:22px 0 10px; }}
-  .section-title h2 {{ margin:0; font-size:17px; display:flex; align-items:center; gap:8px; }}
-  .table-wrap {{ overflow-x:auto; background:var(--card); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); }}
-  table.matrix {{ width:100%; border-collapse:collapse; font-size:13px; }}
-  table.matrix th, table.matrix td {{ padding:8px 10px; border-bottom:1px solid var(--border); text-align:center; white-space:nowrap; }}
-  table.matrix th {{ background:var(--bg-elev); color:var(--muted); font-weight:700; font-size:12px; position:sticky; top:0; z-index:2; }}
-  table.matrix th:first-child, table.matrix td:first-child {{ text-align:left; position:sticky; left:0; background:var(--card); z-index:1; border-right:1px solid var(--border); min-width:240px; }}
-  table.matrix th:first-child {{ background:var(--bg-elev); z-index:3; }}
-  table.matrix tbody tr:hover td {{ background:var(--card-hover); }}
-  .prod-cell {{ display:flex; align-items:center; justify-content:space-between; gap:8px; }}
-  .prod-name {{ font-weight:700; color:var(--text); }}
-  .prod-ver {{ font-size:11px; color:var(--muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }}
-  .tag-prov {{ font-size:10px; font-weight:700; text-transform:uppercase; padding:2px 6px; border-radius:5px; border:1px solid var(--border); color:var(--muted); }}
-  .tag-prov.cloud {{ color:#c084fc; border-color:rgba(192,132,252,.4); background:rgba(192,132,252,.1); }}
-  .tag-prov.oss {{ color:#38bdf8; border-color:rgba(56,189,248,.35); background:rgba(56,189,248,.08); }}
-  .cell-btn {{ display:inline-block; min-width:64px; padding:5px 8px; border-radius:7px; font-weight:700; font-size:12px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid transparent; cursor:pointer; transition:transform .1s; }}
-  .cell-btn:hover {{ transform:scale(1.06); border-color:var(--accent); }}
-  .c-100 {{ background:var(--green-bg); color:var(--green-fg); }}
-  .c-95 {{ background:var(--lime-bg); color:var(--lime-fg); }}
-  .c-80 {{ background:var(--amber-bg); color:var(--amber-fg); }}
-  .c-low {{ background:var(--red-bg); color:var(--red-fg); }}
-  .c-na {{ color:var(--muted); font-size:12px; }}
-  .panel {{ display:none; }}
-  .panel.active {{ display:block; }}
-  .diff-controls {{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:16px; background:var(--card); padding:14px; border-radius:12px; border:1px solid var(--border); }}
-  .diff-grid {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; }}
-  .diff-card {{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; max-height:540px; overflow:auto; }}
-  .diff-card h3 {{ margin:0 0 10px; font-size:15px; }}
-  .diff-item {{ padding:6px 8px; border-bottom:1px solid var(--border); font-size:12px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }}
-  .chart-card {{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; }}
-  .modal-backdrop {{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:100; align-items:center; justify-content:center; padding:20px; }}
-  .modal-backdrop.open {{ display:flex; }}
-  .modal {{ background:var(--bg-elev); border:1px solid var(--border); border-radius:14px; width:100%; max-width:1040px; max-height:86vh; display:flex; flex-direction:column; box-shadow:var(--shadow); }}
-  .modal-head {{ padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:12px; }}
-  .modal-body {{ padding:16px 20px; overflow:auto; flex:1; }}
-  .case-row {{ padding:10px 12px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; background:var(--card); }}
-  .case-row.failed {{ border-left:4px solid var(--red-fg); }}
-  .case-row.passed {{ border-left:4px solid var(--green-fg); }}
-  .case-top {{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:13px; }}
-  .case-err {{ margin-top:6px; font-size:12px; color:var(--red-fg); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-word; }}
-  footer {{ margin-top:40px; padding-top:18px; border-top:1px solid var(--border); color:var(--muted); font-size:13px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; }}
+  body {{
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    background-image: var(--bg-grad);
+    background-attachment: fixed;
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }}
+  a {{ color: var(--accent); text-decoration: none; }}
+  a:hover {{ text-decoration: underline; }}
+  .container {{ max-width: 1560px; margin: 0 auto; padding: 26px 22px 64px; }}
+
+  /* Hero */
+  header.hero {{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+    margin-bottom: 22px;
+    padding: 26px 28px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }}
+  header.hero::before {{
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 4px;
+    background: linear-gradient(90deg, #3b52d9 0%, #0ea5e9 50%, #10b981 100%);
+  }}
+  .hero-head {{ display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }}
+  .hero-emblem {{
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    background: var(--logo-bg);
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+  }}
+  .hero h1 {{ margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.025em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }}
+  .badge-live {{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--green-bg);
+    color: var(--green-fg);
+    border: 1px solid var(--green-bd);
+  }}
+  .badge-live::before {{
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green-fg);
+  }}
+  .hero p {{ margin: 0; color: var(--muted); font-size: 14px; max-width: 860px; }}
+  .logo-strip {{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+  }}
+  .strip-chip {{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }}
+  .hero-actions {{ display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }}
+  .btn {{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: all .15s ease;
+  }}
+  .btn:hover {{ background: var(--card-hover); text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }}
+
+  /* KPIs */
+  .kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 22px; }}
+  .kpi {{
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+  }}
+  .kpi::after {{
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 14px;
+    bottom: 14px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--kpi-accent, var(--accent));
+  }}
+  .kpi .label {{ font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }}
+  .kpi .val {{ font-size: 27px; font-weight: 800; margin-top: 4px; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 8px; }}
+  .kpi .sub {{ font-size: 12px; color: var(--muted); margin-top: 3px; }}
+
+  /* Toolbar */
+  .toolbar {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }}
+  .tabs {{ display: flex; gap: 4px; flex-wrap: wrap; background: var(--card); padding: 5px; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }}
+  .tab {{ border: none; background: transparent; color: var(--muted); padding: 8px 15px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }}
+  .tab:hover {{ color: var(--text); background: var(--card-hover); }}
+  .tab.active {{ background: var(--accent-soft); color: var(--accent); font-weight: 700; }}
+  .filters {{ display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }}
+  .filters input, .filters select {{
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-size: 13px;
+    box-shadow: var(--shadow-sm);
+    outline: none;
+  }}
+  .filters input:focus, .filters select:focus {{ border-color: var(--accent); }}
+
+  /* Sections & Matrix Tables */
+  .section-title {{ display: flex; align-items: center; justify-content: space-between; margin: 24px 0 10px; }}
+  .section-title h2 {{ margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.015em; display: flex; align-items: center; gap: 9px; }}
+  .sec-count {{ font-size: 12px; color: var(--muted); font-weight: 600; background: var(--card); border: 1px solid var(--border); padding: 2px 9px; border-radius: 999px; }}
+  .table-wrap {{ overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }}
+  table.matrix {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
+  table.matrix th, table.matrix td {{ padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: center; white-space: nowrap; }}
+  table.matrix tbody tr:last-child td {{ border-bottom: none; }}
+  table.matrix th {{
+    background: var(--bg-elev);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: .02em;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }}
+  table.matrix th:first-child, table.matrix td:first-child {{
+    text-align: left;
+    position: sticky;
+    left: 0;
+    background: var(--card);
+    z-index: 1;
+    border-right: 1px solid var(--border);
+    min-width: 310px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }}
+  table.matrix th:first-child {{ background: var(--bg-elev); z-index: 3; }}
+  table.matrix tbody tr.row-baseline td {{ background: var(--baseline-row); }}
+  table.matrix tbody tr.row-baseline td:first-child {{ background: var(--card); box-shadow: inset 3px 0 0 #3b52d9; }}
+  table.matrix tbody tr:hover td {{ background: var(--card-hover); }}
+
+  /* Product identity cell with logo + provider chip */
+  .prod-cell {{ display: flex; align-items: center; justify-content: space-between; gap: 12px; }}
+  .prod-main {{ display: flex; align-items: center; gap: 11px; min-width: 0; }}
+  .logo-box {{
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--logo-bg);
+    border: 1px solid var(--border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-sm);
+  }}
+  .prod-name {{ font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; font-size: 13.5px; }}
+  .prod-name a {{ color: var(--text); }}
+  .prod-name a:hover {{ color: var(--accent); }}
+  .prod-ver {{ font-size: 11px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 1px; }}
+  .baseline-pill {{
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    padding: 1.5px 6px;
+    border-radius: 999px;
+    color: var(--green-fg);
+    border: 1px solid var(--green-bd);
+    background: var(--green-bg);
+  }}
+  .prov-chip {{
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }}
+
+  /* Score buttons */
+  .cell-btn {{
+    display: inline-block;
+    min-width: 66px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+  }}
+  .cell-btn:hover {{ transform: translateY(-1px) scale(1.04); border-color: var(--accent); box-shadow: var(--shadow-sm); }}
+  .c-100 {{ background: var(--green-bg); color: var(--green-fg); }}
+  .c-95 {{ background: var(--lime-bg); color: var(--lime-fg); }}
+  .c-80 {{ background: var(--amber-bg); color: var(--amber-fg); }}
+  .c-low {{ background: var(--red-bg); color: var(--red-fg); }}
+  .c-na {{ color: var(--muted); font-size: 12px; }}
+
+  .panel {{ display: none; }}
+  .panel.active {{ display: block; }}
+  .diff-controls {{ display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; background: var(--card); padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }}
+  .diff-controls label {{ font-size: 13px; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }}
+  .diff-controls select {{ background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 7px 12px; font-size: 13px; }}
+  .diff-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }}
+  .diff-card {{ background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; max-height: 560px; overflow: auto; box-shadow: var(--shadow-sm); }}
+  .diff-card h3 {{ margin: 0 0 10px; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }}
+  .diff-item {{ padding: 7px 8px; border-bottom: 1px solid var(--border); font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }}
+  .chart-card {{ background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: var(--shadow); }}
+
+  /* Modal */
+  .modal-backdrop {{ display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); z-index: 100; align-items: center; justify-content: center; padding: 20px; }}
+  .modal-backdrop.open {{ display: flex; }}
+  .modal {{ background: var(--card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 1040px; max-height: 86vh; display: flex; flex-direction: column; box-shadow: var(--shadow); }}
+  .modal-head {{ padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; }}
+  .modal-title-wrap {{ display: flex; align-items: center; gap: 12px; }}
+  .modal-body {{ padding: 16px 20px; overflow: auto; flex: 1; }}
+  .case-row {{ padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; background: var(--bg-elev); }}
+  .case-row.failed {{ border-left: 4px solid var(--red-fg); }}
+  .case-row.passed {{ border-left: 4px solid var(--green-fg); }}
+  .case-top {{ display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; }}
+  .case-err {{ margin-top: 6px; font-size: 12px; color: var(--red-fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-word; }}
+  footer {{ margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }}
+  @media (max-width: 720px) {{
+    table.matrix th:first-child, table.matrix td:first-child {{ min-width: 220px; }}
+    .prov-chip {{ display: none; }}
+  }}
 </style>
 </head>
 <body>
 <div class="container">
   <header class="hero">
     <div>
-      <h1>RESP Compatibility Matrix <span class="badge-live">Daily Automated</span></h1>
-      <p>Continuous, automated RESP2 &amp; RESP3 compatibility benchmark with <strong>Valkey (7.2 &ndash; 9.2)</strong> as the primary baseline alongside <strong>Redis (4.0 &ndash; 8.12)</strong>, covering open-source engines (Valkey, Redis, Dragonfly, Garnet, Kvrocks, KeyDB, Pika, Redict) and managed cloud services (Alibaba Cloud, AWS, Azure, GCP, Tencent, Huawei) in both Standalone and Cluster modes.</p>
+      <div class="hero-head">
+        <span class="hero-emblem">{valkey_hero_svg}</span>
+        <h1>RESP Compatibility Matrix <span class="badge-live">Daily Automated</span></h1>
+      </div>
+      <p>Continuous, automated RESP2 &amp; RESP3 compatibility benchmark with <strong>Valkey (7.2 &ndash; 9.2)</strong> as the primary baseline alongside <strong>Redis (4.0 &ndash; 8.12)</strong>, covering open-source engines and managed cloud services in both Standalone and Cluster modes.</p>
+      <div class="logo-strip" id="logoStrip"></div>
     </div>
     <div class="hero-actions">
       <button class="btn" id="themeBtn" title="Toggle light/dark theme">Dark Mode</button>
@@ -483,7 +796,7 @@ def _render_index_html(embedded_json: str, generated_utc: str) -> str:
       <button class="tab" data-tab="trends">Daily Trends</button>
     </div>
     <div class="filters">
-      <input id="searchProd" type="search" placeholder="Filter database...">
+      <input id="searchProd" type="search" placeholder="Filter database or cloud...">
       <select id="modeFilter">
         <option value="all">Standalone + Cluster</option>
         <option value="standalone">Standalone Only</option>
@@ -505,16 +818,19 @@ def _render_index_html(embedded_json: str, generated_utc: str) -> str:
 
   <footer>
     <div>Generated automatically by <a href="https://github.com/tair-opensource/resp-compatibility">tair-opensource/resp-compatibility</a> on <strong>{generated_utc}</strong>.</div>
-    <div>Legend: <span class="c-100" style="padding:2px 6px;border-radius:4px">100%</span> <span class="c-95" style="padding:2px 6px;border-radius:4px">95–99.9%</span> <span class="c-80" style="padding:2px 6px;border-radius:4px">80–94.9%</span> <span class="c-low" style="padding:2px 6px;border-radius:4px">&lt;80%</span> &middot; Click any score cell for case-level diagnostics.</div>
+    <div>Legend: <span class="c-100" style="padding:2px 7px;border-radius:6px;font-weight:700">100%</span> <span class="c-95" style="padding:2px 7px;border-radius:6px;font-weight:700">95–99.9%</span> <span class="c-80" style="padding:2px 7px;border-radius:6px;font-weight:700">80–94.9%</span> <span class="c-low" style="padding:2px 7px;border-radius:6px;font-weight:700">&lt;80%</span> &middot; Click any score cell for case-level diagnostics.</div>
   </footer>
 </div>
 
 <div class="modal-backdrop" id="modalBg">
   <div class="modal">
     <div class="modal-head">
-      <div>
-        <strong id="modalTitle" style="font-size:16px"></strong>
-        <div id="modalSub" style="font-size:12px;color:var(--muted)"></div>
+      <div class="modal-title-wrap">
+        <span class="logo-box" id="modalLogo"></span>
+        <div>
+          <strong id="modalTitle" style="font-size:16px"></strong>
+          <div id="modalSub" style="font-size:12px;color:var(--muted)"></div>
+        </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
         <a id="modalFullLink" class="btn" href="#" target="_blank">Full Report Page</a>
@@ -523,7 +839,7 @@ def _render_index_html(embedded_json: str, generated_utc: str) -> str:
     </div>
     <div class="modal-body">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <input id="modalSearch" type="search" placeholder="Search test case..." style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 10px;min-width:220px">
+        <input id="modalSearch" type="search" placeholder="Search test case..." style="background:var(--bg-elev);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:7px 11px;min-width:240px">
         <button class="btn" id="mFilterFail">Failed Only</button>
         <button class="btn" id="mFilterAll">All Cases</button>
       </div>
@@ -533,12 +849,16 @@ def _render_index_html(embedded_json: str, generated_utc: str) -> str:
 </div>
 
 <script id="resp-data" type="application/json">{embedded_json}</script>
+<script id="resp-logos" type="application/json">{logos_json}</script>
+<script id="resp-providers" type="application/json">{providers_json}</script>
 <script>
 const DATA = JSON.parse(document.getElementById('resp-data').textContent);
+const LOGOS = JSON.parse(document.getElementById('resp-logos').textContent);
+const PROVIDERS = JSON.parse(document.getElementById('resp-providers').textContent);
 const REPORTS = DATA.reports || [];
 
 function parseVer(v) {{
-  const m = String(v || '0.0.0').match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+  const m = String(v || '0.0.0').match(/(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?/);
   return m ? [parseInt(m[1]||0,10), parseInt(m[2]||0,10), parseInt(m[3]||0,10)] : [0,0,0];
 }}
 function verLe(a, b) {{
@@ -559,6 +879,52 @@ function rateClass(rate) {{
 function esc(s) {{
   return String(s ?? '').replace(/[&<>"']/g, m => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[m]));
 }}
+function logoSvg(key, size = 22) {{
+  const inner = LOGOS[key] || LOGOS.opensource || '';
+  return `<svg width="${{size}}" height="${{size}}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${{inner}}</svg>`;
+}}
+function productLogoKey(r) {{
+  if (r.logo_key && LOGOS[r.logo_key]) return r.logo_key;
+  if (r.provider && r.provider !== 'opensource' && LOGOS[r.provider]) return r.provider;
+  const p = String(r.product || '').toLowerCase();
+  for (const k of ['valkey','dragonfly','garnet','keydb','kvrocks','pika','redict','volcengine','tencent','aliyun','aws','azure','gcp','huawei','redis']) {{
+    if (p.includes(k)) return k;
+  }}
+  return 'opensource';
+}}
+function providerChip(provider) {{
+  const meta = PROVIDERS[provider] || {{ label: provider || 'Custom', color: '#64748b', bg: 'rgba(100,116,139,0.10)' }};
+  const iconKey = LOGOS[provider] ? provider : 'opensource';
+  return `<span class="prov-chip" style="color:${{meta.color}};background:${{meta.bg}};border-color:${{meta.color}}38">${{logoSvg(iconKey, 14)}}<span>${{esc(meta.label)}}</span></span>`;
+}}
+
+function initProviderFilterAndStrip() {{
+  const sel = document.getElementById('providerFilter');
+  const seenProvs = new Set();
+  REPORTS.forEach(r => {{ if (r.provider && r.provider !== 'opensource') seenProvs.add(r.provider); }});
+  for (const p of seenProvs) {{
+    const meta = PROVIDERS[p] || {{ label: p }};
+    const opt = document.createElement('option');
+    opt.value = 'prov:' + p;
+    opt.textContent = meta.label;
+    sel.appendChild(opt);
+  }}
+
+  // Build crisp ecosystem logo strip in the hero
+  const seenBrands = new Map();
+  REPORTS.forEach(r => {{
+    const k = productLogoKey(r);
+    if (!seenBrands.has(k)) {{
+      const label = r.provider !== 'opensource'
+        ? (PROVIDERS[r.provider]?.label || r.provider)
+        : r.display_name.replace(/ Cluster$/i, '');
+      seenBrands.set(k, label);
+    }}
+  }});
+  document.getElementById('logoStrip').innerHTML = Array.from(seenBrands.entries())
+    .map(([k, label]) => `<span class="strip-chip">${{logoSvg(k, 16)}}<span>${{esc(label)}}</span></span>`)
+    .join('');
+}}
 
 function filteredReports() {{
   const q = document.getElementById('searchProd').value.trim().toLowerCase();
@@ -568,7 +934,9 @@ function filteredReports() {{
     if (mf !== 'all' && r.mode !== mf) return false;
     if (pf === 'opensource' && r.provider !== 'opensource') return false;
     if (pf === 'cloud' && r.provider === 'opensource') return false;
-    if (q && !(`${{r.product}} ${{r.display_name}} ${{r.provider}} ${{r.detected_version||''}}`).toLowerCase().includes(q)) return false;
+    if (pf.startsWith('prov:') && r.provider !== pf.slice(5)) return false;
+    const provLabel = PROVIDERS[r.provider]?.label || r.provider || '';
+    if (q && !(`${{r.product}} ${{r.display_name}} ${{r.provider}} ${{provLabel}} ${{r.detected_version||''}}`).toLowerCase().includes(q)) return false;
     return true;
   }});
 }}
@@ -579,12 +947,13 @@ function renderKPIs() {{
   const standaloneCnt = REPORTS.filter(r => r.mode === 'standalone').length;
   const clusterCnt = REPORTS.filter(r => r.mode === 'cluster').length;
   const maxCases = REPORTS.reduce((m, r) => Math.max(m, (r.cases||[]).length), 0);
+  const catCnt = REPORTS.reduce((m, r) => Math.max(m, Object.keys(r.summary?.categories || {{}}).length), 0);
   const valkey92Pass = REPORTS.filter(r => (r.summary?.valkey?.['9.2.0']?.rate || 0) >= 100).length;
   document.getElementById('kpis').innerHTML = `
-    <div class="kpi"><div class="label">Databases Tested</div><div class="val">${{REPORTS.length}}</div><div class="sub">${{standaloneCnt}} Standalone &middot; ${{clusterCnt}} Cluster (${{oss}} OSS, ${{cloud}} Cloud)</div></div>
-    <div class="kpi"><div class="label">Primary Baseline</div><div class="val">Valkey 9.2</div><div class="sub">Valkey 7.2&ndash;9.2 &middot; Redis 4.0&ndash;8.12</div></div>
-    <div class="kpi"><div class="label">Active CTS Cases</div><div class="val">${{maxCases}}</div><div class="sub">RESP2 + RESP3 &middot; Dual-mode</div></div>
-    <div class="kpi"><div class="label">100% Valkey 9.2</div><div class="val">${{valkey92Pass}}</div><div class="sub">Engines passing all Valkey 9.2 tests</div></div>
+    <div class="kpi" style="--kpi-accent:#3b52d9"><div class="label">Databases Tested</div><div class="val">${{REPORTS.length}}</div><div class="sub">${{standaloneCnt}} Standalone &middot; ${{clusterCnt}} Cluster (${{oss}} OSS, ${{cloud}} Cloud)</div></div>
+    <div class="kpi" style="--kpi-accent:#0ea5e9"><div class="label">Primary Baseline</div><div class="val">${{logoSvg('valkey', 24)}}Valkey 9.2</div><div class="sub">Valkey 7.2&ndash;9.2 &middot; Redis 4.0&ndash;8.12</div></div>
+    <div class="kpi" style="--kpi-accent:#8b5cf6"><div class="label">Active CTS Cases</div><div class="val">${{maxCases.toLocaleString()}}</div><div class="sub">${{catCnt}} Categories &middot; RESP2 + RESP3</div></div>
+    <div class="kpi" style="--kpi-accent:#10b981"><div class="label">100% Valkey 9.2</div><div class="val">${{valkey92Pass}}</div><div class="sub">Engines passing all Valkey 9.2 tests</div></div>
   `;
 }}
 
@@ -599,7 +968,6 @@ function renderSpecMatrix(spec, containerId) {{
     const ths = versions.map(v => `<th>${{shortVer(v)}}</th>`).join('');
     const rows = items.map(r => {{
       const verLabel = r.detected_version || r.configured_version || 'latest';
-      const provCls = r.provider === 'opensource' ? 'oss' : 'cloud';
       const specMap = (r.summary && r.summary[spec]) || {{}};
       const tds = versions.map(v => {{
         const s = specMap[v];
@@ -608,22 +976,26 @@ function renderSpecMatrix(spec, containerId) {{
         return `<td><button class="cell-btn ${{cls}}" title="${{s.passed}}/${{s.total}} passed (${{s.failed}} failed)" onclick="openCellModal('${{esc(r.product)}}','${{spec}}','${{v}}')">${{s.rate.toFixed(1)}}%</button></td>`;
       }}).join('');
       const isBaseline = r.product === 'Valkey' || r.product === 'ValkeyCluster';
-      const baseTag = isBaseline ? `<span class="tag-prov" style="color:var(--green-fg);border-color:var(--green-fg);background:var(--green-bg);margin-left:6px">BASELINE</span>` : '';
-      return `<tr>
+      const baseTag = isBaseline ? `<span class="baseline-pill">BASELINE</span>` : '';
+      const lKey = productLogoKey(r);
+      return `<tr class="${{isBaseline ? 'row-baseline' : ''}}">
         <td>
           <div class="prod-cell">
-            <div>
-              <div class="prod-name"><a href="${{esc(r.detail_url)}}">${{esc(r.display_name)}}</a>${{baseTag}}</div>
-              <div class="prod-ver">${{esc(verLabel)}} &middot; ${{r.duration_sec}}s</div>
+            <div class="prod-main">
+              <span class="logo-box">${{logoSvg(lKey, 22)}}</span>
+              <div>
+                <div class="prod-name"><a href="${{esc(r.detail_url)}}">${{esc(r.display_name)}}</a>${{baseTag}}</div>
+                <div class="prod-ver">${{esc(verLabel)}} &middot; ${{r.duration_sec}}s</div>
+              </div>
             </div>
-            <span class="tag-prov ${{provCls}}">${{esc(r.provider)}}</span>
+            ${{providerChip(r.provider)}}
           </div>
         </td>
         ${{tds}}
       </tr>`;
     }}).join('');
     return `
-      <div class="section-title"><h2>${{title}} <span style="font-size:12px;color:var(--muted);font-weight:500">(${{items.length}} databases)</span></h2></div>
+      <div class="section-title"><h2>${{title}} <span class="sec-count">${{items.length}} databases</span></h2></div>
       <div class="table-wrap"><table class="matrix"><thead><tr><th>Database / Detected Version</th>${{ths}}</tr></thead><tbody>${{rows}}</tbody></table></div>
     `;
   }}
@@ -644,15 +1016,30 @@ function renderCategoryMatrix() {{
   const ths = cats.map(c => `<th>${{esc(c.replace('_',' '))}}</th>`).join('');
   const rows = list.map(r => {{
     const cmap = r.summary?.categories || {{}};
+    const lKey = productLogoKey(r);
     const tds = cats.map(c => {{
       const s = cmap[c];
       if (!s || !s.total) return `<td><span class="c-na">&mdash;</span></td>`;
       return `<td><button class="cell-btn ${{rateClass(s.rate)}}" title="${{s.passed}}/${{s.total}} passed" onclick="openCatModal('${{esc(r.product)}}','${{esc(c)}}')">${{s.rate.toFixed(0)}}%</button></td>`;
     }}).join('');
-    return `<tr><td><div class="prod-cell"><div><div class="prod-name">${{esc(r.display_name)}}</div><div class="prod-ver">${{esc(r.mode)}} &middot; ${{esc(r.detected_version || r.configured_version)}}</div></div></div></td>${{tds}}</tr>`;
+    return `<tr>
+      <td>
+        <div class="prod-cell">
+          <div class="prod-main">
+            <span class="logo-box">${{logoSvg(lKey, 20)}}</span>
+            <div>
+              <div class="prod-name"><a href="${{esc(r.detail_url)}}">${{esc(r.display_name)}}</a></div>
+              <div class="prod-ver">${{esc(r.mode)}} &middot; ${{esc(r.detected_version || r.configured_version)}}</div>
+            </div>
+          </div>
+          ${{providerChip(r.provider)}}
+        </div>
+      </td>
+      ${{tds}}
+    </tr>`;
   }}).join('');
   document.getElementById('panel-categories').innerHTML = `
-    <div class="section-title"><h2>Compatibility by Command Category</h2></div>
+    <div class="section-title"><h2>Compatibility by Command Category <span class="sec-count">${{cats.length}} categories</span></h2></div>
     <div class="table-wrap"><table class="matrix"><thead><tr><th>Database</th>${{ths}}</tr></thead><tbody>${{rows}}</tbody></table></div>
   `;
 }}
@@ -694,8 +1081,8 @@ function renderDiffPanel() {{
     document.getElementById('diffOut').innerHTML = `
       <div style="margin-bottom:12px;color:var(--muted);font-size:13px">Shared cases: <strong>${{bothPass + onlyA.length + onlyB.length + bothFail.length}}</strong> &middot; Both passed: <strong style="color:var(--green-fg)">${{bothPass}}</strong></div>
       <div class="diff-grid">
-        <div class="diff-card"><h3 style="color:var(--green-fg)">Passed in ${{esc(rA.display_name)}}, Failed in ${{esc(rB.display_name)}} (${{onlyA.length}})</h3>${{renderItems(onlyA)}}</div>
-        <div class="diff-card"><h3 style="color:var(--accent)">Passed in ${{esc(rB.display_name)}}, Failed in ${{esc(rA.display_name)}} (${{onlyB.length}})</h3>${{renderItems(onlyB)}}</div>
+        <div class="diff-card"><h3 style="color:var(--green-fg)">${{logoSvg(productLogoKey(rA), 18)}} Passed in ${{esc(rA.display_name)}}, Failed in ${{esc(rB.display_name)}} (${{onlyA.length}})</h3>${{renderItems(onlyA)}}</div>
+        <div class="diff-card"><h3 style="color:var(--accent)">${{logoSvg(productLogoKey(rB), 18)}} Passed in ${{esc(rB.display_name)}}, Failed in ${{esc(rA.display_name)}} (${{onlyB.length}})</h3>${{renderItems(onlyB)}}</div>
         <div class="diff-card"><h3 style="color:var(--red-fg)">Failed in Both (${{bothFail.length}})</h3>${{renderItems(bothFail)}}</div>
       </div>
     `;
@@ -713,10 +1100,10 @@ function renderTrendsPanel() {{
     return;
   }}
   const prodNames = Array.from(new Set(entries.flatMap(e => Object.keys(e.products || {{}})))).sort();
-  const colors = ['#38bdf8','#34d399','#fbbf24','#f87171','#c084fc','#fb923c','#2dd4bf','#a3e635','#f472b6','#60a5fa'];
+  const colors = ['#3b52d9','#dc382d','#0ea5e9','#10b981','#f59e0b','#8b5cf6','#ec4899','#14b8a6','#ea580c','#6366f1'];
   const W = 960, H = 300, P = 42;
   const xStep = entries.length > 1 ? (W - 2*P) / (entries.length - 1) : 0;
-  const lines = prodNames.slice(0, 10).map((p, idx) => {{
+  const lines = prodNames.slice(0, 12).map((p, idx) => {{
     const pts = [];
     entries.forEach((e, i) => {{
       const v = e.products?.[p]?.valkey_9_2 ?? e.products?.[p]?.redis_7_2 ?? e.products?.[p]?.overall;
@@ -730,14 +1117,14 @@ function renderTrendsPanel() {{
     const col = colors[idx % colors.length];
     return pts.length === 1
       ? `<circle cx="${{pts[0].split(',')[0]}}" cy="${{pts[0].split(',')[1]}}" r="5" fill="${{col}}"><title>${{esc(p)}}</title></circle>`
-      : `<polyline fill="none" stroke="${{col}}" stroke-width="2.2" points="${{pts.join(' ')}}" />`;
+      : `<polyline fill="none" stroke="${{col}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${{pts.join(' ')}}" />`;
   }}).join('');
-  const legend = prodNames.slice(0, 10).map((p, idx) => `<span style="display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:12px"><span style="width:10px;height:10px;border-radius:50%;background:${{colors[idx%colors.length]}};display:inline-block"></span>${{esc(p)}}</span>`).join('');
+  const legend = prodNames.slice(0, 12).map((p, idx) => `<span style="display:inline-flex;align-items:center;gap:6px;margin:0 12px 6px 0;font-size:12px;font-weight:600"><span style="width:10px;height:10px;border-radius:50%;background:${{colors[idx%colors.length]}};display:inline-block"></span>${{esc(p)}}</span>`).join('');
   panel.innerHTML = `
     <div class="chart-card">
-      <h3 style="margin:0 0 8px;font-size:15px">Valkey 9.2 Compatibility Trend (${{entries.length}} daily snapshots)</h3>
-      <div style="margin-bottom:10px">${{legend}}</div>
-      <svg viewBox="0 0 ${{W}} ${{H}}" style="width:100%;max-height:320px;background:var(--bg-elev);border-radius:8px;border:1px solid var(--border)">
+      <h3 style="margin:0 0 10px;font-size:15px">Valkey 9.2 Compatibility Trend (${{entries.length}} daily snapshots)</h3>
+      <div style="margin-bottom:12px;display:flex;flex-wrap:wrap">${{legend}}</div>
+      <svg viewBox="0 0 ${{W}} ${{H}}" style="width:100%;max-height:320px;background:var(--bg-elev);border-radius:10px;border:1px solid var(--border)">
         <line x1="${{P}}" y1="${{P}}" x2="${{W-P}}" y2="${{P}}" stroke="var(--border)" stroke-dasharray="4"/>
         <line x1="${{P}}" y1="${{H/2}}" x2="${{W-P}}" y2="${{H/2}}" stroke="var(--border)" stroke-dasharray="4"/>
         <line x1="${{P}}" y1="${{H-P}}" x2="${{W-P}}" y2="${{H-P}}" stroke="var(--border)"/>
@@ -761,7 +1148,6 @@ function renderModalCases() {{
     if (q && !(`${{c.n}} ${{c.c}} ${{c.r||''}} ${{c.fc||''}}`).toLowerCase().includes(q)) return false;
     return true;
   }});
-  // Failed first
   list.sort((a,b) => (a.st === 'failed' ? 0 : 1) - (b.st === 'failed' ? 0 : 1) || a.n.localeCompare(b.n));
   document.getElementById('modalList').innerHTML = list.length ? list.map(c => `
     <div class="case-row ${{c.st}}">
@@ -788,6 +1174,7 @@ window.openCellModal = function(product, spec, version) {{
   }});
   const failedCnt = currentModalCases.filter(c => c.st === 'failed').length;
   modalFailedOnly = failedCnt > 0;
+  document.getElementById('modalLogo').innerHTML = logoSvg(productLogoKey(rep), 22);
   document.getElementById('modalTitle').textContent = `${{rep.display_name}} — ${{spec.toUpperCase()}} ${{shortVer(version)}}`;
   document.getElementById('modalSub').textContent = `${{currentModalCases.length - failedCnt}} / ${{currentModalCases.length}} passed (${{failedCnt}} failed) · Detected: ${{rep.detected_version || rep.configured_version}}`;
   document.getElementById('modalFullLink').href = rep.detail_url;
@@ -802,6 +1189,7 @@ window.openCatModal = function(product, cat) {{
   currentModalCases = (rep.cases || []).filter(c => c.c === cat);
   const failedCnt = currentModalCases.filter(c => c.st === 'failed').length;
   modalFailedOnly = failedCnt > 0;
+  document.getElementById('modalLogo').innerHTML = logoSvg(productLogoKey(rep), 22);
   document.getElementById('modalTitle').textContent = `${{rep.display_name}} — Category: ${{cat}}`;
   document.getElementById('modalSub').textContent = `${{currentModalCases.length - failedCnt}} / ${{currentModalCases.length}} passed (${{failedCnt}} failed)`;
   document.getElementById('modalFullLink').href = rep.detail_url;
@@ -840,6 +1228,7 @@ document.getElementById('searchProd').addEventListener('input', renderAll);
 document.getElementById('modeFilter').addEventListener('change', renderAll);
 document.getElementById('providerFilter').addEventListener('change', renderAll);
 
+initProviderFilterAndStrip();
 renderAll();
 renderDiffPanel();
 renderTrendsPanel();

@@ -449,7 +449,196 @@ jobs:
           fi
 
   # =========================================================================
-  # 7. AGGREGATE & PUBLISH TO GITHUB PAGES
+  # 7. TENCENT CLOUD (TencentDB for Redis 7.0 Standard & Cluster via bastion)
+  #    Secrets: TENCENT_SECRET_ID (or TENCENTCLOUD_SECRET_ID),
+  #             TENCENT_SECRET_KEY (or TENCENTCLOUD_SECRET_KEY), optional TENCENT_REGION
+  # =========================================================================
+  cloud-tencent:
+    name: Cloud — Tencent Cloud (TencentDB for Redis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: ${{ inputs.skip_cloud != true }}
+    steps:
+      - name: Check Tencent Cloud credentials
+        id: check
+        env:
+          SID: ${{ secrets.TENCENT_SECRET_ID || secrets.TENCENTCLOUD_SECRET_ID }}
+          SKEY: ${{ secrets.TENCENT_SECRET_KEY || secrets.TENCENTCLOUD_SECRET_KEY }}
+        run: |
+          if [ -n "$SID" ] && [ -n "$SKEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "TENCENT_SECRET_ID / TENCENT_SECRET_KEY not configured — skipping Tencent Cloud."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.check.outputs.configured == 'true'
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Prepare ephemeral SSH key & detect runner IP
+        id: net
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          ssh-keygen -t rsa -b 2048 -N "" -f /tmp/tencent_runner_key -q
+          IP=$(curl -fsSL https://api.ipify.org || curl -fsSL https://ifconfig.me)
+          echo "runner_ip=$IP" >> "$GITHUB_OUTPUT"
+          echo "ssh_pub=$(cat /tmp/tencent_runner_key.pub)" >> "$GITHUB_OUTPUT"
+
+      - name: Terraform init & apply (Tencent Cloud)
+        id: tf_apply
+        if: steps.check.outputs.configured == 'true'
+        continue-on-error: true
+        env:
+          TF_VAR_secret_id: ${{ secrets.TENCENT_SECRET_ID || secrets.TENCENTCLOUD_SECRET_ID }}
+          TF_VAR_secret_key: ${{ secrets.TENCENT_SECRET_KEY || secrets.TENCENTCLOUD_SECRET_KEY }}
+          TF_VAR_region: ${{ secrets.TENCENT_REGION || 'ap-hongkong' }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip }}
+          TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          terraform -chdir=terraform/tencent init -input=false
+          terraform -chdir=terraform/tencent apply -auto-approve -input=false
+          terraform -chdir=terraform/tencent output -json endpoints > /tmp/tencent_endpoints.json
+          echo "bastion_ip=$(terraform -chdir=terraform/tencent output -raw bastion_ip)" >> "$GITHUB_OUTPUT"
+
+      - name: Run CTS against TencentDB for Redis via VPC bastion
+        if: steps.check.outputs.configured == 'true' && steps.tf_apply.outcome == 'success'
+        continue-on-error: true
+        env:
+          SSH_USER: ubuntu
+        run: |
+          bash scripts/run_bastion_tests.sh \
+            "${{ steps.tf_apply.outputs.bastion_ip }}" \
+            /tmp/tencent_runner_key \
+            /tmp/tencent_endpoints.json \
+            results/tencent
+
+      - name: Upload Tencent Cloud results
+        uses: actions/upload-artifact@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          name: results-tencent
+          path: results/tencent/*.json
+          if-no-files-found: ignore
+
+      - name: Terraform destroy (Tencent Cloud — ALWAYS RUNS)
+        if: always() && steps.check.outputs.configured == 'true'
+        env:
+          TF_VAR_secret_id: ${{ secrets.TENCENT_SECRET_ID || secrets.TENCENTCLOUD_SECRET_ID }}
+          TF_VAR_secret_key: ${{ secrets.TENCENT_SECRET_KEY || secrets.TENCENTCLOUD_SECRET_KEY }}
+          TF_VAR_region: ${{ secrets.TENCENT_REGION || 'ap-hongkong' }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip || '127.0.0.1' }}
+          TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub || 'ssh-rsa AAAAB3NzaC1yc2EA' }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          if [ -d terraform/tencent/.terraform ]; then
+            terraform -chdir=terraform/tencent destroy -auto-approve -input=false || (sleep 30 && terraform -chdir=terraform/tencent destroy -auto-approve -input=false)
+          fi
+
+  # =========================================================================
+  # 8. VOLCENGINE / 火山引擎 (Cache for Redis 7.0 Standard & Cluster via bastion)
+  #    Secrets: VOLC_ACCESS_KEY (or VOLCENGINE_ACCESS_KEY / VOLC_ACCESS_KEY_ID),
+  #             VOLC_SECRET_KEY (or VOLCENGINE_SECRET_KEY / VOLC_SECRET_ACCESS_KEY),
+  #             optional VOLC_REGION, VOLC_ZONE
+  # =========================================================================
+  cloud-volcengine:
+    name: Cloud — Volcengine (Cache for Redis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: ${{ inputs.skip_cloud != true }}
+    steps:
+      - name: Check Volcengine credentials
+        id: check
+        env:
+          AK: ${{ secrets.VOLC_ACCESS_KEY || secrets.VOLCENGINE_ACCESS_KEY || secrets.VOLC_ACCESS_KEY_ID }}
+          SK: ${{ secrets.VOLC_SECRET_KEY || secrets.VOLCENGINE_SECRET_KEY || secrets.VOLC_SECRET_ACCESS_KEY }}
+        run: |
+          if [ -n "$AK" ] && [ -n "$SK" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "VOLC_ACCESS_KEY / VOLC_SECRET_KEY not configured — skipping Volcengine."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.check.outputs.configured == 'true'
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Prepare ephemeral SSH key & detect runner IP
+        id: net
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          ssh-keygen -t rsa -b 2048 -N "" -f /tmp/volc_runner_key -q
+          IP=$(curl -fsSL https://api.ipify.org || curl -fsSL https://ifconfig.me)
+          echo "runner_ip=$IP" >> "$GITHUB_OUTPUT"
+          echo "ssh_pub=$(cat /tmp/volc_runner_key.pub)" >> "$GITHUB_OUTPUT"
+
+      - name: Terraform init & apply (Volcengine)
+        id: tf_apply
+        if: steps.check.outputs.configured == 'true'
+        continue-on-error: true
+        env:
+          TF_VAR_access_key: ${{ secrets.VOLC_ACCESS_KEY || secrets.VOLCENGINE_ACCESS_KEY || secrets.VOLC_ACCESS_KEY_ID }}
+          TF_VAR_secret_key: ${{ secrets.VOLC_SECRET_KEY || secrets.VOLCENGINE_SECRET_KEY || secrets.VOLC_SECRET_ACCESS_KEY }}
+          TF_VAR_region: ${{ secrets.VOLC_REGION || 'cn-beijing' }}
+          TF_VAR_zone_id: ${{ secrets.VOLC_ZONE || '' }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip }}
+          TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          terraform -chdir=terraform/volcengine init -input=false
+          terraform -chdir=terraform/volcengine apply -auto-approve -input=false
+          terraform -chdir=terraform/volcengine output -json endpoints > /tmp/volc_endpoints.json
+          echo "bastion_ip=$(terraform -chdir=terraform/volcengine output -raw bastion_ip)" >> "$GITHUB_OUTPUT"
+
+      - name: Run CTS against Volcengine Cache for Redis via VPC bastion
+        if: steps.check.outputs.configured == 'true' && steps.tf_apply.outcome == 'success'
+        continue-on-error: true
+        env:
+          SSH_USER: root
+        run: |
+          bash scripts/run_bastion_tests.sh \
+            "${{ steps.tf_apply.outputs.bastion_ip }}" \
+            /tmp/volc_runner_key \
+            /tmp/volc_endpoints.json \
+            results/volcengine
+
+      - name: Upload Volcengine results
+        uses: actions/upload-artifact@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          name: results-volcengine
+          path: results/volcengine/*.json
+          if-no-files-found: ignore
+
+      - name: Terraform destroy (Volcengine — ALWAYS RUNS)
+        if: always() && steps.check.outputs.configured == 'true'
+        env:
+          TF_VAR_access_key: ${{ secrets.VOLC_ACCESS_KEY || secrets.VOLCENGINE_ACCESS_KEY || secrets.VOLC_ACCESS_KEY_ID }}
+          TF_VAR_secret_key: ${{ secrets.VOLC_SECRET_KEY || secrets.VOLCENGINE_SECRET_KEY || secrets.VOLC_SECRET_ACCESS_KEY }}
+          TF_VAR_region: ${{ secrets.VOLC_REGION || 'cn-beijing' }}
+          TF_VAR_zone_id: ${{ secrets.VOLC_ZONE || '' }}
+          TF_VAR_runner_ip: ${{ steps.net.outputs.runner_ip || '127.0.0.1' }}
+          TF_VAR_ssh_public_key: ${{ steps.net.outputs.ssh_pub || 'ssh-rsa AAAAB3NzaC1yc2EA' }}
+          TF_VAR_run_id: ${{ github.run_id }}
+        run: |
+          if [ -d terraform/volcengine/.terraform ]; then
+            terraform -chdir=terraform/volcengine destroy -auto-approve -input=false || (sleep 30 && terraform -chdir=terraform/volcengine destroy -auto-approve -input=false)
+          fi
+
+  # =========================================================================
+  # 9. AGGREGATE & PUBLISH TO GITHUB PAGES
   #    https://tair-opensource.github.io/resp-compatibility/
   # =========================================================================
   publish-report:
@@ -461,6 +650,8 @@ jobs:
       - cloud-aws
       - cloud-azure
       - cloud-gcp
+      - cloud-tencent
+      - cloud-volcengine
     if: always()
     runs-on: ubuntu-latest
     steps:

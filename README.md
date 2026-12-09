@@ -65,10 +65,12 @@ Cloud jobs in [`.github/workflows/daily-report.yaml`](.github/workflows/daily-re
 
 | Cloud Provider | Required GitHub Secrets | Optional Secrets | Mode |
 |---|---|---|---|
-| **Alibaba Cloud** (Tair & Redis) | `ALI_ACCESS_KEY`, `ALI_SECRET_KEY` | `ALI_REGION` (`cn-hongkong`), `ALI_ZONE` (`cn-hongkong-b`) | Dynamic in-stock VPC Bastion + orphan sweep |
-| **AWS** (ElastiCache Valkey & Redis) | `AWS_ACCESS_KEY` (or `AWS_ACCESS_KEY_ID`), `AWS_SECRET_KEY` (or `AWS_SECRET_ACCESS_KEY`) | `AWS_REGION` (`us-east-1`) | Ephemeral VPC Bastion |
+| **Alibaba Cloud** (Tair & Redis) | `ALI_ACCESS_KEY`, `ALI_SECRET_KEY` | `ALI_REGION` (`cn-hongkong`), `ALI_ZONE` (`cn-hongkong-b`) | Reusable free VPC + ephemeral bastion & 4 KVStore + zero-leak sweep |
+| **Tencent Cloud** (TencentDB for Redis) | `TENCENT_SECRET_ID` (or `TENCENTCLOUD_SECRET_ID`), `TENCENT_SECRET_KEY` (or `TENCENTCLOUD_SECRET_KEY`) | `TENCENT_REGION` (`ap-hongkong`) | Reuses default VPC + ephemeral CVM bastion (Standard & Cluster) |
+| **Volcengine** (Cache for Redis) | `VOLC_ACCESS_KEY` (or `VOLCENGINE_ACCESS_KEY`), `VOLC_SECRET_KEY` (or `VOLCENGINE_SECRET_KEY`) | `VOLC_REGION` (`cn-beijing`), `VOLC_ZONE` | Reuses existing VPC + ephemeral ECS bastion (Standard & Cluster) |
+| **AWS** (ElastiCache Valkey & Redis) | `AWS_ACCESS_KEY` (or `AWS_ACCESS_KEY_ID`), `AWS_SECRET_KEY` (or `AWS_SECRET_ACCESS_KEY`) | `AWS_REGION` (`us-east-1`) | Reuses default VPC + ephemeral EC2 bastion |
 | **Azure** (Azure Cache for Redis) | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | — | Direct TLS + Firewall (no VM) |
-| **GCP** (Cloud Memorystore) | `GCP_CREDENTIALS_JSON`, `GCP_PROJECT_ID` | — | Ephemeral GCE Bastion |
+| **GCP** (Cloud Memorystore) | `GCP_CREDENTIALS_JSON`, `GCP_PROJECT_ID` | — | Reuses default VPC + ephemeral GCE bastion |
 
 ## CTS Case Format (`cts.json`)
 

@@ -66,10 +66,12 @@ python3 resp_compatibility.py --report-from-dir results/ --output-dir html/ --we
 
 | 云厂商 | 必填 GitHub Secrets | 可选 Secrets | 接入方式 |
 |---|---|---|---|
-| **阿里云** (Tair & Redis) | `ALI_ACCESS_KEY`, `ALI_SECRET_KEY` | `ALI_REGION` (`cn-hongkong`), `ALI_ZONE` (`cn-hongkong-b`) | 动态选型 VPC 跳板机（<1ms 内网直测 + 自动清理） |
-| **AWS** (ElastiCache Valkey & Redis) | `AWS_ACCESS_KEY`（或 `AWS_ACCESS_KEY_ID`）, `AWS_SECRET_KEY`（或 `AWS_SECRET_ACCESS_KEY`） | `AWS_REGION` (`us-east-1`) | 临时 VPC 跳板机（动态密钥） |
+| **阿里云** (Tair & Redis) | `ALI_ACCESS_KEY`, `ALI_SECRET_KEY` | `ALI_REGION` (`cn-hongkong`), `ALI_ZONE` (`cn-hongkong-b`) | 复用免费共享 VPC + 临时跳板机（<1ms 内网直测 + 零泄露兜底） |
+| **腾讯云** (TencentDB for Redis) | `TENCENT_SECRET_ID`（或 `TENCENTCLOUD_SECRET_ID`）, `TENCENT_SECRET_KEY`（或 `TENCENTCLOUD_SECRET_KEY`） | `TENCENT_REGION` (`ap-hongkong`) | 复用默认 VPC + 临时 CVM 跳板机（标准版 + 集群版） |
+| **火山引擎** (缓存数据库 Redis) | `VOLC_ACCESS_KEY`（或 `VOLCENGINE_ACCESS_KEY`）, `VOLC_SECRET_KEY`（或 `VOLCENGINE_SECRET_KEY`） | `VOLC_REGION` (`cn-beijing`), `VOLC_ZONE` | 复用现有 VPC + 临时 ECS 跳板机（标准版 + 集群版） |
+| **AWS** (ElastiCache Valkey & Redis) | `AWS_ACCESS_KEY`（或 `AWS_ACCESS_KEY_ID`）, `AWS_SECRET_KEY`（或 `AWS_SECRET_ACCESS_KEY`） | `AWS_REGION` (`us-east-1`) | 复用默认 VPC + 临时 EC2 跳板机 |
 | **Azure** (Azure Cache for Redis) | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | — | 公网 TLS + 防火墙白名单（无需 VM） |
-| **GCP** (Cloud Memorystore) | `GCP_CREDENTIALS_JSON`, `GCP_PROJECT_ID` | — | 临时 GCE 跳板机 |
+| **GCP** (Cloud Memorystore) | `GCP_CREDENTIALS_JSON`, `GCP_PROJECT_ID` | — | 复用默认 VPC + 临时 GCE 跳板机 |
 
 ## 开源许可
 
