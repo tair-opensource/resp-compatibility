@@ -173,6 +173,16 @@ def _needs_reset_after(commands: List[str]) -> bool:
     return False
 
 
+def _needs_flush_all_after(commands: List[str]) -> bool:
+    for cmd in commands:
+        if not cmd:
+            continue
+        parts = cmd.strip().split(None, 1)
+        if parts and parts[0].lower() in ("select", "move", "swapdb", "copy"):
+            return True
+    return False
+
+
 def execute_single_test(
     mgr: RespClientManager,
     test: Dict[str, Any],
@@ -181,6 +191,7 @@ def execute_single_test(
     spec: str = "all",
     specific_version: Optional[str] = None,
     logfile: Optional[TextIO] = None,
+    flush_all: bool = False,
 ) -> CaseExecution:
     name = test["name"]
     category = test.get("category", "other")
@@ -215,7 +226,7 @@ def execute_single_test(
     print(f"test: {name}", end=" ", file=out)
 
     # Flush DB before test
-    mgr.safe_flush()
+    mgr.safe_flush(flush_all=flush_all)
 
     use_binary = bool(test.get("command_binary"))
     use_sort = bool(test.get("sort_result"))
@@ -383,6 +394,8 @@ def run_suite(
     t0 = time.perf_counter()
     server_info = mgr.probe_server_info()
     cases: List[CaseExecution] = []
+    need_flush_all = False
+    consecutive_conn_errs = 0
 
     for test in tests:
         case_res = execute_single_test(
@@ -392,8 +405,26 @@ def run_suite(
             spec=spec,
             specific_version=specific_version,
             logfile=logfile,
+            flush_all=need_flush_all,
         )
         cases.append(case_res)
+        if case_res.status != "skipped":
+            need_flush_all = _needs_flush_all_after(test.get("command", []))
+            if (
+                case_res.status == "failed"
+                and case_res.protocol == 2
+                and case_res.reason
+                and ("ConnectionError" in case_res.reason or "connect error" in case_res.reason)
+            ):
+                consecutive_conn_errs += 1
+                if consecutive_conn_errs >= 5:
+                    print(
+                        f"[runner] Server unreachable for {consecutive_conn_errs} consecutive cases — aborting early.",
+                        file=logfile or sys.stdout,
+                    )
+                    break
+            else:
+                consecutive_conn_errs = 0
 
     duration_sec = time.perf_counter() - t0
     summary = compute_summaries(

@@ -888,6 +888,11 @@ def provision_all(
         }
         if t["shard_count"]:
             params["ShardCount"] = t["shard_count"]
+        # Single-replica speeds up provisioning and cuts ephemeral test cost
+        if t["action"] == "CreateTairInstance":
+            params["ReplicaCount"] = 1
+        else:
+            params["NodeType"] = "single"
         resp = caller(ak, sk, "r-kvstore", region, t["action"], params)
         iid = resp["InstanceId"]
         print(
@@ -1063,10 +1068,22 @@ def teardown_all(
         except Exception as exc:
             print(f"[aliyun-infra] DeleteKeyPairs {kp_name} warning: {exc}", file=sys.stderr)
 
-    # Always run orphan sweep as a second safety net (covers crashed partial runs or stale leftovers)
-    sweep = cleanup_orphans(ak, sk, region, run_id=run_id or str(state.get("run_id") or ""), caller=caller)
-    for k in deleted:
-        deleted[k] += sweep.get(k, 0)
+    # Only run full-region orphan scan if any tracked delete failed or state file was missing
+    expected_kv = len(kv_ids)
+    expected_ecs = 1 if bastion_id else 0
+    expected_kp = 1 if kp_name else 0
+    expected_sg = 1 if (sg_id and runner_ip) else 0
+    all_cleaned = (
+        bool(state)
+        and deleted["kvstore"] == expected_kv
+        and deleted["ecs"] == expected_ecs
+        and deleted["keypair"] == expected_kp
+        and deleted["sg_rule"] == expected_sg
+    )
+    if not all_cleaned:
+        sweep = cleanup_orphans(ak, sk, region, run_id=run_id or str(state.get("run_id") or ""), caller=caller)
+        for k in deleted:
+            deleted[k] += sweep.get(k, 0)
     return deleted
 
 
@@ -1298,6 +1315,7 @@ def main() -> int:
 
     p_net = sub.add_parser("ensure-network", help="Find or create shared free VPC/VSwitch/SG & resolve cheapest highest-version SKUs")
     p_net.add_argument("--github-output", default="", help="Write outputs to GITHUB_OUTPUT file")
+    p_net.add_argument("--cache-file", default="", help="Optional JSON cache path to reuse resolved network+specs across runs")
     p_net.add_argument("--skip-specs", action="store_true", help="Skip dynamic SKU/version discovery")
 
     p_all = sub.add_parser("provision-all", help="Fast parallel OpenAPI provisioning of all 6 DBs + Bastion ECS")
@@ -1351,9 +1369,30 @@ def main() -> int:
         return 0
 
     if args.cmd == "ensure-network":
-        info = ensure_network(ak, sk, region, zone_id)
-        if not args.skip_specs:
-            info.update(resolve_specs(ak, sk, region, zone_id, info["vpc_id"], info["vswitch_id"]))
+        info: Optional[Dict[str, str]] = None
+        if args.cache_file and os.path.exists(args.cache_file):
+            try:
+                cached = json.load(open(args.cache_file, "r", encoding="utf-8"))
+                if (
+                    cached.get("region") == region
+                    and cached.get("zone_id") == zone_id
+                    and cached.get("vpc_id")
+                    and cached.get("vswitch_id")
+                    and cached.get("security_group_id")
+                    and all(".with.proxy." in str(cached.get(k, "")) for k in ("tair_cls_class", "redis_cls_class", "valkey_cls_class"))
+                ):
+                    info = {k: str(v) for k, v in cached.items() if k not in ("region", "zone_id")}
+                    print(f"[aliyun-infra] Loaded cached network & specs from {args.cache_file}", file=sys.stderr)
+            except Exception:
+                info = None
+        if info is None:
+            info = ensure_network(ak, sk, region, zone_id)
+            if not args.skip_specs:
+                info.update(resolve_specs(ak, sk, region, zone_id, info["vpc_id"], info["vswitch_id"]))
+            if args.cache_file:
+                os.makedirs(os.path.dirname(os.path.abspath(args.cache_file)), exist_ok=True)
+                with open(args.cache_file, "w", encoding="utf-8") as fh:
+                    json.dump({"region": region, "zone_id": zone_id, **info}, fh, indent=2)
         if args.github_output:
             with open(args.github_output, "a", encoding="utf-8") as fh:
                 for k, v in info.items():

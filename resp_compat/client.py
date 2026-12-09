@@ -177,8 +177,13 @@ class RespClientManager:
             if cursor in (0, b"0", "0"):
                 break
 
-    def safe_flush(self) -> None:
-        """Clear database state between tests, handling cluster & restricted cloud servers."""
+    def safe_flush(self, flush_all: bool = False) -> None:
+        """Clear database state between tests, handling cluster & restricted cloud servers.
+
+        Uses `FLUSHDB` by default (faster on proxy clusters & multi-DB servers) and
+        `FLUSHALL` only when requested after multi-DB commands (`SELECT`/`MOVE`/`SWAPDB`),
+        falling back to `SCAN + DEL` when flush commands are disabled by server ACLs.
+        """
         client = self.get_client(protocol=2)
         if self._flush_disabled:
             try:
@@ -192,16 +197,19 @@ class RespClientManager:
                     pass
                 return
 
+        first = client.flushall if flush_all else client.flushdb
+        second = client.flushdb if flush_all else client.flushall
+
         flush_perm_err = False
         try:
-            client.flushall()
+            first()
             return
         except redis.exceptions.ResponseError:
             flush_perm_err = True
         except Exception:
             pass
         try:
-            client.flushdb()
+            second()
             return
         except redis.exceptions.ResponseError:
             if flush_perm_err:
@@ -215,11 +223,13 @@ class RespClientManager:
             pass
         # Reconnect once if previous command (e.g. QUIT/SUBSCRIBE) left connection closed/subscribed
         client = self.reset_connection(protocol=2)
+        first = client.flushall if flush_all else client.flushdb
+        second = client.flushdb if flush_all else client.flushall
         try:
-            client.flushall()
+            first()
         except redis.exceptions.ResponseError:
             try:
-                client.flushdb()
+                second()
             except redis.exceptions.ResponseError:
                 self._flush_disabled = True
                 try:
@@ -230,7 +240,7 @@ class RespClientManager:
                 pass
         except Exception:
             try:
-                client.flushdb()
+                second()
             except Exception:
                 pass
 

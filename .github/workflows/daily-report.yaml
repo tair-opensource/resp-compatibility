@@ -35,6 +35,8 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
       - name: Run open-source standalone RESP servers on CI runner
+        env:
+          OSS_ENGINE_TIMEOUT: "45"
         run: bash scripts/run_opensource_ci.sh standalone results/oss-standalone
       - uses: actions/upload-artifact@v4
         if: always()
@@ -93,6 +95,18 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.check.outputs.configured == 'true'
 
+      - name: Compute weekly spec cache key (Alibaba Cloud)
+        id: cache_key
+        if: steps.check.outputs.configured == 'true'
+        run: echo "week=$(date -u +%Y-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Alibaba Cloud network & resolved specs (weekly)
+        uses: actions/cache@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          path: ~/.cache/resp-compat-aliyun-specs.json
+          key: aliyun-specs-${{ secrets.ALI_REGION || 'cn-hongkong' }}-${{ secrets.ALI_ZONE || 'cn-hongkong-b' }}-${{ steps.cache_key.outputs.week }}
+
       - name: Ensure reusable VPC, resolve cheapest highest-version SKUs & SSH key
         id: net
         if: steps.check.outputs.configured == 'true'
@@ -102,7 +116,9 @@ jobs:
           ALI_REGION: ${{ secrets.ALI_REGION || 'cn-hongkong' }}
           ALI_ZONE: ${{ secrets.ALI_ZONE || 'cn-hongkong-b' }}
         run: |
-          python3 scripts/aliyun_infra.py ensure-network --github-output "$GITHUB_OUTPUT"
+          python3 scripts/aliyun_infra.py ensure-network \
+            --cache-file ~/.cache/resp-compat-aliyun-specs.json \
+            --github-output "$GITHUB_OUTPUT"
           ssh-keygen -t rsa -b 2048 -N "" -f /tmp/aliyun_runner_key -q
           IP=$(curl -fsSL https://api.ipify.org || curl -fsSL https://ifconfig.me)
           echo "runner_ip=$IP" >> "$GITHUB_OUTPUT"

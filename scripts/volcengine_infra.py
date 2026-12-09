@@ -295,7 +295,9 @@ def select_cheapest_redis_specs(
                 for cap in caps:
                     if nn == 1 and cap < 1024:
                         continue
-                    score = (nn * cap, nn, cap)
+                    # Prefer single-node (nn == 1) first: avoids ~40s master-replica sync
+                    # during CI boot while staying ultra-cheap for 2-minute PostPaid runs.
+                    score = (nn, nn * cap, cap)
                     cand = {"shard_number": 1, "node_number": nn, "shard_capacity": cap}
                     if best_std is None or score < best_std[0]:
                         best_std = (score, cand)
@@ -786,9 +788,17 @@ def teardown_fast(
         except Exception:
             pass
 
-    sweep = cleanup_orphans(ak, sk, region, run_id=run_id, caller=caller)
-    for k in counts:
-        counts[k] += sweep.get(k, 0)
+    # Only run full-region orphan sweep if any tracked paid resource delete failed or tfstate missing
+    all_paid_cleaned = (
+        bool(redis_ids or ecs_ids)
+        and counts["redis"] == len(redis_ids)
+        and counts["ecs"] == len(ecs_ids)
+        and counts["eip"] == len(eip_ids)
+    )
+    if not all_paid_cleaned:
+        sweep = cleanup_orphans(ak, sk, region, run_id=run_id, caller=caller)
+        for k in counts:
+            counts[k] += sweep.get(k, 0)
     return counts
 
 

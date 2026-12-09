@@ -47,8 +47,8 @@ def test_select_cheapest_redis_specs_respects_node_1_constraint():
         },
     ]
     res = volcengine_infra.select_cheapest_redis_specs(specs)
-    assert res["std_node_number"] == 2
-    assert res["std_shard_capacity"] == 256
+    assert res["std_node_number"] == 1
+    assert res["std_shard_capacity"] == 1024
     assert res["cls_enabled"] is True
     assert res["cls_shard_number"] == 2
     assert res["cls_node_number"] == 1

@@ -824,9 +824,15 @@ def teardown_fast(
         except Exception:
             pass
 
-    sweep = cleanup_orphans(secret_id, secret_key, region, run_id=run_id, caller=caller)
-    for k in counts:
-        counts[k] += sweep.get(k, 0)
+    all_paid_cleaned = (
+        bool(redis_ids or cvm_ids)
+        and counts["redis"] == len(redis_ids)
+        and counts["cvm"] == len(cvm_ids)
+    )
+    if not all_paid_cleaned:
+        sweep = cleanup_orphans(secret_id, secret_key, region, run_id=run_id, caller=caller)
+        for k in counts:
+            counts[k] += sweep.get(k, 0)
     return counts
 
 
