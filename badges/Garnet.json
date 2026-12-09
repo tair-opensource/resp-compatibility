@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "RESP (Garnet)",
-  "message": "R7.2 79.2% | R8.12 64.3% | V9.2 70.8%",
+  "message": "V9.2 70.8% | R7.2 79.2% | R8.12 64.3%",
   "color": "red"
 }

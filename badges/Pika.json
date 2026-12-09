@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "RESP (Pika)",
-  "message": "R7.2 48.1% | R8.12 36.0% | V9.2 40.1%",
+  "message": "V9.2 40.1% | R7.2 48.1% | R8.12 36.0%",
   "color": "red"
 }
