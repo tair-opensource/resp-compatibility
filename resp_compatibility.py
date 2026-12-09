@@ -11,11 +11,7 @@ import shutil
 import sys
 from typing import Any, Dict, List
 
-import yaml
-
-from resp_compat.client import RespClientManager
 from resp_compat.report import generate_dashboard, load_result_files
-from resp_compat.runner import load_tests, print_cli_summary, run_suite
 from resp_compat.version import (
     REDIS_ALL_VERSIONS,
     REDIS_REPORT_VERSIONS,
@@ -55,6 +51,11 @@ def start_webserver(logdir: str, port: int = 8000) -> None:
 
 
 def run_test_by_configfile(args: argparse.Namespace) -> None:
+    import yaml
+
+    from resp_compat.client import RespClientManager
+    from resp_compat.runner import load_tests, run_suite
+
     try:
         with open(args.config, "r", encoding="utf-8") as f:
             configs = yaml.safe_load(f)
@@ -199,6 +200,9 @@ def main() -> None:
     if args.genhtml:
         run_test_by_configfile(args)
         return
+
+    from resp_compat.client import RespClientManager
+    from resp_compat.runner import load_tests, print_cli_summary, run_suite
 
     tests = load_tests(args.testfile)
     mgr = RespClientManager(
