@@ -57,7 +57,7 @@ def test_cluster_tag_filtering():
 
 
 def test_cloud_provider_skips_restricted_admin_commands():
-    assert CLOUD_EXCLUDED_COMMANDS == frozenset({"acl", "client", "lastsave", "slowlog", "waitaof"})
+    assert CLOUD_EXCLUDED_COMMANDS == frozenset({"acl", "client", "config", "lastsave", "slowlog", "waitaof"})
     assert is_cloud_provider("opensource") is False
     assert is_cloud_provider("local") is False
     for prov in ("aliyun", "tencent", "volcengine", "aws", "azure", "gcp", "huawei"):
@@ -66,6 +66,7 @@ def test_cloud_provider_skips_restricted_admin_commands():
     restricted_cases = [
         {"name": "acl whoami", "since": "6.0.0", "command": ["acl whoami"], "result": ["default"]},
         {"name": "client list", "since": "2.8.0", "command": ["CLIENT LIST"], "result": ["$str"]},
+        {"name": "config get", "since": "2.0.0", "command": ["CONFIG GET maxmemory"], "result": ["$list"]},
         {"name": "lastsave", "since": "1.0.0", "command": ["lastsave"], "result": ["$int"]},
         {"name": "slowlog len", "since": "2.8.0", "command": ["slowlog len", "slowlog reset"], "result": ["$int", "OK"]},
         {"name": "waitaof command", "since": "7.2.0", "command": ["waitaof 0 0 10"], "result": [[0, 0]]},
@@ -90,7 +91,7 @@ def test_cloud_provider_skips_restricted_admin_commands():
     with open(os.path.join(repo_root, "cts.json"), "r", encoding="utf-8") as f:
         cts_tests = json.load(f)
     cloud_skipped = [t for t in cts_tests if uses_cloud_excluded_command(t)]
-    assert len(cloud_skipped) == 36
+    assert len(cloud_skipped) == 39
     for t in cloud_skipped:
         first_cmds = {c.strip().split()[0].lower() for c in t["command"] if c.strip()}
         assert first_cmds & CLOUD_EXCLUDED_COMMANDS
@@ -128,29 +129,31 @@ def test_run_suite_does_not_execute_restricted_commands_on_cloud():
         {"name": "set key", "category": "string", "since": "1.0.0", "command": ["set k v"], "result": ["OK"]},
         {"name": "acl whoami", "category": "server", "since": "6.0.0", "command": ["acl whoami"], "result": ["default"]},
         {"name": "client id", "category": "connection", "since": "5.0.0", "command": ["client id"], "result": ["OK"]},
+        {"name": "config resetstat", "category": "server", "since": "2.0.0", "command": ["config resetstat"], "result": ["OK"]},
         {"name": "lastsave", "category": "server", "since": "1.0.0", "command": ["lastsave"], "result": ["OK"]},
         {"name": "slowlog len", "category": "server", "since": "2.8.0", "command": ["slowlog len"], "result": ["OK"]},
         {"name": "waitaof command", "category": "generic", "since": "7.2.0", "command": ["waitaof 0 0 10"], "result": ["OK"]},
     ]
 
-    # Cloud run: only `set k v` executes; the 5 restricted cases are skipped and excluded from totals
+    # Cloud run: only `set k v` executes; the 6 restricted cases are skipped and excluded from totals
     cloud_rep = run_suite(FakeMgr(), tests, product="AliyunRedis", provider="aliyun", spec="all", logfile=io.StringIO())
     assert executed_cmds == [("set", "k", "v")]
     assert cloud_rep.summary["overall"]["total"] == 1
     assert cloud_rep.summary["overall"]["passed"] == 1
-    assert cloud_rep.summary["overall"]["skipped"] == 5
+    assert cloud_rep.summary["overall"]["skipped"] == 6
     skipped_reasons = {c.name: c.reason for c in cloud_rep.cases if c.status == "skipped"}
     assert skipped_reasons == {
         "acl whoami": "cloud skipped",
         "client id": "cloud skipped",
+        "config resetstat": "cloud skipped",
         "lastsave": "cloud skipped",
         "slowlog len": "cloud skipped",
         "waitaof command": "cloud skipped",
     }
 
-    # Open-source run: all 6 cases execute
+    # Open-source run: all 7 cases execute
     executed_cmds.clear()
     oss_rep = run_suite(FakeMgr(), tests, product="Valkey", provider="opensource", spec="all", logfile=io.StringIO())
-    assert len(executed_cmds) == 6
-    assert oss_rep.summary["overall"]["total"] == 6
+    assert len(executed_cmds) == 7
+    assert oss_rep.summary["overall"]["total"] == 7
     assert oss_rep.summary["overall"]["skipped"] == 0
