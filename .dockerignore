@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+.pytest_cache
+__pycache__
+*.pyc
+html
+results
+terraform
+tests
+scripts
+compatibility_report_*.md
+cts_refer.md
+README*.md
+config.yaml

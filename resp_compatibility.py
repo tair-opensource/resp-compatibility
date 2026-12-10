@@ -170,7 +170,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--fail-on-error", dest="fail_on_error", help="exit with code 1 if any executed test fails", default=False, action="store_true")
     parser.add_argument("--product", help="product identifier for JSON report", default="Redis")
     parser.add_argument("--display-name", dest="display_name", help="human-friendly display name for report", default="")
-    parser.add_argument("--provider", help="provider tag (opensource/aliyun/aws/azure/gcp/tencent/huawei)", default="opensource")
+    parser.add_argument("--provider", help="provider tag (opensource/custom/managed/aliyun/aws/azure/gcp/tencent/volcengine/huawei)", default="opensource")
     parser.add_argument("--configured-version", dest="configured_version", help="configured version label", default="latest")
     parser.add_argument("--output-json", dest="output_json", help="write structured JSON test result to file", default="")
     parser.add_argument("--genhtml", help="run all configured DBs in config.yaml and generate HTML dashboard", default=False, action="store_true")
@@ -248,6 +248,10 @@ def main() -> None:
             with open(args.output_json, "w", encoding="utf-8") as f:
                 json.dump(report.to_dict(), f, indent=2)
             print(f"Wrote JSON report to {args.output_json}")
+            print(
+                "Compare interactively (private, browser-only): "
+                "https://tair-opensource.github.io/resp-compatibility/ -> 'Compare Your DB'"
+            )
         if args.fail_on_error and failed_count > 0:
             sys.exit(1)
     finally:

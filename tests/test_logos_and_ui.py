@@ -356,3 +356,60 @@ def test_load_result_files_preserves_missing_provider_from_fallback(tmp_path: Pa
     detail_html = (new_site / "details" / "VolcengineRedis.html").read_text(encoding="utf-8")
     assert "Volcengine Cache for Redis" in detail_html
     assert "ERR unknown" in detail_html
+
+
+def test_compare_your_db_temp_overlay_ui_and_assets(tmp_path: Path):
+    """Verify Option-A Compare Your DB modal, temporary overlay engine, custom logo & Dockerfile."""
+    assert "custom" in ALL_LOGOS
+    assert "custom" in PROVIDER_META
+    assert render_logo_svg("custom", size=22).startswith("<svg ")
+
+    rep = {
+        "product": "Valkey",
+        "display_name": "Valkey",
+        "provider": "opensource",
+        "mode": "standalone",
+        "configured_version": "latest",
+        "detected_version": "9.2.2",
+        "timestamp_utc": "2026-12-10T00:00:00Z",
+        "duration_sec": 1.0,
+        "summary": {
+            "overall": {"passed": 10, "failed": 0, "total": 10, "rate": 100.0},
+            "redis": {"8.12.0": {"passed": 10, "failed": 0, "total": 10, "rate": 100.0}},
+            "valkey": {"9.2.0": {"passed": 10, "failed": 0, "total": 10, "rate": 100.0}},
+            "categories": {"string": {"passed": 10, "failed": 0, "total": 10, "rate": 100.0}},
+        },
+        "cases": [],
+    }
+    site_dir = tmp_path / "site"
+    idx = generate_dashboard([rep], str(site_dir))
+    html = Path(idx).read_text(encoding="utf-8")
+
+    # Hero CTA + temporary banner + studio modal + temp seed script
+    assert 'id="compareBtn"' in html
+    assert 'id="tempBanner"' in html
+    assert 'id="compareModalBg"' in html
+    assert 'id="resp-temp-seed"' in html
+    assert 'ghcr.io/tair-opensource/resp-compatibility' in html
+
+    # Client-side temporary overlay, sharing, export & password hygiene hooks
+    for sym in (
+        "const BASE_REPORTS = DATA.reports || [];",
+        "function allReports()",
+        "function normalizeImportedReport(",
+        "window.openTempDetailPage = function(",
+        "window.copyTempShareLink = async function()",
+        "window.exportTempHtml = function()",
+        "hydrateTemporaryReports();",
+    ):
+        assert sym in html
+
+    # Official data.json remains completely clean (no temporary entries)
+    data_json = json.loads((site_dir / "data.json").read_text(encoding="utf-8"))
+    assert [r["product"] for r in data_json["reports"]] == ["Valkey"]
+
+    # Dockerfile exists at repo root with expected entrypoint
+    repo_root = Path(__file__).resolve().parent.parent
+    dockerfile = (repo_root / "Dockerfile").read_text(encoding="utf-8")
+    assert 'ENTRYPOINT ["python3", "/app/resp_compatibility.py"]' in dockerfile
+

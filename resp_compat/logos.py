@@ -115,6 +115,13 @@ CLOUD_LOGOS: Dict[str, str] = {
         '<circle cx="12" cy="12" r="3.2" fill="#0EA5E9"/>'
         '<path d="M10.8 15l-1.6 5.2M13.2 15l1.6 5.2" stroke="#0EA5E9" stroke-width="1.8" stroke-linecap="round"/>'
     ),
+    # Local / temporary user-submitted database icon (violet cylinder + spark)
+    "custom": (
+        '<ellipse cx="12" cy="6.2" rx="7" ry="2.8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.7"/>'
+        '<path d="M5 6.2v5.4c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8V6.2" fill="none" stroke="#7C3AED" stroke-width="1.7"/>'
+        '<path d="M5 11.6v5.2c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8v-5.2" fill="none" stroke="#7C3AED" stroke-width="1.7"/>'
+        '<path d="M17.8 2.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="#7C3AED"/>'
+    ),
 }
 
 ALL_LOGOS: Dict[str, str] = {**OSS_LOGOS, **CLOUD_LOGOS}
@@ -134,6 +141,7 @@ PROVIDER_META: Dict[str, Dict[str, str]] = {
     "tencent": {"label": "Tencent Cloud", "color": "#0284c7", "bg": "rgba(0,164,255,0.11)"},
     "volcengine": {"label": "Volcengine", "color": "#1664ff", "bg": "rgba(22,100,255,0.10)"},
     "huawei": {"label": "Huawei Cloud", "color": "#cf0a2c", "bg": "rgba(207,10,44,0.10)"},
+    "custom": {"label": "Local · Temp", "color": "#7c3aed", "bg": "rgba(124,58,237,0.11)"},
 }
 
 OSS_REPO_URLS: Dict[str, str] = {

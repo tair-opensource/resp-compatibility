@@ -134,7 +134,22 @@ python3 resp_compatibility.py --host my-cluster.example.com --port 6379 --passwo
   --testfile cts.json --spec all --output-json results/AliyunValkeyCluster.json
 ```
 
-### 3. 本地生成并预览交互式看板
+### 3. 将自己的数据库临时叠加到线上报告页对比（隐私安全、不污染官方数据）
+
+打开[在线兼容性矩阵](https://tair-opensource.github.io/resp-compatibility/)，点击右上角 **`+ Compare Your DB`**：
+
+1. 在弹窗中配置目标 `Host / Port / Password`（仅在浏览器本地拼接命令，**绝不上传任何凭据**），一键复制 Docker 或 Python 命令在本地或 VPC 内网执行：
+
+```bash
+docker run --rm --network host -v "$PWD:/out" \
+  ghcr.io/tair-opensource/resp-compatibility \
+  --host '127.0.0.1' --port 6379 --product 'MyDB' --provider custom \
+  --spec all --output-json /out/mydb.json
+```
+
+2. 将生成的 `mydb.json` 拖入弹窗的 **Import JSON Report** 区域，即可在当前浏览器标签页内临时叠加展示：支持与 Valkey / Redis 及各云厂商同屏对比、Diff 逐条核对、生成 `#temp=...` 临时分享链接，或导出自包含的离线临时 HTML 报告（关闭标签页自动清理，**绝不污染官方 `gh-pages` 报告**）。
+
+### 4. 本地生成并预览交互式看板
 
 ```bash
 # 将多份 JSON 结果文件聚合为静态 HTML 报告并启动本地预览（:8000）
@@ -144,7 +159,7 @@ python3 resp_compatibility.py --report-from-dir results/ --output-dir html/ --we
 python3 resp_compatibility.py --testfile cts.json --genhtml --webserver
 ```
 
-### 4. 常用 CLI 参数（`resp_compatibility.py`）
+### 5. 常用 CLI 参数（`resp_compatibility.py`）
 
 | 参数 | 默认值 | 说明 |
 |---|---|---|

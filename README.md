@@ -134,7 +134,21 @@ python3 resp_compatibility.py --host my-cluster.example.com --port 6379 --passwo
   --testfile cts.json --spec all --output-json results/AliyunValkeyCluster.json
 ```
 
-### 3. Generate & Preview the Dashboard Locally
+### 3. Compare Your Own Database on the Live Matrix (Private & Temporary)
+
+Click **`+ Compare Your DB`** on the [live dashboard](https://tair-opensource.github.io/resp-compatibility/) to generate a local command and temporarily overlay your own database onto the matrix — **your credentials never leave your machine and the official report is never modified**:
+
+```bash
+# Run locally (works inside private VPCs too) via Docker:
+docker run --rm --network host -v "$PWD:/out" \
+  ghcr.io/tair-opensource/resp-compatibility \
+  --host '127.0.0.1' --port 6379 --product 'MyDB' --provider custom \
+  --spec all --output-json /out/mydb.json
+```
+
+Then drag & drop `mydb.json` into the dashboard's **Import JSON Report** pane to inspect side-by-side scores, diff against Valkey/Redis baselines, copy a `#temp=...` share link, or export a self-contained offline temporary HTML snapshot.
+
+### 4. Generate & Preview the Dashboard Locally
 
 ```bash
 # Aggregate JSON result files into a static HTML dashboard and serve on :8000
@@ -144,7 +158,7 @@ python3 resp_compatibility.py --report-from-dir results/ --output-dir html/ --we
 python3 resp_compatibility.py --testfile cts.json --genhtml --webserver
 ```
 
-### 4. Key CLI Options (`resp_compatibility.py`)
+### 5. Key CLI Options (`resp_compatibility.py`)
 
 | Flag | Default | Description |
 |---|---|---|
