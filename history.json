@@ -388,7 +388,7 @@
     },
     {
       "date": "2026-12-10",
-      "timestamp_utc": "2026-12-10T03:44:37Z",
+      "timestamp_utc": "2026-12-10T07:27:19Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
@@ -463,9 +463,9 @@
           "redis_7_2": 99.45,
           "redis_8_0": 90.3,
           "redis_8_12": 74.12,
-          "valkey_8_1": 98.37,
-          "valkey_9_2": 83.89,
-          "overall": 70.25
+          "valkey_8_1": 98.36,
+          "valkey_9_2": 83.85,
+          "overall": 70.19
         },
         "AliyunTair": {
           "provider": "aliyun",
@@ -474,9 +474,9 @@
           "redis_7_2": 99.35,
           "redis_8_0": 96.15,
           "redis_8_12": 79.55,
-          "valkey_8_1": 99.09,
-          "valkey_9_2": 89.62,
-          "overall": 75.5
+          "valkey_8_1": 99.36,
+          "valkey_9_2": 89.83,
+          "overall": 75.65
         },
         "AliyunValkey": {
           "provider": "aliyun",
@@ -485,9 +485,9 @@
           "redis_7_2": 99.35,
           "redis_8_0": 96.15,
           "redis_8_12": 79.55,
-          "valkey_8_1": 99.09,
-          "valkey_9_2": 89.62,
-          "overall": 75.5
+          "valkey_8_1": 99.36,
+          "valkey_9_2": 89.83,
+          "overall": 75.65
         },
         "TencentRedis": {
           "provider": "tencent",
@@ -496,9 +496,9 @@
           "redis_7_2": 92.9,
           "redis_8_0": 84.36,
           "redis_8_12": 69.25,
-          "valkey_8_1": 91.55,
-          "valkey_9_2": 78.08,
-          "overall": 65.39
+          "valkey_8_1": 91.8,
+          "valkey_9_2": 78.26,
+          "overall": 65.52
         },
         "TencentValkey": {
           "provider": "tencent",
@@ -507,9 +507,9 @@
           "redis_7_2": 92.9,
           "redis_8_0": 89.55,
           "redis_8_12": 74.12,
-          "valkey_8_1": 92.73,
-          "valkey_9_2": 84.04,
-          "overall": 70.71
+          "valkey_8_1": 92.99,
+          "valkey_9_2": 84.24,
+          "overall": 70.84
         },
         "VolcengineRedis": {
           "provider": "volcengine",
