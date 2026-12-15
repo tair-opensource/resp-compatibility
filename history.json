@@ -1518,7 +1518,7 @@
     },
     {
       "date": "2026-12-15",
-      "timestamp_utc": "2026-12-15T06:18:13Z",
+      "timestamp_utc": "2026-12-15T13:48:05Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
@@ -1546,34 +1546,34 @@
           "provider": "opensource",
           "mode": "standalone",
           "version": "df-v2.2.0",
-          "redis_7_2": 94.24,
-          "redis_8_0": 88.3,
-          "redis_8_12": 73.7,
-          "valkey_8_1": 92.65,
-          "valkey_9_2": 81.5,
-          "overall": 69.15
+          "redis_7_2": 94.33,
+          "redis_8_0": 88.38,
+          "redis_8_12": 73.77,
+          "valkey_8_1": 92.74,
+          "valkey_9_2": 81.58,
+          "overall": 69.22
         },
         "Garnet": {
           "provider": "opensource",
           "mode": "standalone",
           "version": "2.2.15",
-          "redis_7_2": 79.66,
-          "redis_8_0": 75.53,
-          "redis_8_12": 64.67,
-          "valkey_8_1": 79.03,
-          "valkey_9_2": 71.13,
-          "overall": 60.87
+          "redis_7_2": 79.75,
+          "redis_8_0": 75.61,
+          "redis_8_12": 64.73,
+          "valkey_8_1": 79.12,
+          "valkey_9_2": 71.2,
+          "overall": 60.94
         },
         "Kvrocks": {
           "provider": "opensource",
           "mode": "standalone",
           "version": "2.17.0",
-          "redis_7_2": 85.51,
-          "redis_8_0": 78.07,
-          "redis_8_12": 67.36,
-          "valkey_8_1": 84.78,
-          "valkey_9_2": 73.83,
-          "overall": 63.15
+          "redis_7_2": 85.42,
+          "redis_8_0": 77.99,
+          "redis_8_12": 67.3,
+          "valkey_8_1": 84.69,
+          "valkey_9_2": 73.76,
+          "overall": 63.08
         },
         "PikiwiDB": {
           "provider": "opensource",
