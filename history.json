@@ -1744,7 +1744,7 @@
     },
     {
       "date": "2026-12-16",
-      "timestamp_utc": "2026-12-16T08:27:04Z",
+      "timestamp_utc": "2026-12-16T23:51:09Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
@@ -1771,7 +1771,7 @@
         "Dragonfly": {
           "provider": "opensource",
           "mode": "standalone",
-          "version": "df-v2.2.0",
+          "version": "df-v2.2.1",
           "redis_7_2": 94.24,
           "redis_8_0": 88.3,
           "redis_8_12": 73.7,
@@ -1794,12 +1794,12 @@
           "provider": "opensource",
           "mode": "standalone",
           "version": "2.17.0",
-          "redis_7_2": 85.51,
-          "redis_8_0": 78.07,
-          "redis_8_12": 67.36,
-          "valkey_8_1": 84.78,
-          "valkey_9_2": 73.83,
-          "overall": 63.15
+          "redis_7_2": 85.6,
+          "redis_8_0": 78.15,
+          "redis_8_12": 67.43,
+          "valkey_8_1": 84.87,
+          "valkey_9_2": 73.91,
+          "overall": 63.21
         },
         "PikiwiDB": {
           "provider": "opensource",
