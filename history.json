@@ -2874,7 +2874,7 @@
     },
     {
       "date": "2026-12-22",
-      "timestamp_utc": "2026-12-22T00:11:16Z",
+      "timestamp_utc": "2026-12-22T22:50:16Z",
       "products": {
         "Valkey": {
           "provider": "opensource",
@@ -2902,12 +2902,12 @@
           "provider": "opensource",
           "mode": "standalone",
           "version": "df-v2.2.1",
-          "redis_7_2": 94.33,
-          "redis_8_0": 88.38,
-          "redis_8_12": 73.77,
-          "valkey_8_1": 92.74,
-          "valkey_9_2": 81.58,
-          "overall": 69.22
+          "redis_7_2": 94.24,
+          "redis_8_0": 88.3,
+          "redis_8_12": 73.7,
+          "valkey_8_1": 92.65,
+          "valkey_9_2": 81.5,
+          "overall": 69.15
         },
         "Garnet": {
           "provider": "opensource",
