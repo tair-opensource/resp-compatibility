@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "RESP (AliyunValkeyCluster)",
-  "message": "V9.2 78.8% | R7.2 93.9% | R8.12 71.1%",
-  "color": "red"
+  "message": "V9.2 84.8% | R7.2 94.4% | R8.12 76.7%",
+  "color": "orange"
 }
